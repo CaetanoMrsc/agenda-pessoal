@@ -74,15 +74,23 @@ button:active { transform: scale(0.97); }
 .aa-nav-btn:hover { background: rgba(127,127,127,0.12); }
 .aa-nav-btn.active { background: var(--accent); color: #fff; font-weight: 600; }
 .aa-theme-toggle {
-  display: flex; align-items: center; gap: 10px; padding: 8px 11px; border-radius: 980px; border: none;
-  background: var(--surface-alt); color: var(--text); font-size: 12.5px; font-weight: 500; margin-top: 12px;
+  width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;
+  border-radius: 50%; border: none; background: transparent; color: var(--text-muted);
+  padding: 0; margin: 0; transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
 }
-.aa-theme-toggle:hover { background: var(--border); }
-.aa-sync-status { text-align: center; font-size: 10.5px; color: var(--text-muted); margin-top: 10px; }
-.aa-theme-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
-.aa-theme-row .aa-theme-toggle { flex: 1; margin-top: 0; }
-.aa-accent-wrap { position: relative; flex-shrink: 0; }
-.aa-accent-trigger { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--border); padding: 0; }
+.aa-theme-toggle:hover { background: var(--surface-alt); color: var(--text); }
+.aa-sync-status {
+  display: flex; align-items: center; justify-content: flex-start; gap: 6px;
+  font-size: 10px; color: var(--text-muted); margin-top: 7px; padding-left: 2px;
+  white-space: nowrap; opacity: 0.82;
+}
+.aa-sync-status::before {
+  content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--success); flex-shrink: 0;
+}
+.aa-theme-row { display: flex; align-items: center; gap: 6px; margin-top: 10px; padding: 0 2px; }
+.aa-theme-row .aa-theme-toggle { flex: none; }
+.aa-accent-wrap { position: relative; flex-shrink: 0; display: flex; align-items: center; }
+.aa-accent-trigger { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--surface); padding: 0; box-shadow: 0 0 0 1px var(--border); }
 .aa-accent-dropdown { position: absolute; top: calc(100% + 8px); right: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 10px; box-shadow: var(--shadow-lg); display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; z-index: 30; width: 150px; }
 .aa-accent-swatch { width: 18px; height: 18px; border-radius: 50%; border: 2px solid transparent; padding: 0; }
 .aa-accent-swatch.selected { border-color: var(--text-muted); box-shadow: 0 0 0 2px var(--surface-alt); }
@@ -266,13 +274,16 @@ button:active { transform: scale(0.97); }
   .aa-nav-btn { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 12px; }
   .aa-nav-btn .aa-label { display: none; }
   .aa-nav-btn .aa-icon { width: 20px; height: 20px; }
-  .aa-theme-row { flex: none; margin-top: 0; gap: 4px; }
-  .aa-theme-row .aa-theme-toggle { flex: none; width: 44px; height: 44px; margin: 0 0 0 6px; padding: 0; justify-content: center; border-radius: 12px; }
+  .aa-theme-row { flex: none; margin-top: 0; gap: 5px; padding: 0; }
+  .aa-theme-row .aa-theme-toggle { flex: none; width: 34px; height: 34px; margin: 0; padding: 0; justify-content: center; border-radius: 10px; }
   .aa-theme-toggle .aa-label { display: none; }
-  .aa-theme-toggle .aa-icon { width: 20px; height: 20px; }
-  .aa-accent-trigger { width: 28px; height: 28px; }
+  .aa-theme-toggle .aa-icon { width: 19px; height: 19px; }
+  .aa-accent-trigger { width: 22px; height: 22px; }
   .aa-accent-dropdown { position: fixed; top: 60px; right: 12px; left: auto; }
   .aa-sync-status { display: none; }
+  .aa-account-actions { margin-top: 0; }
+  .aa-account-menu-trigger { width: 34px; height: 34px; border-radius: 10px; }
+  .aa-account-menu { top: 42px; bottom: auto; right: 0; }
   .aa-topbar { padding: 18px 18px 12px; gap: 12px; align-items: center; }
   .aa-topbar h1 { font-size: 25px; line-height: 1.1; }
   .aa-topbar p { font-size: 12px; margin-top: 4px; }
@@ -329,8 +340,27 @@ button:active { transform: scale(0.97); }
 .aa-auth-field input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
 .aa-auth-btn { width:100%; border:none; background:var(--accent); color:#fff; border-radius:980px; padding:10px 16px; font-size:13.5px; font-weight:600; margin-top:4px; }
 .aa-auth-error { color:var(--danger); font-size:12px; margin-top:10px; min-height:16px; }
-.aa-logout-btn { border:none; background:var(--surface-alt); color:var(--text-muted); border-radius:980px; padding:7px 11px; font-size:11.5px; font-weight:600; margin-top:8px; width:100%; }
-.aa-logout-btn:hover { color:var(--text); }
+.aa-account-actions { position: relative; display: flex; align-items: center; margin-top: 4px; }
+.aa-account-menu-trigger {
+  width: 30px; height: 30px; border: none; background: transparent; color: var(--text-muted);
+  border-radius: 50%; padding: 0 0 5px; font-size: 15px; letter-spacing: 1px; line-height: 1;
+  display: flex; align-items: center; justify-content: center; transition: background 0.15s ease, color 0.15s ease;
+}
+.aa-account-menu-trigger:hover { color: var(--text); background: var(--surface-alt); }
+.aa-account-menu {
+  position: absolute; right: 0; bottom: 38px; min-width: 110px; padding: 5px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  box-shadow: var(--shadow-lg); z-index: 40;
+}
+.aa-account-menu button {
+  width: 100%; border: none; background: transparent; color: var(--text);
+  border-radius: 8px; padding: 8px 10px; text-align: left; font-size: 12px; font-weight: 500;
+}
+.aa-account-menu button:hover { background: var(--surface-alt); }
+.aa-account-menu button:active { transform: none; }
+.aa-sync-ok { color: var(--text-muted); }
+.aa-sync-error { color: var(--danger); }
+.aa-sync-error::before { background: var(--danger); }
 
 </style>
 </head>
@@ -656,7 +686,7 @@ function renderShell(){
     return;
   }
 
-  var statusLabel = syncStatus === "ok" ? "☁ Sincronizado" : syncStatus === "connecting" ? "Conectando…" : syncStatus === "error" ? "⚠ Sem conexão com a nuvem" : "Modo local (nuvem não configurada)";
+  var statusLabel = syncStatus === "ok" ? "Sincronizado" : syncStatus === "connecting" ? "Conectando…" : syncStatus === "error" ? "Sem conexão com a nuvem" : "Modo local";
   var currentAccentHex = state.theme === "dark" ? (ACCENT_PRESETS[state.accentColor]||ACCENT_PRESETS.blue).dark : (ACCENT_PRESETS[state.accentColor]||ACCENT_PRESETS.blue).light;
   var accentSwatches = Object.keys(ACCENT_PRESETS).map(function(key){
     var hex = state.theme === "dark" ? ACCENT_PRESETS[key].dark : ACCENT_PRESETS[key].light;
@@ -683,8 +713,8 @@ function renderShell(){
           (accentPickerOpen ? '<div class="aa-accent-dropdown">'+accentSwatches+'</div>' : "") +
         '</div>' +
       '</div>' +
-      '<div class="aa-sync-status">'+statusLabel+'</div>' +
-      (currentUser ? '<button class="aa-logout-btn" data-action="logout">Sair</button>' : '') +
+      '<div class="aa-sync-status '+(syncStatus==="error"?"aa-sync-error":"aa-sync-ok")+'">'+statusLabel+'</div>' +
+      (currentUser ? '<div class="aa-account-actions"><button class="aa-account-menu-trigger" data-action="toggle-account-menu" title="Conta" aria-label="Abrir menu da conta">•••</button>' + (accountMenuOpen ? '<div class="aa-account-menu"><button data-action="logout">Sair</button></div>' : '') + '</div>' : '') +
     '</div>' +
     '<div class="aa-main">' +
       (syncStatus === "not-configured" ? '<div class="aa-banner">Sincronização com a nuvem não configurada — dados salvos só neste navegador.</div>' : "") +
@@ -1117,6 +1147,7 @@ function modalHTML(){
 /* ---------------- Gerenciador de categorias ---------------- */
 var colorPickerFor = null;
 var accentPickerOpen = false;
+var accountMenuOpen = false;
 function manageCatModalHTML(kind){
   var cats = kind === "fin" ? state.finCategories : state.categories;
   var rows = cats.map(function(c){
@@ -1391,7 +1422,11 @@ document.addEventListener("click", function(e){
   if (!el) return;
   var action = el.getAttribute("data-action");
 
-  if (action === "logout") {
+  if (action === "toggle-account-menu") {
+    accountMenuOpen = !accountMenuOpen;
+    accentPickerOpen = false;
+    renderShell();
+  } else if (action === "logout") {
     if (!supabaseClient) return;
     supabaseClient.auth.signOut().then(function(){
       currentUser = null;
@@ -1402,6 +1437,7 @@ document.addEventListener("click", function(e){
   } else if (action === "set-view" || action === "goto-view") {
     state.view = el.getAttribute("data-view");
     accentPickerOpen = false;
+    accountMenuOpen = false;
     renderShell();
   } else if (action === "toggle-theme") {
     state.theme = state.theme === "light" ? "dark" : "light";
