@@ -79,19 +79,49 @@ button:active { transform: scale(0.97); }
   padding: 0; margin: 0; transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
 }
 .aa-theme-toggle:hover { background: var(--surface-alt); color: var(--text); }
+/* Controles secundários da conta/aparência */
 .aa-sync-status {
-  display: flex; align-items: center; justify-content: flex-start; gap: 6px;
-  font-size: 10px; color: var(--text-muted); margin-top: 7px; padding-left: 2px;
-  white-space: nowrap; opacity: 0.82;
+  display: flex; align-items: center; gap: 6px;
+  font-size: 10px; color: var(--text-muted); white-space: nowrap; opacity: 0.8;
 }
 .aa-sync-status::before {
   content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--success); flex-shrink: 0;
 }
-.aa-theme-row { display: flex; align-items: center; gap: 6px; margin-top: 10px; padding: 0 2px; }
-.aa-theme-row .aa-theme-toggle { flex: none; }
-.aa-accent-wrap { position: relative; flex-shrink: 0; display: flex; align-items: center; }
-.aa-accent-trigger { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--surface); padding: 0; box-shadow: 0 0 0 1px var(--border); }
-.aa-accent-dropdown { position: absolute; top: calc(100% + 8px); right: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 10px; box-shadow: var(--shadow-lg); display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; z-index: 30; width: 150px; }
+.aa-sync-error::before { background: var(--danger); }
+.aa-settings {
+  position: relative; margin-top: auto; padding-top: 12px;
+}
+.aa-settings-trigger {
+  width: 100%; height: 38px; border: none; background: transparent; color: var(--text-muted);
+  border-radius: 10px; padding: 0 10px; display: flex; align-items: center; gap: 9px;
+  font-size: 12.5px; font-weight: 500; text-align: left;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.aa-settings-trigger:hover, .aa-settings-trigger.open { background: var(--surface-alt); color: var(--text); }
+.aa-settings-trigger .aa-settings-bars { width: 17px; height: 17px; display: flex; flex-direction: column; justify-content: center; gap: 3px; flex-shrink: 0; }
+.aa-settings-trigger .aa-settings-bars span { display:block; width: 15px; height: 1.5px; border-radius: 2px; background: currentColor; }
+.aa-settings-trigger .aa-settings-chevron { margin-left: auto; width: 14px; height: 14px; transition: transform 0.18s ease; }
+.aa-settings-trigger.open .aa-settings-chevron { transform: rotate(180deg); }
+.aa-settings-panel {
+  position: absolute; left: 0; right: 0; bottom: calc(100% + 7px); z-index: 40;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+  box-shadow: var(--shadow-lg); padding: 5px;
+}
+.aa-settings-item {
+  width: 100%; min-height: 38px; border: none; background: transparent; color: var(--text);
+  border-radius: 9px; padding: 7px 9px; display: flex; align-items: center; gap: 9px;
+  font-size: 12px; font-weight: 500; text-align: left;
+}
+.aa-settings-item:hover { background: var(--surface-alt); }
+.aa-settings-item .aa-settings-item-icon { width: 18px; height: 18px; display:flex; align-items:center; justify-content:center; color: var(--text-muted); flex-shrink:0; }
+.aa-settings-item .aa-settings-item-label { flex:1; min-width:0; }
+.aa-settings-item .aa-settings-item-value { color: var(--text-muted); font-size: 11px; }
+.aa-settings-divider { height: 1px; background: var(--border); margin: 4px 7px; }
+.aa-settings-color { width: 17px; height: 17px; border-radius: 50%; border: 1.5px solid var(--surface); box-shadow: 0 0 0 1px var(--border); flex-shrink:0; }
+.aa-settings-sync { pointer-events: none; }
+.aa-settings-logout { color: var(--danger); }
+.aa-settings-logout .aa-settings-item-icon { color: var(--danger); }
+.aa-accent-dropdown { position: absolute; top: calc(100% + 6px); right: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 9px; box-shadow: var(--shadow-lg); display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; z-index: 60; width: 142px; }
 .aa-accent-swatch { width: 18px; height: 18px; border-radius: 50%; border: 2px solid transparent; padding: 0; }
 .aa-accent-swatch.selected { border-color: var(--text-muted); box-shadow: 0 0 0 2px var(--surface-alt); }
 .aa-notes-canvas { position: relative; width: 100%; }
@@ -274,16 +304,13 @@ button:active { transform: scale(0.97); }
   .aa-nav-btn { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 12px; }
   .aa-nav-btn .aa-label { display: none; }
   .aa-nav-btn .aa-icon { width: 20px; height: 20px; }
-  .aa-theme-row { flex: none; margin-top: 0; gap: 5px; padding: 0; }
-  .aa-theme-row .aa-theme-toggle { flex: none; width: 34px; height: 34px; margin: 0; padding: 0; justify-content: center; border-radius: 10px; }
-  .aa-theme-toggle .aa-label { display: none; }
-  .aa-theme-toggle .aa-icon { width: 19px; height: 19px; }
-  .aa-accent-trigger { width: 22px; height: 22px; }
-  .aa-accent-dropdown { position: fixed; top: 60px; right: 12px; left: auto; }
-  .aa-sync-status { display: none; }
-  .aa-account-actions { margin-top: 0; }
-  .aa-account-menu-trigger { width: 34px; height: 34px; border-radius: 10px; }
-  .aa-account-menu { top: 42px; bottom: auto; right: 0; }
+  .aa-settings { flex: none; margin: 0; padding: 0; }
+  .aa-settings-trigger { width: 42px; height: 42px; padding: 0; justify-content: center; border-radius: 12px; }
+  .aa-settings-trigger .aa-settings-label { display: none; }
+  .aa-settings-trigger .aa-settings-chevron { margin-left: 0; width: 13px; height: 13px; }
+  .aa-settings-panel { top: calc(100% + 7px); bottom: auto; right: 0; left: auto; width: 230px; }
+  .aa-settings-sync { display: flex; }
+  .aa-accent-dropdown { top: calc(100% + 6px); right: 4px; }
   .aa-topbar { padding: 18px 18px 12px; gap: 12px; align-items: center; }
   .aa-topbar h1 { font-size: 25px; line-height: 1.1; }
   .aa-topbar p { font-size: 12px; margin-top: 4px; }
@@ -340,27 +367,6 @@ button:active { transform: scale(0.97); }
 .aa-auth-field input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
 .aa-auth-btn { width:100%; border:none; background:var(--accent); color:#fff; border-radius:980px; padding:10px 16px; font-size:13.5px; font-weight:600; margin-top:4px; }
 .aa-auth-error { color:var(--danger); font-size:12px; margin-top:10px; min-height:16px; }
-.aa-account-actions { position: relative; display: flex; align-items: center; margin-top: 4px; }
-.aa-account-menu-trigger {
-  width: 30px; height: 30px; border: none; background: transparent; color: var(--text-muted);
-  border-radius: 50%; padding: 0 0 5px; font-size: 15px; letter-spacing: 1px; line-height: 1;
-  display: flex; align-items: center; justify-content: center; transition: background 0.15s ease, color 0.15s ease;
-}
-.aa-account-menu-trigger:hover { color: var(--text); background: var(--surface-alt); }
-.aa-account-menu {
-  position: absolute; right: 0; bottom: 38px; min-width: 110px; padding: 5px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-  box-shadow: var(--shadow-lg); z-index: 40;
-}
-.aa-account-menu button {
-  width: 100%; border: none; background: transparent; color: var(--text);
-  border-radius: 8px; padding: 8px 10px; text-align: left; font-size: 12px; font-weight: 500;
-}
-.aa-account-menu button:hover { background: var(--surface-alt); }
-.aa-account-menu button:active { transform: none; }
-.aa-sync-ok { color: var(--text-muted); }
-.aa-sync-error { color: var(--danger); }
-.aa-sync-error::before { background: var(--danger); }
 
 </style>
 </head>
@@ -703,18 +709,31 @@ function renderShell(){
         navBtn("notes","notes","Notas") +
         navBtn("finance","wallet","Finanças") +
       '</nav>' +
-      '<div class="aa-theme-row">' +
-        '<button class="aa-theme-toggle" data-action="toggle-theme">' +
-          (state.theme==="light" ? ICONS.moon : ICONS.sun) +
-          '<span class="aa-label">'+(state.theme==="light" ? "Modo escuro" : "Modo claro")+'</span>' +
+      '<div class="aa-settings">' +
+        '<button class="aa-settings-trigger '+(settingsOpen?"open":"")+'" data-action="toggle-settings" aria-expanded="'+(settingsOpen?"true":"false")+'" aria-label="Abrir opções">' +
+          '<span class="aa-settings-bars" aria-hidden="true"><span></span><span></span><span></span></span>' +
+          '<span class="aa-settings-label">Opções</span>' +
+          '<svg class="aa-settings-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>' +
         '</button>' +
-        '<div class="aa-accent-wrap">' +
-          '<button type="button" class="aa-accent-trigger" data-action="toggle-accent-picker" style="background:'+currentAccentHex+'" title="Cor de destaque"></button>' +
-          (accentPickerOpen ? '<div class="aa-accent-dropdown">'+accentSwatches+'</div>' : "") +
-        '</div>' +
+        (settingsOpen ? '<div class="aa-settings-panel">' +
+          '<button class="aa-settings-item" data-action="toggle-theme">' +
+            '<span class="aa-settings-item-icon">'+(state.theme==="light" ? ICONS.moon : ICONS.sun)+'</span>' +
+            '<span class="aa-settings-item-label">'+(state.theme==="light" ? "Modo escuro" : "Modo claro")+'</span>' +
+          '</button>' +
+          '<button class="aa-settings-item" data-action="toggle-accent-picker">' +
+            '<span class="aa-settings-color" style="background:'+currentAccentHex+'"></span>' +
+            '<span class="aa-settings-item-label">Cor de destaque</span>' +
+            '<span class="aa-settings-item-value">'+state.accentColor+'</span>' +
+          '</button>' +
+          (accentPickerOpen ? '<div class="aa-accent-dropdown">'+accentSwatches+'</div>' : '') +
+          '<div class="aa-settings-divider"></div>' +
+          '<div class="aa-settings-item aa-settings-sync">' +
+            '<span class="aa-settings-item-icon">'+(syncStatus==="error"?'!':'☁')+'</span>' +
+            '<span class="aa-settings-item-label">'+statusLabel+'</span>' +
+          '</div>' +
+          (currentUser ? '<div class="aa-settings-divider"></div><button class="aa-settings-item aa-settings-logout" data-action="logout"><span class="aa-settings-item-icon">↪</span><span class="aa-settings-item-label">Sair</span></button>' : '') +
+        '</div>' : '') +
       '</div>' +
-      '<div class="aa-sync-status '+(syncStatus==="error"?"aa-sync-error":"aa-sync-ok")+'">'+statusLabel+'</div>' +
-      (currentUser ? '<div class="aa-account-actions"><button class="aa-account-menu-trigger" data-action="toggle-account-menu" title="Conta" aria-label="Abrir menu da conta">•••</button>' + (accountMenuOpen ? '<div class="aa-account-menu"><button data-action="logout">Sair</button></div>' : '') + '</div>' : '') +
     '</div>' +
     '<div class="aa-main">' +
       (syncStatus === "not-configured" ? '<div class="aa-banner">Sincronização com a nuvem não configurada — dados salvos só neste navegador.</div>' : "") +
@@ -1147,7 +1166,7 @@ function modalHTML(){
 /* ---------------- Gerenciador de categorias ---------------- */
 var colorPickerFor = null;
 var accentPickerOpen = false;
-var accountMenuOpen = false;
+var settingsOpen = false;
 function manageCatModalHTML(kind){
   var cats = kind === "fin" ? state.finCategories : state.categories;
   var rows = cats.map(function(c){
@@ -1422,11 +1441,12 @@ document.addEventListener("click", function(e){
   if (!el) return;
   var action = el.getAttribute("data-action");
 
-  if (action === "toggle-account-menu") {
-    accountMenuOpen = !accountMenuOpen;
+  if (action === "toggle-settings") {
+    settingsOpen = !settingsOpen;
     accentPickerOpen = false;
     renderShell();
   } else if (action === "logout") {
+    settingsOpen = false;
     if (!supabaseClient) return;
     supabaseClient.auth.signOut().then(function(){
       currentUser = null;
@@ -1437,7 +1457,7 @@ document.addEventListener("click", function(e){
   } else if (action === "set-view" || action === "goto-view") {
     state.view = el.getAttribute("data-view");
     accentPickerOpen = false;
-    accountMenuOpen = false;
+    settingsOpen = false;
     renderShell();
   } else if (action === "toggle-theme") {
     state.theme = state.theme === "light" ? "dark" : "light";
