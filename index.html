@@ -319,6 +319,19 @@ button:active { transform: scale(0.97); }
   .aa-bar-row { gap: 7px; }
 }
 
+.aa-auth-page { min-height: 100vh; display:flex; align-items:center; justify-content:center; padding:24px; background:var(--bg); }
+.aa-auth-card { width:100%; max-width:380px; background:var(--surface); border:1px solid var(--border); border-radius:20px; padding:28px; box-shadow:var(--shadow-lg); }
+.aa-auth-card h1 { font-family:var(--f-serif); font-size:24px; margin:0 0 6px; letter-spacing:-0.02em; }
+.aa-auth-card p { color:var(--text-muted); font-size:13px; margin:0 0 22px; }
+.aa-auth-field { margin-bottom:13px; }
+.aa-auth-field label { display:block; font-size:12px; font-weight:600; color:var(--text-muted); margin-bottom:5px; }
+.aa-auth-field input { width:100%; border:1px solid var(--border); background:var(--bg); border-radius:10px; padding:10px 12px; font-size:13.5px; color:var(--text); }
+.aa-auth-field input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+.aa-auth-btn { width:100%; border:none; background:var(--accent); color:#fff; border-radius:980px; padding:10px 16px; font-size:13.5px; font-weight:600; margin-top:4px; }
+.aa-auth-error { color:var(--danger); font-size:12px; margin-top:10px; min-height:16px; }
+.aa-logout-btn { border:none; background:var(--surface-alt); color:var(--text-muted); border-radius:980px; padding:7px 11px; font-size:11.5px; font-weight:600; margin-top:8px; width:100%; }
+.aa-logout-btn:hover { color:var(--text); }
+
 </style>
 </head>
 <body>
@@ -327,7 +340,7 @@ button:active { transform: scale(0.97); }
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 /* ---------------- Constantes ---------------- */
-var PALETTE = ["#FF3B30","#C74C23","#DD8F40","#C79E23","#DDDD40","#9EC723","#8FDD40","#4CC723","#40DD40","#23C74C","#40DD8F","#23C79E","#40DDDD","#239EC7","#408FDD","#234CC7","#4040DD","#4C23C7","#8F40DD","#9E23C7","#DD40DD","#C7239E","#DD408F","#C7234C"];
+var PALETTE = ["#DD4040","#C74C23","#DD8F40","#C79E23","#DDDD40","#9EC723","#8FDD40","#4CC723","#40DD40","#23C74C","#40DD8F","#23C79E","#40DDDD","#239EC7","#408FDD","#234CC7","#4040DD","#4C23C7","#8F40DD","#9E23C7","#DD40DD","#C7239E","#DD408F","#C7234C"];
 var DEFAULT_CATEGORIES = [
   { id: "estudos", name: "Estudos", color: PALETTE[0] },
   { id: "trabalho", name: "Trabalho", color: PALETTE[1] },
@@ -335,14 +348,12 @@ var DEFAULT_CATEGORIES = [
   { id: "projetos", name: "Projetos", color: PALETTE[3] }
 ];
 var NOTE_COLORS = ["#FFF3A3","#FFD1DC","#C9E7FF","#D4F5D4","#FFDDB3","#E3D7FF"];
-var CALENDAR_TODAY_RED = { light: "#FF3B30", dark: "#FF453A" };
-
 var ACCENT_PRESETS = {
   blue:   { light: "#007AFF", dark: "#0A84FF" },
   indigo: { light: "#5856D6", dark: "#5E5CE6" },
   purple: { light: "#AF52DE", dark: "#BF5AF2" },
   pink:   { light: "#FF2D55", dark: "#FF375F" },
-  red:    CALENDAR_TODAY_RED,
+  red:    { light: "#FF3B30", dark: "#FF453A" },
   orange: { light: "#FF9500", dark: "#FF9F0A" },
   green:  { light: "#34C759", dark: "#32D74B" },
   teal:   { light: "#30B0C7", dark: "#40C8DE" }
@@ -427,6 +438,10 @@ var supabaseClient = (window.supabase && SUPABASE_URL.indexOf("http") === 0 && S
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
   : null;
 
+var currentUser = null;
+var authError = "";
+var authBusy = false;
+
 var storageOK = true;
 try { localStorage.setItem("__test__","1"); localStorage.removeItem("__test__"); } catch(e){ storageOK = false; }
 
@@ -507,7 +522,21 @@ function saveNotes(){ persist("agenda-notes", state.notes); }
 function saveAccentColor(){ persist("agenda-accent-color", state.accentColor); }
 
 async function initApp(){
-  if (supabaseClient) renderShell(); // mostra tela de carregamento enquanto busca na nuvem
+  if (supabaseClient) {
+    var sessionResult = await supabaseClient.auth.getSession();
+    if (sessionResult.error) {
+      authError = "Não foi possível verificar a sessão.";
+      renderLogin();
+      return;
+    }
+    currentUser = sessionResult.data.session ? sessionResult.data.session.user : null;
+    if (!currentUser) {
+      loaded = false;
+      renderLogin();
+      return;
+    }
+    renderShell(); // mostra tela de carregamento enquanto busca na nuvem
+  }
   try {
     var r = await Promise.all([
       loadData("agenda-theme", "light"),
@@ -602,6 +631,22 @@ function taskRowHTML(t, opts){
   );
 }
 
+function renderLogin(){
+  var app = document.getElementById("app");
+  document.documentElement.setAttribute("data-theme", "light");
+  app.innerHTML =
+    '<div class="aa-auth-page">' +
+      '<form class="aa-auth-card" id="auth-login-form">' +
+        '<h1>Agenda</h1>' +
+        '<p>Entre para acessar sua agenda em qualquer dispositivo.</p>' +
+        '<div class="aa-auth-field"><label for="auth-email">E-mail</label><input id="auth-email" type="email" autocomplete="email" required></div>' +
+        '<div class="aa-auth-field"><label for="auth-password">Senha</label><input id="auth-password" type="password" autocomplete="current-password" required></div>' +
+        '<button class="aa-auth-btn" type="submit" '+(authBusy?'disabled':'')+'>'+(authBusy?'Entrando…':'Entrar')+'</button>' +
+        '<div class="aa-auth-error">'+escapeHtml(authError)+'</div>' +
+      '</form>' +
+    '</div>';
+}
+
 function renderShell(){
   var app = document.getElementById("app");
 
@@ -639,6 +684,7 @@ function renderShell(){
         '</div>' +
       '</div>' +
       '<div class="aa-sync-status">'+statusLabel+'</div>' +
+      (currentUser ? '<button class="aa-logout-btn" data-action="logout">Sair</button>' : '') +
     '</div>' +
     '<div class="aa-main">' +
       (syncStatus === "not-configured" ? '<div class="aa-banner">Sincronização com a nuvem não configurada — dados salvos só neste navegador.</div>' : "") +
@@ -1311,13 +1357,49 @@ function deleteTaskById(id){
   saveTasks();
 }
 
+/* ---------------- Autenticação ---------------- */
+document.addEventListener("submit", async function(e){
+  if (e.target.id !== "auth-login-form" || !supabaseClient) return;
+  e.preventDefault();
+  var email = document.getElementById("auth-email").value.trim();
+  var password = document.getElementById("auth-password").value;
+  authBusy = true;
+  authError = "";
+  renderLogin();
+  try {
+    var result = await supabaseClient.auth.signInWithPassword({ email: email, password: password });
+    if (result.error) {
+      authError = "E-mail ou senha incorretos.";
+      authBusy = false;
+      renderLogin();
+      return;
+    }
+    currentUser = result.data.user;
+    authBusy = false;
+    authError = "";
+    await initApp();
+  } catch (err) {
+    authBusy = false;
+    authError = "Não foi possível entrar. Tente novamente.";
+    renderLogin();
+  }
+});
+
 /* ---------------- Delegação de eventos ---------------- */
 document.addEventListener("click", function(e){
   var el = e.target.closest("[data-action]");
   if (!el) return;
   var action = el.getAttribute("data-action");
 
-  if (action === "set-view" || action === "goto-view") {
+  if (action === "logout") {
+    if (!supabaseClient) return;
+    supabaseClient.auth.signOut().then(function(){
+      currentUser = null;
+      loaded = false;
+      authError = "";
+      renderLogin();
+    });
+  } else if (action === "set-view" || action === "goto-view") {
     state.view = el.getAttribute("data-view");
     accentPickerOpen = false;
     renderShell();
