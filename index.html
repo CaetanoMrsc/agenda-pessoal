@@ -494,18 +494,43 @@ function save(key, value){
 }
 
 async function fetchKV(key){
-  if (!supabaseClient) return undefined;
+  if (!supabaseClient || !currentUser) return undefined;
   try {
-    var res = await supabaseClient.from("kv_store").select("value").eq("key", key).maybeSingle();
-    if (res.error || !res.data) return undefined;
+    var res = await supabaseClient
+      .from("kv_store")
+      .select("value")
+      .eq("user_id", currentUser.id)
+      .eq("key", key)
+      .maybeSingle();
+    if (res.error) {
+      console.error("Erro ao carregar "+key+" do Supabase:", res.error);
+      return undefined;
+    }
+    if (!res.data) return undefined;
     return res.data.value;
-  } catch(e){ return undefined; }
+  } catch(e){
+    console.error("Erro ao carregar "+key+" do Supabase:", e);
+    return undefined;
+  }
 }
 async function saveKV(key, value){
-  if (!supabaseClient) return;
+  if (!supabaseClient || !currentUser) return false;
   try {
-    await supabaseClient.from("kv_store").upsert({ key: key, value: value, updated_at: new Date().toISOString() });
-  } catch(e){}
+    var res = await supabaseClient.from("kv_store").upsert({
+      user_id: currentUser.id,
+      key: key,
+      value: value,
+      updated_at: new Date().toISOString()
+    });
+    if (res.error) {
+      console.error("Erro ao salvar "+key+" no Supabase:", res.error);
+      return false;
+    }
+    return true;
+  } catch(e){
+    console.error("Erro ao salvar "+key+" no Supabase:", e);
+    return false;
+  }
 }
 
 // Carrega: tenta a nuvem primeiro (e já atualiza o cache local); se falhar, usa o cache local
@@ -520,7 +545,16 @@ async function loadData(key, fallback){
 // Salva: grava local na hora e manda pra nuvem em segundo plano
 function persist(key, value){
   save(key, value);
-  if (supabaseClient) saveKV(key, value);
+  if (supabaseClient && currentUser) {
+    saveKV(key, value).then(function(ok){
+      if (ok) {
+        syncStatus = "ok";
+      } else {
+        syncStatus = "error";
+      }
+      renderShell();
+    });
+  }
 }
 
 /* ---------------- Estado ---------------- */
