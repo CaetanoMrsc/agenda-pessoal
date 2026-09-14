@@ -95,6 +95,33 @@ button:active { transform: scale(0.97); }
 .aa-note-handle .aa-del-btn:hover { color: #B5533C; background: rgba(0,0,0,0.08); }
 .aa-note-textarea { flex: 1; border: none; background: transparent; resize: none; font-size: 13px; color: #1D1D1F; font-family: inherit; padding: 8px; }
 .aa-note-textarea:focus { outline: none; }
+.aa-note-handle-actions { display:flex; align-items:center; gap:4px; }
+.aa-note-tool { width:24px; height:24px; border:none; background:transparent; color:rgba(29,29,31,0.55); border-radius:6px; padding:3px; display:flex; align-items:center; justify-content:center; position:relative; }
+.aa-note-tool:hover { background:rgba(0,0,0,0.08); color:rgba(29,29,31,0.85); }
+.aa-note-color-dot { width:13px; height:13px; border-radius:50%; border:1px solid rgba(0,0,0,0.14); display:block; }
+.aa-note-color-menu { position:absolute; top:28px; right:28px; z-index:80; display:flex; gap:7px; padding:8px; background:var(--surface); border:1px solid var(--border); border-radius:10px; box-shadow:var(--shadow-lg); }
+.aa-note-color-option { width:20px; height:20px; border-radius:50%; border:2px solid transparent; padding:0; }
+.aa-note-color-option.selected { border-color:var(--text); box-shadow:0 0 0 2px var(--surface-alt); }
+.aa-note-body { flex:1; min-height:0; overflow:auto; padding:8px; color:#1D1D1F; font-size:13px; line-height:1.45; outline:none; }
+.aa-note-body:empty:before { content:attr(data-placeholder); color:rgba(29,29,31,0.42); pointer-events:none; }
+.aa-note-check-row { display:flex; align-items:center; gap:7px; min-height:26px; }
+.aa-note-check {
+  appearance:none; -webkit-appearance:none; width:16px; height:16px; margin:0; flex:0 0 16px;
+  border:1.5px solid rgba(29,29,31,0.48); border-radius:50%; background:transparent;
+  display:block; padding:0; cursor:pointer; position:relative; box-sizing:border-box;
+}
+.aa-note-check:checked {
+  background-color:var(--accent); border-color:var(--accent);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.3 6.7 11 12 5.5' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-size:100% 100%; background-repeat:no-repeat;
+}
+.aa-note-check-label-input { flex:1; min-width:0; border:0; outline:none; background:transparent; color:#1D1D1F; font:inherit; padding:2px 0; }
+.aa-note-check-label-input.done { text-decoration:line-through; color:rgba(29,29,31,0.5); }
+.aa-note-check-label-input:focus { outline:none; }
+.aa-note-check-label-input::placeholder { color:transparent; }
+
+.aa-note-check-label { flex:1; min-width:0; outline:none; padding:2px 0; }
+.aa-note-check-label.done { text-decoration:line-through; color:rgba(29,29,31,0.5); }
 .aa-icon { width: 16px; height: 16px; flex-shrink: 0; }
 
 .aa-main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--bg); }
@@ -300,7 +327,7 @@ button:active { transform: scale(0.97); }
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 /* ---------------- Constantes ---------------- */
-var PALETTE = ["#DD4040","#C74C23","#DD8F40","#C79E23","#DDDD40","#9EC723","#8FDD40","#4CC723","#40DD40","#23C74C","#40DD8F","#23C79E","#40DDDD","#239EC7","#408FDD","#234CC7","#4040DD","#4C23C7","#8F40DD","#9E23C7","#DD40DD","#C7239E","#DD408F","#C7234C"];
+var PALETTE = ["#FF3B30","#C74C23","#DD8F40","#C79E23","#DDDD40","#9EC723","#8FDD40","#4CC723","#40DD40","#23C74C","#40DD8F","#23C79E","#40DDDD","#239EC7","#408FDD","#234CC7","#4040DD","#4C23C7","#8F40DD","#9E23C7","#DD40DD","#C7239E","#DD408F","#C7234C"];
 var DEFAULT_CATEGORIES = [
   { id: "estudos", name: "Estudos", color: PALETTE[0] },
   { id: "trabalho", name: "Trabalho", color: PALETTE[1] },
@@ -308,12 +335,14 @@ var DEFAULT_CATEGORIES = [
   { id: "projetos", name: "Projetos", color: PALETTE[3] }
 ];
 var NOTE_COLORS = ["#FFF3A3","#FFD1DC","#C9E7FF","#D4F5D4","#FFDDB3","#E3D7FF"];
+var CALENDAR_TODAY_RED = { light: "#FF3B30", dark: "#FF453A" };
+
 var ACCENT_PRESETS = {
   blue:   { light: "#007AFF", dark: "#0A84FF" },
   indigo: { light: "#5856D6", dark: "#5E5CE6" },
   purple: { light: "#AF52DE", dark: "#BF5AF2" },
   pink:   { light: "#FF2D55", dark: "#FF375F" },
-  red:    { light: "#FF3B30", dark: "#FF453A" },
+  red:    CALENDAR_TODAY_RED,
   orange: { light: "#FF9500", dark: "#FF9F0A" },
   green:  { light: "#34C759", dark: "#32D74B" },
   teal:   { light: "#30B0C7", dark: "#40C8DE" }
@@ -497,6 +526,8 @@ async function initApp(){
         n.w = n.w || 220; n.h = n.h || 220; n.color = n.color || NOTE_COLORS[i % NOTE_COLORS.length];
         migrated = true;
       }
+      if (n.color == null) { n.color = NOTE_COLORS[i % NOTE_COLORS.length]; migrated = true; }
+      if (n.contentHtml == null) { n.contentHtml = escapeHtml(n.content || "").replace(/\\n/g, "<br>"); migrated = true; }
     });
     if (migrated) saveNotes();
     syncStatus = supabaseClient ? "ok" : "not-configured";
@@ -854,13 +885,28 @@ function notesHTML(){
   var maxY = state.notes.reduce(function(m,n){ return Math.max(m, (n.y||0) + (n.h||220)); }, 0);
   var canvasHeight = Math.max(520, maxY + 60);
   var cards = state.notes.map(function(n){
+    var contentHtml = n.contentHtml;
+    if (contentHtml == null) {
+      contentHtml = escapeHtml(n.content || "").replace(/\\n/g, "<br>");
+    }
+    var color = n.color || NOTE_COLORS[0];
+    var colorOptions = NOTE_COLORS.map(function(c){
+      return '<button type="button" class="aa-note-color-option '+(c===color?"selected":"")+'" style="background:'+c+'" data-action="set-note-color" data-id="'+n.id+'" data-color="'+c+'" title="Escolher cor"></button>';
+    }).join("");
     return (
-      '<div class="aa-note-card" data-id="'+n.id+'" style="left:'+(n.x||0)+'px;top:'+(n.y||0)+'px;width:'+(n.w||220)+'px;height:'+(n.h||220)+'px;background:'+(n.color||NOTE_COLORS[0])+'">' +
+      '<div class="aa-note-card" data-id="'+n.id+'" style="left:'+(n.x||0)+'px;top:'+(n.y||0)+'px;width:'+(n.w||220)+'px;height:'+(n.h||220)+'px;background:'+color+'">' +
         '<div class="aa-note-handle">' +
           '<span class="aa-note-date">'+formatNoteDate(n.updatedAt)+'</span>' +
-          '<button class="aa-del-btn" data-action="delete-note" data-id="'+n.id+'">'+ICONS.trash+'</button>' +
+          '<div class="aa-note-handle-actions">' +
+            '<button type="button" class="aa-note-tool" data-action="add-note-checkbox" data-id="'+n.id+'" title="Adicionar checkbox"><span style="font-size:16px;line-height:1">☑</span></button>' +
+            '<div style="position:relative">' +
+              '<button type="button" class="aa-note-tool" data-action="toggle-note-color" data-id="'+n.id+'" title="Escolher cor"><span class="aa-note-color-dot" style="background:'+color+'"></span></button>' +
+              (noteColorOpenId === n.id ? '<div class="aa-note-color-menu">'+colorOptions+'</div>' : '') +
+            '</div>' +
+            '<button class="aa-del-btn" data-action="delete-note" data-id="'+n.id+'" title="Excluir nota">'+ICONS.trash+'</button>' +
+          '</div>' +
         '</div>' +
-        '<textarea class="aa-note-textarea" data-id="'+n.id+'" placeholder="Escreva algo…">'+escapeHtml(n.content)+'</textarea>' +
+        '<div class="aa-note-body" contenteditable="true" data-id="'+n.id+'" data-placeholder="Escreva algo…">'+contentHtml+'</div>' +
       '</div>'
     );
   }).join("");
@@ -1348,12 +1394,28 @@ document.addEventListener("click", function(e){
     if (!noteContent) return;
     var nidx = state.notes.length;
     state.notes.push({
-      id: makeId(), content: noteContent, updatedAt: Date.now(),
+      id: makeId(), content: noteContent, contentHtml: escapeHtml(noteContent), updatedAt: Date.now(),
       x: 20 + (nidx % 4) * 240, y: 20 + Math.floor(nidx / 4) * 240,
       w: 220, h: 220, color: NOTE_COLORS[nidx % NOTE_COLORS.length]
     });
     saveNotes();
     renderContent();
+  } else if (action === "toggle-note-color") {
+    noteColorOpenId = noteColorOpenId === el.getAttribute("data-id") ? null : el.getAttribute("data-id");
+    renderContent();
+  } else if (action === "set-note-color") {
+    var colorNote = state.notes.find(function(n){ return n.id === el.getAttribute("data-id"); });
+    if (!colorNote) return;
+    colorNote.color = el.getAttribute("data-color");
+    noteColorOpenId = null;
+    saveNotes();
+    renderContent();
+  } else if (action === "add-note-checkbox") {
+    var checkboxNoteId = el.getAttribute("data-id");
+    var checkboxBody = document.querySelector('.aa-note-body[data-id="'+checkboxNoteId+'"]');
+    if (!checkboxBody) return;
+    insertNoteCheckboxAtCaret(checkboxBody);
+    saveNoteBody(checkboxBody);
   } else if (action === "delete-note") {
     state.notes = state.notes.filter(function(n){ return n.id !== el.getAttribute("data-id"); });
     saveNotes();
@@ -1514,22 +1576,100 @@ document.addEventListener("focusout", function(e){
       renderContent();
     }
   }
-  if (e.target.classList && e.target.classList.contains("aa-note-textarea")) {
-    var noteId = e.target.getAttribute("data-id");
-    var note = state.notes.find(function(n){ return n.id === noteId; });
-    if (note && note.content !== e.target.value) {
-      note.content = e.target.value;
-      note.updatedAt = Date.now();
-      saveNotes();
-      renderContent();
-    }
+  if (e.target.classList && e.target.classList.contains("aa-note-body")) {
+    saveNoteBody(e.target);
   }
 });
 
+function saveNoteBody(body){
+  var noteId = body.getAttribute("data-id");
+  var note = state.notes.find(function(n){ return n.id === noteId; });
+  if (!note) return;
+
+  var clone = body.cloneNode(true);
+  clone.querySelectorAll(".aa-note-check").forEach(function(input){
+    if (input.checked) input.setAttribute("checked", "checked");
+    else input.removeAttribute("checked");
+  });
+  clone.querySelectorAll(".aa-note-check-label-input").forEach(function(input){
+    input.setAttribute("value", input.value);
+  });
+
+  note.contentHtml = clone.innerHTML;
+  note.content = body.innerText;
+  note.updatedAt = Date.now();
+  saveNotes();
+}
+
+var savedNoteRange = null;
+
+function rememberNoteSelection(){
+  var sel = window.getSelection();
+  if (!sel || !sel.rangeCount) return;
+  var node = sel.anchorNode;
+  var body = node && node.nodeType === 3 ? node.parentElement : node;
+  if (!body) return;
+  var noteBody = body.closest ? body.closest(".aa-note-body") : null;
+  if (noteBody) {
+    savedNoteRange = {
+      body: noteBody,
+      range: sel.getRangeAt(0).cloneRange()
+    };
+  }
+}
+
+function insertNoteCheckboxAfterRow(body, row){
+  var newRow = document.createElement("div");
+  newRow.className = "aa-note-check-row";
+  newRow.setAttribute("contenteditable", "false");
+  newRow.innerHTML = '<input type="checkbox" class="aa-note-check"><input type="text" class="aa-note-check-label-input" value="" placeholder="" autocomplete="off">';
+  row.parentNode.insertBefore(newRow, row.nextSibling);
+
+  var label = newRow.querySelector(".aa-note-check-label-input");
+  var range = document.createRange();
+  range.selectNodeContents(label);
+  range.collapse(false);
+  var sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+  savedNoteRange = { body: body, range: range.cloneRange() };
+  label.focus();
+}
+
+function insertNoteCheckboxAtCaret(body){
+  var row = document.createElement("div");
+  row.className = "aa-note-check-row";
+  row.setAttribute("contenteditable", "false");
+  row.innerHTML = '<input type="checkbox" class="aa-note-check"><input type="text" class="aa-note-check-label-input" value="" placeholder="" autocomplete="off">';
+
+  var range = null;
+  if (savedNoteRange && savedNoteRange.body === body) {
+    range = savedNoteRange.range.cloneRange();
+  }
+
+  if (range && body.contains(range.startContainer)) {
+    range.deleteContents();
+    range.insertNode(row);
+  } else {
+    body.appendChild(row);
+  }
+
+  var label = row.querySelector(".aa-note-check-label-input");
+  var newRange = document.createRange();
+  newRange.selectNodeContents(label);
+  newRange.collapse(false);
+  var sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(newRange);
+  savedNoteRange = { body: body, range: newRange.cloneRange() };
+  label.focus();
+}
+
+var noteColorOpenId = null;
 var noteDragState = null;
 document.addEventListener("pointerdown", function(e){
   var handle = e.target.closest(".aa-note-handle");
-  if (!handle || e.target.closest(".aa-del-btn")) return;
+  if (!handle || e.target.closest(".aa-del-btn") || e.target.closest(".aa-note-tool") || e.target.closest(".aa-note-color-menu")) return;
   var card = handle.closest(".aa-note-card");
   if (!card) return;
   var id = card.getAttribute("data-id");
@@ -1581,7 +1721,51 @@ document.addEventListener("change", function(e){
   }
 });
 
+document.addEventListener("input", function(e){
+  if (e.target.classList && e.target.classList.contains("aa-note-body")) {
+    saveNoteBody(e.target);
+  }
+});
+
+document.addEventListener("change", function(e){
+  if (e.target.classList && e.target.classList.contains("aa-note-check")) {
+    var checkLabel = e.target.nextElementSibling;
+    if (checkLabel) checkLabel.classList.toggle("done", e.target.checked);
+    var checkBody = e.target.closest(".aa-note-body");
+    if (checkBody) saveNoteBody(checkBody);
+  }
+});
+
+document.addEventListener("selectionchange", rememberNoteSelection);
+
 document.addEventListener("keydown", function(e){
+  if (e.key === "Enter" && e.target.classList && (e.target.classList.contains("aa-note-check-label-input") || e.target.classList.contains("aa-note-check-label"))) {
+    e.preventDefault();
+    var row = e.target.closest(".aa-note-check-row");
+    var body = e.target.closest(".aa-note-body");
+    if (row && body) {
+      insertNoteCheckboxAfterRow(body, row);
+      saveNoteBody(body);
+    }
+    return;
+  }
+
+  if (e.key === "Backspace" && e.target.classList && e.target.classList.contains("aa-note-check-label-input") && e.target.value === "") {
+    var emptyRow = e.target.closest(".aa-note-check-row");
+    var emptyBody = e.target.closest(".aa-note-body");
+    if (emptyRow && emptyBody) {
+      e.preventDefault();
+      var prev = emptyRow.previousElementSibling;
+      emptyRow.remove();
+      if (prev) {
+        var prevInput = prev.querySelector(".aa-note-check-label-input");
+        if (prevInput) prevInput.focus();
+      }
+      saveNoteBody(emptyBody);
+    }
+    return;
+  }
+
   if (e.key === "Enter") {
     if (e.target.id === "quickadd-input") document.querySelector('[data-action="quick-add"]').click();
     if (e.target.id === "quickadd-nodate-input") document.querySelector('[data-action="quick-add-nodate"]').click();
