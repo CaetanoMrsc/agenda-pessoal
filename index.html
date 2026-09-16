@@ -445,6 +445,15 @@ function todayISO(){ return toISO(new Date()); }
 function fromISO(iso){ var p = iso.split("-").map(Number); return new Date(p[0], p[1]-1, p[2]); }
 function formatLongDate(iso){ var d = fromISO(iso); return WEEKDAY_LONG[d.getDay()]+", "+d.getDate()+" de "+MONTHS[d.getMonth()].toLowerCase(); }
 function formatShortDate(iso){ var d = fromISO(iso); return pad(d.getDate())+" "+MONTHS[d.getMonth()].slice(0,3).toLowerCase(); }
+function formatContextualDate(iso){
+  var target = fromISO(iso);
+  var todayDate = fromISO(today);
+  var diff = Math.round((target - todayDate) / 86400000);
+  if (diff === 0) return "Hoje";
+  if (diff === 1) return "Amanhã";
+  if (diff >= 2 && diff <= 7) return ["dom","seg","ter","qua","qui","sex","sáb"][target.getDay()];
+  return formatShortDate(iso);
+}
 function addMonthsToISO(iso, n){
   var d = fromISO(iso);
   var targetY = d.getFullYear();
@@ -689,7 +698,8 @@ function taskRowHTML(t, opts){
   var cat = catById(t.category);
   var dateBadge = "";
   if (opts.showDate && t.date) {
-    dateBadge = '<span class="aa-date-badge '+(opts.overdue?"overdue":"")+'">'+formatShortDate(t.date)+'</span>';
+    var displayDate = opts.contextualDate ? formatContextualDate(t.date) : formatShortDate(t.date);
+    dateBadge = '<span class="aa-date-badge '+(opts.overdue?"overdue":"")+'">'+displayDate+'</span>';
   }
   return (
     '<div class="aa-task-row">' +
@@ -865,10 +875,10 @@ function dashboardHTML(){
       '</div>' +
       '<div class="aa-panel aa-panel-link" data-action="goto-view" data-view="calendar">' +
         '<h2>Essa semana '+ICONS.right+'</h2>' +
-        (thisWeek.length ? thisWeek.map(function(t){ return taskRowHTML(t, { showDate: true }); }).join("") : '<div class="empty">Nada mais marcado para essa semana.</div>') +
+        (thisWeek.length ? thisWeek.map(function(t){ return taskRowHTML(t, { showDate: true, contextualDate: true }); }).join("") : '<div class="empty">Nada mais marcado para essa semana.</div>') +
         '<div class="aa-panel-divider"></div>' +
         '<h2 class="aa-panel-subheading">A seguir</h2>' +
-        (upcoming.length ? upcoming.map(function(t){ return taskRowHTML(t, { showDate: true }); }).join("") : '<div class="empty">Nada programado para os próximos dias.</div>') +
+        (upcoming.length ? upcoming.map(function(t){ return taskRowHTML(t, { showDate: true, contextualDate: true }); }).join("") : '<div class="empty">Nada programado para os próximos dias.</div>') +
       '</div>' +
       '<div class="aa-panel aa-panel-link" data-action="goto-view" data-view="calendar">' +
         '<h2>Atrasadas '+ICONS.right+'</h2>' +
