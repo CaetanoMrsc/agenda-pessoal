@@ -664,9 +664,9 @@ function persist(key, value){
       } else {
         syncStatus = "error";
       }
-      // Não recria o shell enquanto um modal/gerenciador estiver aberto.
-      // renderShell() substitui todo o #app e destruiria o overlay atual.
-      if (!state.catManager && !state.modal && !state.finModal) renderShell();
+      // Não recria a interface durante edição de notas: o contenteditable
+      // precisa permanecer no DOM para não perder foco/cursor.
+      if (key !== "agenda-notes" && !state.catManager && !state.modal && !state.finModal) renderShell();
     });
   }
 }
@@ -765,9 +765,17 @@ function subscribeRealtime(){
       else if (key === "agenda-categories") { state.categories = value || DEFAULT_CATEGORIES; save(key, state.categories); }
       else if (key === "agenda-fin-transactions") { state.finTransactions = value || []; save(key, state.finTransactions); }
       else if (key === "agenda-fin-categories") { state.finCategories = value || FIN_DEFAULT_CATEGORIES; save(key, state.finCategories); }
-      else if (key === "agenda-notes") { state.notes = value || []; save(key, state.notes); }
+      else if (key === "agenda-notes") {
+        // Durante a edição de uma nota, não substitui o estado/DOM local por
+        // um evento realtime que possa chegar enquanto o usuário digita.
+        var activeNoteBody = document.activeElement && document.activeElement.closest ? document.activeElement.closest(".aa-note-body") : null;
+        if (!activeNoteBody) {
+          state.notes = value || [];
+          save(key, state.notes);
+        }
+      }
       else if (key === "agenda-accent-color" && value != null) { state.accentColor = value; save(key, state.accentColor); }
-      renderShell();
+      if (key !== "agenda-notes" || !document.querySelector(".aa-note-body")) renderShell();
     })
     .subscribe();
 }
@@ -2078,6 +2086,15 @@ document.addEventListener("focusout", function(e){
   }
 });
 
+var noteSaveTimer = null;
+function scheduleNoteSave(){
+  clearTimeout(noteSaveTimer);
+  noteSaveTimer = setTimeout(function(){
+    noteSaveTimer = null;
+    saveNotes();
+  }, 350);
+}
+
 function saveNoteBody(body){
   var noteId = body.getAttribute("data-id");
   var note = state.notes.find(function(n){ return n.id === noteId; });
@@ -2095,7 +2112,11 @@ function saveNoteBody(body){
   note.contentHtml = clone.innerHTML;
   note.content = body.innerText;
   note.updatedAt = Date.now();
-  saveNotes();
+
+  // Salva localmente imediatamente, mas envia para a nuvem com debounce.
+  // Assim, digitar não dispara uma sincronização a cada tecla.
+  save("agenda-notes", state.notes);
+  scheduleNoteSave();
 }
 
 var savedNoteRange = null;
