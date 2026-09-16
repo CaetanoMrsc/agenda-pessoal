@@ -250,6 +250,8 @@ button:active { transform: scale(0.97); }
 .aa-field input[type="text"], .aa-field input[type="date"] { width: 100%; border: 1px solid var(--border); background: var(--bg); border-radius: 10px; padding: 9px 12px; font-size: 13.5px; color: var(--text); }
 .aa-field select, .aa-field textarea { width: 100%; border: 1px solid var(--border); background: var(--bg); border-radius: 10px; padding: 9px 12px; font-size: 13.5px; color: var(--text); font-family: inherit; resize: vertical; }
 .aa-catmgr-link { border: none; background: none; color: var(--accent); font-size: 12.5px; font-weight: 600; padding: 5px 4px; }
+.aa-catmgr-modal { max-height: calc(100vh - 40px); height: 620px; display: flex; flex-direction: column; overflow: hidden; }
+.aa-catmgr-list { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; scrollbar-width: thin; }
 .aa-catmgr-row { display: flex; align-items: center; gap: 9px; padding: 7px 0; border-bottom: 1px solid var(--border); }
 .aa-catmgr-row:last-child { border-bottom: none; }
 .aa-catmgr-swatch { width: 20px; height: 20px; border-radius: 50%; border: none; flex-shrink: 0; }
@@ -1337,10 +1339,10 @@ function manageCatModalHTML(kind){
   }).join("");
 
   return (
-    '<div class="aa-modal-overlay aa-catmgr-overlay" data-action="close-cat-manager">' +
-      '<div class="aa-modal" data-action="noop">' +
+    '<div class="aa-modal-overlay aa-catmgr-overlay">' +
+      '<div class="aa-modal aa-catmgr-modal" data-action="noop">' +
         '<h3>Categorias<button class="aa-modal-close" data-action="close-cat-manager">'+ICONS.x+'</button></h3>' +
-        rows +
+        '<div class="aa-catmgr-list">' + rows + '</div>' +
         '<div class="aa-catmgr-add">' +
           '<input type="text" id="catmgr-new-name" placeholder="Nova categoria">' +
           '<button type="button" data-action="add-cat-manager" data-kind="'+kind+'">Adicionar</button>' +
@@ -1848,14 +1850,13 @@ document.addEventListener("click", function(e){
       if (akind === "fin") saveFinCategories(); else saveCategories();
       colorPickerFor = null; colorPickerKind = null;
       openCatManager(akind);
-      renderContent();
     }
   } else if (action === "pick-cat-color") {
     /* Mantido para compatibilidade com versões antigas do HTML. */
     var pkind = el.getAttribute("data-kind"), pid = el.getAttribute("data-id"), pcolor = el.getAttribute("data-color");
     var parr = pkind === "fin" ? state.finCategories : state.categories;
     var pcat = parr.find(function(c){ return c.id === pid; });
-    if (pcat) { pcat.color = pcolor; if (pkind === "fin") saveFinCategories(); else saveCategories(); colorPickerFor = null; openCatManager(pkind); renderContent(); }
+    if (pcat) { pcat.color = pcolor; if (pkind === "fin") saveFinCategories(); else saveCategories(); colorPickerFor = null; openCatManager(pkind); }
   } else if (action === "delete-cat") {
     var dkind = el.getAttribute("data-kind"), did = el.getAttribute("data-id");
     var darr = dkind === "fin" ? state.finCategories : state.categories;
@@ -1908,19 +1909,23 @@ document.addEventListener("input", function(e){
   updateColorPickerUI();
 });
 
+function saveCatManagerName(input){
+  if (!input) return;
+  var kind = input.getAttribute("data-kind");
+  var id = input.getAttribute("data-id");
+  var newName = input.value.trim();
+  if (!newName) return;
+  var arr = kind === "fin" ? state.finCategories : state.categories;
+  var cat = arr.find(function(c){ return c.id === id; });
+  if (cat && cat.name !== newName) {
+    cat.name = newName;
+    if (kind === "fin") saveFinCategories(); else saveCategories();
+  }
+}
+
 document.addEventListener("focusout", function(e){
   if (e.target.classList && e.target.classList.contains("aa-catmgr-name")) {
-    var kind = e.target.getAttribute("data-kind");
-    var id = e.target.getAttribute("data-id");
-    var newName = e.target.value.trim();
-    if (!newName) return;
-    var arr = kind === "fin" ? state.finCategories : state.categories;
-    var cat = arr.find(function(c){ return c.id === id; });
-    if (cat && cat.name !== newName) {
-      cat.name = newName;
-      if (kind === "fin") saveFinCategories(); else saveCategories();
-      renderContent();
-    }
+    saveCatManagerName(e.target);
   }
   if (e.target.classList && e.target.classList.contains("aa-note-body")) {
     saveNoteBody(e.target);
@@ -2120,11 +2125,24 @@ document.addEventListener("keydown", function(e){
     if (e.target.id === "modal-new-cat-name") document.querySelector('[data-action="create-category"]').click();
     if (e.target.id === "fin-desc" || e.target.id === "fin-amount") document.querySelector('[data-action="save-fin"]').click();
     if (e.target.id === "fin-new-cat-name") document.querySelector('[data-action="create-fin-category"]').click();
-    if (e.target.id === "catmgr-new-name") document.querySelector('[data-action="add-cat-manager"]').click();
+    if (e.target.id === "catmgr-new-name") {
+      e.preventDefault();
+      var addCatBtn = document.querySelector('[data-action="add-cat-manager"]');
+      if (addCatBtn) addCatBtn.click();
+      closeCatManager();
+    }
+    if (state.catManager && e.target.closest('.aa-catmgr-overlay')) {
+      e.preventDefault();
+      if (e.target.classList && e.target.classList.contains('aa-catmgr-name')) saveCatManagerName(e.target);
+      if (e.target.classList && e.target.classList.contains('aa-color-picker-hex')) {
+        var hexBtn = document.querySelector('[data-action="apply-cat-color"]');
+        if (hexBtn) hexBtn.click();
+      }
+      closeCatManager();
+    }
   }
   if (e.key === "Escape" && state.modal) closeModal();
   if (e.key === "Escape" && state.finModal) closeFinModal();
-  if (e.key === "Escape" && state.catManager) closeCatManager();
 });
 
 /* ---------------- Início ---------------- */
