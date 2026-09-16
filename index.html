@@ -187,6 +187,8 @@ button:active { transform: scale(0.97); }
 .aa-panel-link:active { transform: scale(0.995); }
 .aa-panel-link h2 svg { width: 14px; height: 14px; color: var(--text-muted); flex-shrink: 0; }
 .aa-panel .empty { color: var(--text-muted); font-size: 13px; padding: 8px 0; }
+.aa-panel-divider { height: 1px; background: var(--border); margin: 14px 0 12px; flex-shrink: 0; }
+.aa-panel-subheading { margin-top: 0 !important; margin-bottom: 6px !important; }
 .aa-cat-group:first-child .aa-cat-group-title { margin-top: 0; }
 .aa-cat-group-title { display: flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); margin: 12px 0 2px; }
 
@@ -820,8 +822,14 @@ function dashboardHTML(){
   var overdue = state.tasks.filter(function(t){ return t.date && t.date < today && !t.done; });
   var noDate = state.tasks.filter(function(t){ return !t.date && !t.done; });
   var weekEnd = getWeekEndISO();
+  var next7End = toISO(new Date(fromISO(today).getFullYear(), fromISO(today).getMonth(), fromISO(today).getDate() + 7));
   var thisWeek = state.tasks
     .filter(function(t){ return t.date && t.date > today && t.date <= weekEnd && !t.done; })
+    .sort(function(a,b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+  // Mostra no mesmo painel o que vem depois desta semana, desde que esteja
+  // dentro dos próximos 7 dias a partir de hoje.
+  var upcoming = state.tasks
+    .filter(function(t){ return t.date && t.date > weekEnd && t.date <= next7End && !t.done; })
     .sort(function(a,b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
   var pending = state.tasks.filter(function(t){ return !t.done; }).length;
   var doneToday = state.tasks.filter(function(t){ return t.done && t.date === today; }).length;
@@ -853,6 +861,9 @@ function dashboardHTML(){
       '<div class="aa-panel aa-panel-link" data-action="goto-view" data-view="calendar">' +
         '<h2>Essa semana '+ICONS.right+'</h2>' +
         (thisWeek.length ? thisWeek.map(function(t){ return taskRowHTML(t, { showDate: true }); }).join("") : '<div class="empty">Nada mais marcado para essa semana.</div>') +
+        '<div class="aa-panel-divider"></div>' +
+        '<h2 class="aa-panel-subheading">A seguir</h2>' +
+        (upcoming.length ? upcoming.map(function(t){ return taskRowHTML(t, { showDate: true }); }).join("") : '<div class="empty">Nada programado para os próximos dias.</div>') +
       '</div>' +
       '<div class="aa-panel aa-panel-link" data-action="goto-view" data-view="calendar">' +
         '<h2>Atrasadas '+ICONS.right+'</h2>' +
