@@ -267,6 +267,7 @@ button:active { transform: scale(0.97); }
 .aa-field select, .aa-field textarea { width: 100%; border: 1px solid var(--border); background: var(--bg); border-radius: 10px; padding: 9px 12px; font-size: 13.5px; color: var(--text); font-family: inherit; resize: vertical; }
 .aa-catmgr-link { border: none; background: none; color: var(--accent); font-size: 12.5px; font-weight: 600; padding: 5px 4px; }
 .aa-catmgr-modal { max-height: calc(100vh - 40px); height: 620px; display: flex; flex-direction: column; overflow: hidden; }
+.aa-task-modal { max-height: calc(100vh - 40px); height: 620px; overflow-y: auto; scrollbar-width: thin; }
 .aa-catmgr-list { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; scrollbar-width: thin; }
 .aa-catmgr-row { display: flex; align-items: center; gap: 9px; padding: 7px 0; border-bottom: 1px solid var(--border); }
 .aa-catmgr-row:last-child { border-bottom: none; }
@@ -1308,7 +1309,7 @@ function modalHTML(){
 
   return (
     '<div class="aa-modal-overlay" data-action="close-modal">' +
-      '<div class="aa-modal" data-action="noop">' +
+      '<div class="aa-modal aa-task-modal" data-action="noop">' +
         '<h3>'+(editing?"Editar tarefa":"Nova tarefa")+'<button class="aa-modal-close" data-action="close-modal">'+ICONS.x+'</button></h3>' +
         '<div class="aa-field"><label>Título</label>' +
           '<input type="text" id="modal-title" value="'+escapeHtml(title)+'" placeholder="O que precisa ser feito?"></div>' +
