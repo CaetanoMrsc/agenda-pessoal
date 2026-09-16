@@ -736,10 +736,13 @@ async function initApp(){
     var migrated = false;
     state.notes.forEach(function(n, i){
       if (n.x === undefined || n.x === null) {
-        n.x = 20 + (i % 4) * 240; n.y = 20 + Math.floor(i / 4) * 240;
-        n.w = n.w || 220; n.h = n.h || 220; n.color = n.color || NOTE_COLORS[i % NOTE_COLORS.length];
+        n.x = 20 + (i % 4) * 240;
+        n.y = 20 + Math.floor(i / 4) * 240;
         migrated = true;
       }
+      if (n.y === undefined || n.y === null) { n.y = 20 + Math.floor(i / 4) * 240; migrated = true; }
+      if (n.w === undefined || n.w === null) { n.w = 220; migrated = true; }
+      if (n.h === undefined || n.h === null) { n.h = 220; migrated = true; }
       if (n.color == null) { n.color = NOTE_COLORS[i % NOTE_COLORS.length]; migrated = true; }
       if (n.contentHtml == null) { n.contentHtml = escapeHtml(n.content || "").replace(/\\n/g, "<br>"); migrated = true; }
     });
@@ -1221,6 +1224,10 @@ function setupNoteResizeObservers(){
       if (!note) return;
       note.w = Math.round(card.offsetWidth);
       note.h = Math.round(card.offsetHeight);
+
+      // Dimensões têm a mesma persistência do posicionamento (x/y):
+      // atualiza o cache local imediatamente e sincroniza com a nuvem com debounce.
+      save("agenda-notes", state.notes);
       clearTimeout(window.__noteResizeTimer);
       window.__noteResizeTimer = setTimeout(function(){ saveNotes(); }, 400);
     });
@@ -2262,8 +2269,33 @@ document.addEventListener("keydown", function(e){
     var row = e.target.closest(".aa-note-check-row");
     var body = e.target.closest(".aa-note-body");
     if (row && body) {
-      insertNoteCheckboxAfterRow(body, row);
-      saveNoteBody(body);
+      var labelValue = e.target.classList.contains("aa-note-check-label-input")
+        ? e.target.value.trim()
+        : e.target.innerText.trim();
+
+      // Checkbox vazia: anula a checkbox e continua em texto corrido.
+      if (!labelValue) {
+        var parent = row.parentNode;
+        var next = row.nextSibling;
+        row.remove();
+
+        var textNode = document.createTextNode("");
+        if (next) parent.insertBefore(textNode, next);
+        else parent.appendChild(textNode);
+
+        var range = document.createRange();
+        range.setStart(textNode, 0);
+        range.collapse(true);
+        var sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        savedNoteRange = { body: body, range: range.cloneRange() };
+
+        saveNoteBody(body);
+      } else {
+        insertNoteCheckboxAfterRow(body, row);
+        saveNoteBody(body);
+      }
     }
     return;
   }
