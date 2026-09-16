@@ -234,10 +234,26 @@ button:active { transform: scale(0.97); }
 .aa-cal-chip.done { text-decoration: line-through; opacity: 0.6; }
 .aa-cal-more { font-size: 10px; color: var(--text-muted); padding-left: 2px; }
 
-.aa-filters { display: flex; gap: 7px; margin-bottom: 18px; flex-wrap: wrap; align-items: center; }
-.aa-filter-chip { border: none; background: var(--surface-alt); color: var(--text-muted); border-radius: 100px; padding: 6px 14px; font-size: 12.5px; font-weight: 500; }
+.aa-filters { display: flex; gap: 8px; margin-bottom: 18px; align-items: center; min-width: 0; }
+.aa-status-filters { display: flex; gap: 7px; align-items: center; flex-shrink: 0; }
+.aa-filter-chip { border: none; background: var(--surface-alt); color: var(--text-muted); border-radius: 100px; padding: 6px 14px; font-size: 12.5px; font-weight: 500; white-space: nowrap; }
 .aa-filter-chip.active { background: var(--accent); color: #fff; font-weight: 600; }
-.aa-filter-sep { width: 1px; align-self: stretch; background: var(--border); margin: 0 4px; }
+.aa-filter-sep { display: none; }
+.aa-category-filter { position: relative; min-width: 0; }
+.aa-category-filter-btn { display: flex; align-items: center; gap: 7px; border: none; background: var(--surface-alt); color: var(--text-muted); border-radius: 100px; padding: 6px 12px 6px 14px; font-size: 12.5px; font-weight: 500; min-width: 0; max-width: 230px; }
+.aa-category-filter-btn:hover { color: var(--text); }
+.aa-category-filter-btn.open { color: var(--text); box-shadow: 0 0 0 2px var(--accent-soft); }
+.aa-category-filter-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.aa-category-filter-chevron { width: 14px; height: 14px; flex-shrink: 0; transition: transform 0.15s ease; }
+.aa-category-filter-btn.open .aa-category-filter-chevron { transform: rotate(180deg); }
+.aa-category-filter-menu { position: absolute; top: calc(100% + 7px); left: 0; z-index: 30; width: 280px; max-width: min(280px, calc(100vw - 28px)); max-height: 300px; overflow-y: auto; overflow-x: hidden; padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-lg); scrollbar-width: thin; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; }
+.aa-category-filter-option { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; min-height: 38px; border: none; border-radius: 9px; padding: 8px 10px; background: transparent; color: var(--text); font-size: 12.5px; text-align: left; white-space: nowrap; overflow: hidden; }
+.aa-category-filter-option:hover { background: var(--surface-alt); }
+.aa-category-filter-option.selected { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.aa-category-filter-option .aa-dot { flex-shrink: 0; }
+.aa-category-filter-option-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.aa-category-filter-check { width: 14px; height: 14px; margin-left: auto; flex-shrink: 0; }
+.aa-task-filter-manager { margin-left: auto; flex-shrink: 0; }
 .aa-task-list { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 4px 20px; box-shadow: var(--shadow); max-height: 520px; overflow-y: auto; scrollbar-width: thin; }
 .aa-task-list .aa-task-row { padding: 11px 0; }
 
@@ -277,10 +293,61 @@ button:active { transform: scale(0.97); }
 .aa-catmgr-add input { flex: 1; border: 1px solid var(--border); background: var(--bg); border-radius: 10px; padding: 8px 11px; font-size: 13px; color: var(--text); }
 .aa-catmgr-add button { border: none; background: var(--accent-soft); color: var(--accent); border-radius: 980px; padding: 0 14px; font-weight: 600; }
 .aa-field input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.aa-cat-row { display: inline-flex; align-items: center; gap: 2px; flex-wrap: wrap; padding: 3px; border-radius: 12px; background: var(--surface-alt); max-width: 100%; }
-.aa-cat-pick { display: flex; align-items: center; justify-content: center; gap: 6px; width: 86px; min-width: 86px; height: 30px; border: none; border-radius: 8px; padding: 5px 8px; font-size: 12px; background: transparent; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.aa-cat-pick.selected { background: var(--surface); color: var(--accent); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.10); }
-.aa-cat-pick-new { width: 76px; min-width: 76px; }
+.aa-cat-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+  max-height: 224px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--surface-alt);
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.aa-cat-pick {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 7px 9px;
+  font-size: 12px;
+  background: transparent;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+.aa-cat-pick:hover { background: var(--bg); }
+.aa-cat-pick.selected {
+  background: var(--surface);
+  color: var(--accent);
+  font-weight: 600;
+  border-color: var(--border);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.10);
+}
+.aa-cat-pick-new {
+  color: var(--text-muted);
+  font-weight: 500;
+  border: 1px dashed var(--border);
+}
+.aa-cat-pick-new:hover { color: var(--text); }
+.aa-cat-pick:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
 .aa-new-cat-row { display: none; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
 .aa-new-cat-row.show { display: flex; }
 .aa-new-cat-row input { flex: 1; border: 1px solid var(--border); background: var(--bg); border-radius: 10px; padding: 8px 11px; font-size: 12.5px; color: var(--text); }
@@ -353,10 +420,14 @@ button:active { transform: scale(0.97); }
   .aa-quickadd { gap: 6px; margin-top: 11px; }
   .aa-quickadd input { min-width: 0; padding: 9px 10px; }
   .aa-quickadd button { padding: 0 12px; }
-  .aa-filters { gap: 6px; margin-bottom: 14px; }
+  .aa-filters { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 14px; align-items: center; }
+  .aa-status-filters { gap: 6px; }
   .aa-filter-chip { padding: 7px 11px; font-size: 11.5px; }
-  .aa-filter-sep { display: none; }
-  .aa-catmgr-link { margin-left: 0 !important; width: 100%; text-align: left; padding-left: 2px; }
+  .aa-category-filter { min-width: 0; grid-column: 1 / -1; }
+  .aa-category-filter-btn { width: 100%; max-width: none; justify-content: flex-start; min-height: 38px; padding: 8px 12px; }
+  .aa-category-filter-menu { position: absolute; left: 0; right: 0; width: 100%; max-width: none; max-height: min(300px, 45vh); }
+  .aa-category-filter-option { min-height: 42px; padding: 9px 10px; font-size: 12.5px; }
+  .aa-task-filter-manager { margin-left: 0; width: auto; text-align: right; padding-right: 2px; }
   .aa-task-list { padding: 4px 14px; border-radius: 14px; overflow-y: auto; }
   .aa-task-list .aa-task-row { padding: 10px 0; }
   .aa-cal-header { margin-bottom: 10px; }
@@ -368,8 +439,18 @@ button:active { transform: scale(0.97); }
   .aa-cal-chip { font-size: 9px; padding: 2px 3px; border-radius: 4px; }
   .aa-modal-overlay { padding: 12px; align-items: flex-end; }
   .aa-modal { max-width: none; max-height: calc(100dvh - 24px); overflow-y: auto; border-radius: 20px; padding: 18px; }
-  .aa-cat-row { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .aa-cat-pick, .aa-cat-pick-new { width: 100%; min-width: 0; }
+  .aa-cat-row {
+    max-height: min(224px, 34vh);
+    gap: 5px;
+    padding: 5px;
+  }
+  .aa-cat-pick, .aa-cat-pick-new {
+    width: 100%;
+    min-width: 0;
+    height: 40px;
+    padding: 8px 9px;
+    font-size: 12.5px;
+  }
   .aa-new-cat-row { flex-wrap: nowrap; }
   .aa-new-cat-row input { min-width: 0; }
   .aa-modal-actions { margin-top: 16px; }
@@ -598,6 +679,7 @@ var state = {
   categories: DEFAULT_CATEGORIES,
   calMonth: (function(){ var d = new Date(); return { y: d.getFullYear(), m: d.getMonth() }; })(),
   taskFilter: { cat: "all", status: "pending" },
+  taskCatFilterOpen: false,
   modal: null, // { editingId: string|null, defaultDate: string|null }
   finCategories: FIN_DEFAULT_CATEGORIES,
   finTransactions: [],
@@ -976,24 +1058,49 @@ function tasksViewHTML(){
       return 0;
     });
 
-  var filters =
+  var statusFilters =
     filterChip("pending","Pendentes", f.status==="pending","status") +
     filterChip("done","Concluídas", f.status==="done","status") +
-    filterChip("all","Todas", f.status==="all","status") +
-    '<span class="aa-filter-sep"></span>' +
-    filterChip("all","Todas categorias", f.cat==="all","cat");
-  filters += categoriesAlpha(state.categories).map(function(c){
+    filterChip("all","Todas", f.status==="all","status");
+
+  var selectedCat = f.cat === "all" ? null : catById(f.cat);
+  var categoryLabel = selectedCat ? selectedCat.name : "Todas categorias";
+  var categoryDot = selectedCat ? '<span class="aa-dot" style="background:'+selectedCat.color+';width:7px;height:7px"></span>' : '';
+  var categoryOptions = '<button type="button" class="aa-category-filter-option '+(f.cat==="all"?"selected":"")+'" data-action="filter-cat" data-value="all">' +
+    '<span class="aa-dot" style="background:var(--text-muted);width:7px;height:7px"></span>' +
+    '<span class="aa-category-filter-option-label">Todas categorias</span>' +
+    (f.cat==="all" ? '<span class="aa-category-filter-check">'+ICONS.check+'</span>' : '') +
+  '</button>';
+  categoryOptions += categoriesAlpha(state.categories).map(function(c){
     var active = f.cat === c.id;
-    var style = active ? ' style="background:'+c.color+';border-color:'+c.color+';color:#fff"' : "";
-    return '<button class="aa-filter-chip '+(active?"active":"")+'"'+style+' data-action="filter-cat" data-value="'+c.id+'">'+escapeHtml(c.name)+'</button>';
+    return '<button type="button" class="aa-category-filter-option '+(active?"selected":"")+'" data-action="filter-cat" data-value="'+c.id+'" title="'+escapeHtml(c.name)+'">' +
+      '<span class="aa-dot" style="background:'+c.color+';width:7px;height:7px"></span>' +
+      '<span class="aa-category-filter-option-label">'+escapeHtml(c.name)+'</span>' +
+      (active ? '<span class="aa-category-filter-check">'+ICONS.check+'</span>' : '') +
+    '</button>';
   }).join("");
+
+  var categoryFilter =
+    '<div class="aa-category-filter">' +
+      '<button type="button" class="aa-category-filter-btn '+(state.taskCatFilterOpen?"open":"")+'" data-action="toggle-task-cat-filter" aria-expanded="'+(state.taskCatFilterOpen?"true":"false")+'" title="Filtrar por categoria">' +
+        categoryDot +
+        '<span class="aa-category-filter-label">'+escapeHtml(categoryLabel)+'</span>' +
+        '<svg class="aa-category-filter-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>' +
+      '</button>' +
+      (state.taskCatFilterOpen ? '<div class="aa-category-filter-menu">'+categoryOptions+'</div>' : '') +
+    '</div>';
+
+  var filters =
+    '<div class="aa-status-filters">'+statusFilters+'</div>' +
+    categoryFilter +
+    '<button type="button" class="aa-catmgr-link aa-task-filter-manager" data-action="open-cat-manager" data-kind="task">Gerenciar categorias</button>';
 
   var noDateList = list.filter(function(t){ return !t.date; });
   var withDateList = list.filter(function(t){ return t.date; });
   var noDateRows = noDateList.length ? noDateGroupedHTML(noDateList, { showDate: true }) : '<div class="empty" style="padding:16px 0">Nenhuma tarefa sem data.</div>';
   var withDateRows = withDateList.length ? withDateList.map(function(t){ return taskRowHTML(t, { showDate: true }); }).join("") : '<div class="empty" style="padding:16px 0">Nenhuma tarefa com data.</div>';
 
-  return '<div class="aa-filters">'+filters+'<button type="button" class="aa-catmgr-link" data-action="open-cat-manager" data-kind="task" style="margin-left:auto">Gerenciar categorias</button></div>' +
+  return '<div class="aa-filters">'+filters+'</div>' +
     '<h2 class="aa-section-title">Sem data</h2><div class="aa-task-list" style="margin-bottom:22px">'+noDateRows+'</div>' +
     '<h2 class="aa-section-title">Com data</h2><div class="aa-task-list">'+withDateRows+'</div>';
 }
@@ -1196,7 +1303,7 @@ function modalHTML(){
   var date = editing ? (editing.date || today) : (state.modal.defaultDate || today);
 
   var catChips = categoriesAlpha(state.categories).map(function(c){
-    return '<button type="button" class="aa-cat-pick '+(c.id===category?"selected":"")+'" data-cat="'+c.id+'" data-action="pick-category"><span class="aa-dot" style="background:'+c.color+';width:7px;height:7px"></span>'+escapeHtml(c.name)+'</button>';
+    return '<button type="button" class="aa-cat-pick '+(c.id===category?"selected":"")+'" data-cat="'+c.id+'" data-action="pick-category" title="'+escapeHtml(c.name)+'"><span class="aa-dot" style="background:'+c.color+';width:7px;height:7px"></span>'+escapeHtml(c.name)+'</button>';
   }).join("") + '<button type="button" class="aa-cat-pick aa-cat-pick-new" data-action="toggle-new-cat">+ Nova</button>';
 
   return (
@@ -1339,7 +1446,7 @@ function manageCatModalHTML(kind){
   }).join("");
 
   return (
-    '<div class="aa-modal-overlay aa-catmgr-overlay">' +
+    '<div class="aa-modal-overlay aa-catmgr-overlay" data-action="close-cat-manager">' +
       '<div class="aa-modal aa-catmgr-modal" data-action="noop">' +
         '<h3>Categorias<button class="aa-modal-close" data-action="close-cat-manager">'+ICONS.x+'</button></h3>' +
         '<div class="aa-catmgr-list">' + rows + '</div>' +
@@ -1351,11 +1458,20 @@ function manageCatModalHTML(kind){
     '</div>'
   );
 }
-function openCatManager(kind){
-  state.catManager = kind;
+function openCatManager(kind, preserveScrollTop){
   var old = document.querySelector(".aa-catmgr-overlay");
+  var oldList = old ? old.querySelector(".aa-catmgr-list") : null;
+  var scrollTop = typeof preserveScrollTop === "number" ? preserveScrollTop : (oldList ? oldList.scrollTop : 0);
+
+  state.catManager = kind;
   if (old) old.remove();
   document.querySelector(".aa-main").insertAdjacentHTML("afterend", manageCatModalHTML(kind));
+
+  var newList = document.querySelector(".aa-catmgr-overlay .aa-catmgr-list");
+  if (newList) {
+    newList.scrollTop = scrollTop;
+    requestAnimationFrame(function(){ newList.scrollTop = scrollTop; });
+  }
 }
 function closeCatManager(){
   state.catManager = null;
@@ -1374,7 +1490,7 @@ function finModalHTML(){
   var date = editing ? editing.date : today;
 
   var catChips = categoriesAlpha(state.finCategories).map(function(c){
-    return '<button type="button" class="aa-cat-pick '+(c.id===category?"selected":"")+'" data-cat="'+c.id+'" data-action="pick-fin-category"><span class="aa-dot" style="background:'+c.color+';width:7px;height:7px"></span>'+escapeHtml(c.name)+'</button>';
+    return '<button type="button" class="aa-cat-pick '+(c.id===category?"selected":"")+'" data-cat="'+c.id+'" data-action="pick-fin-category" title="'+escapeHtml(c.name)+'"><span class="aa-dot" style="background:'+c.color+';width:7px;height:7px"></span>'+escapeHtml(c.name)+'</button>';
   }).join("") + '<button type="button" class="aa-cat-pick aa-cat-pick-new" data-action="toggle-new-fin-cat">+ Nova</button>';
 
   return (
@@ -1747,9 +1863,14 @@ document.addEventListener("click", function(e){
     renderContent();
   } else if (action === "filter-status") {
     state.taskFilter.status = el.getAttribute("data-value");
+    state.taskCatFilterOpen = false;
+    renderContent();
+  } else if (action === "toggle-task-cat-filter") {
+    state.taskCatFilterOpen = !state.taskCatFilterOpen;
     renderContent();
   } else if (action === "filter-cat") {
     state.taskFilter.cat = el.getAttribute("data-value");
+    state.taskCatFilterOpen = false;
     renderContent();
   } else if (action === "edit-fin") {
     openFinModal(el.getAttribute("data-id"));
@@ -1827,36 +1948,49 @@ document.addEventListener("click", function(e){
     closeCatManager();
   } else if (action === "toggle-cat-color-picker") {
     var tid = el.getAttribute("data-id"), tkind = el.getAttribute("data-kind");
+    var currentList = document.querySelector(".aa-catmgr-overlay .aa-catmgr-list");
+    var currentScrollTop = currentList ? currentList.scrollTop : 0;
     if (colorPickerFor === tid) {
       colorPickerFor = null; colorPickerKind = null;
-      openCatManager(tkind);
+      openCatManager(tkind, currentScrollTop);
     } else {
       var tarr = tkind === "fin" ? state.finCategories : state.categories;
       var tcat = tarr.find(function(c){ return c.id === tid; });
       if (!tcat) return;
       colorPickerFor = tid; colorPickerKind = tkind; setColorPickerFromHex(tcat.color);
-      openCatManager(tkind);
+      openCatManager(tkind, currentScrollTop);
       updateColorPickerUI();
     }
   } else if (action === "cancel-cat-color") {
+    var cancelList = document.querySelector(".aa-catmgr-overlay .aa-catmgr-list");
+    var cancelScrollTop = cancelList ? cancelList.scrollTop : 0;
     colorPickerFor = null; colorPickerKind = null;
-    openCatManager(state.catManager);
+    openCatManager(state.catManager, cancelScrollTop);
   } else if (action === "apply-cat-color") {
     var akind = el.getAttribute("data-kind"), aid = el.getAttribute("data-id");
     var aarr = akind === "fin" ? state.finCategories : state.categories;
     var acat = aarr.find(function(c){ return c.id === aid; });
+    var applyList = document.querySelector(".aa-catmgr-overlay .aa-catmgr-list");
+    var applyScrollTop = applyList ? applyList.scrollTop : 0;
     if (acat) {
       acat.color = colorPickerDraft;
       if (akind === "fin") saveFinCategories(); else saveCategories();
       colorPickerFor = null; colorPickerKind = null;
-      openCatManager(akind);
+      openCatManager(akind, applyScrollTop);
     }
   } else if (action === "pick-cat-color") {
     /* Mantido para compatibilidade com versões antigas do HTML. */
     var pkind = el.getAttribute("data-kind"), pid = el.getAttribute("data-id"), pcolor = el.getAttribute("data-color");
     var parr = pkind === "fin" ? state.finCategories : state.categories;
     var pcat = parr.find(function(c){ return c.id === pid; });
-    if (pcat) { pcat.color = pcolor; if (pkind === "fin") saveFinCategories(); else saveCategories(); colorPickerFor = null; openCatManager(pkind); }
+    if (pcat) {
+      var pickList = document.querySelector(".aa-catmgr-overlay .aa-catmgr-list");
+      var pickScrollTop = pickList ? pickList.scrollTop : 0;
+      pcat.color = pcolor;
+      if (pkind === "fin") saveFinCategories(); else saveCategories();
+      colorPickerFor = null;
+      openCatManager(pkind, pickScrollTop);
+    }
   } else if (action === "delete-cat") {
     var dkind = el.getAttribute("data-kind"), did = el.getAttribute("data-id");
     var darr = dkind === "fin" ? state.finCategories : state.categories;
@@ -1869,9 +2003,11 @@ document.addEventListener("click", function(e){
       if (dkind === "fin") { state.finTransactions.forEach(function(t){ if (t.category === did) t.category = fallback; }); saveFinTransactions(); }
       else { state.tasks.forEach(function(t){ if (t.category === did) t.category = fallback; }); saveTasks(); }
     }
+    var deleteList = document.querySelector(".aa-catmgr-overlay .aa-catmgr-list");
+    var deleteScrollTop = deleteList ? deleteList.scrollTop : 0;
     if (dkind === "fin") { state.finCategories = darr.filter(function(c){ return c.id !== did; }); saveFinCategories(); }
     else { state.categories = darr.filter(function(c){ return c.id !== did; }); saveCategories(); }
-    openCatManager(dkind);
+    openCatManager(dkind, deleteScrollTop);
     renderContent();
   } else if (action === "add-cat-manager") {
     var akind = el.getAttribute("data-kind");
@@ -1884,7 +2020,9 @@ document.addEventListener("click", function(e){
     var newCat = akind === "fin" ? { id: makeId(), name: aName, color: color2, budget: null } : { id: makeId(), name: aName, color: color2 };
     arr2.push(newCat);
     if (akind === "fin") saveFinCategories(); else saveCategories();
-    openCatManager(akind);
+    var addList = document.querySelector(".aa-catmgr-overlay .aa-catmgr-list");
+    var addScrollTop = addList ? addList.scrollTop : 0;
+    openCatManager(akind, addScrollTop);
   }
 });
 
@@ -2125,19 +2263,23 @@ document.addEventListener("keydown", function(e){
     if (e.target.id === "modal-new-cat-name") document.querySelector('[data-action="create-category"]').click();
     if (e.target.id === "fin-desc" || e.target.id === "fin-amount") document.querySelector('[data-action="save-fin"]').click();
     if (e.target.id === "fin-new-cat-name") document.querySelector('[data-action="create-fin-category"]').click();
-    if (e.target.id === "catmgr-new-name") {
-      e.preventDefault();
-      var addCatBtn = document.querySelector('[data-action="add-cat-manager"]');
-      if (addCatBtn) addCatBtn.click();
-      closeCatManager();
-    }
     if (state.catManager && e.target.closest('.aa-catmgr-overlay')) {
       e.preventDefault();
-      if (e.target.classList && e.target.classList.contains('aa-catmgr-name')) saveCatManagerName(e.target);
-      if (e.target.classList && e.target.classList.contains('aa-color-picker-hex')) {
+
+      if (e.target.id === "catmgr-new-name") {
+        var addCatBtn = document.querySelector('[data-action="add-cat-manager"]');
+        if (addCatBtn) addCatBtn.click();
+        closeCatManager();
+        return;
+      }
+
+      if (e.target.classList && e.target.classList.contains('aa-catmgr-name')) {
+        saveCatManagerName(e.target);
+      } else if (e.target.classList && e.target.classList.contains('aa-color-picker-hex')) {
         var hexBtn = document.querySelector('[data-action="apply-cat-color"]');
         if (hexBtn) hexBtn.click();
       }
+
       closeCatManager();
     }
   }
