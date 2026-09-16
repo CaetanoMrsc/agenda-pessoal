@@ -252,9 +252,21 @@ button:active { transform: scale(0.97); }
 .aa-catmgr-row { display: flex; align-items: center; gap: 9px; padding: 7px 0; border-bottom: 1px solid var(--border); }
 .aa-catmgr-row:last-child { border-bottom: none; }
 .aa-catmgr-swatch { width: 20px; height: 20px; border-radius: 50%; border: none; flex-shrink: 0; }
-.aa-catmgr-color-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; padding: 6px 4px 12px 32px; }
-.aa-catmgr-color-swatch { width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; padding: 0; }
-.aa-catmgr-color-swatch.selected { border-color: var(--text); box-shadow: 0 0 0 2px var(--surface-alt); }
+.aa-catmgr-color-picker { margin: 4px 0 12px 32px; padding: 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg); }
+.aa-color-wheel { position: relative; width: 176px; height: 176px; margin: 2px auto 14px; border-radius: 50%; background: conic-gradient(from 0deg, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000); cursor: crosshair; touch-action: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.08); }
+.aa-color-wheel::before { content: ''; position: absolute; inset: 19px; border-radius: 50%; background: var(--surface); box-shadow: 0 0 0 1px var(--border); pointer-events: none; }
+.aa-color-wheel-center { position: absolute; inset: 45px; border-radius: 50%; pointer-events: none; border: 1px solid rgba(255,255,255,0.75); box-shadow: 0 1px 4px rgba(0,0,0,0.18); }
+.aa-color-wheel-cursor { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,0.45), 0 1px 3px rgba(0,0,0,0.25); pointer-events: none; }
+.aa-color-sv { position: relative; width: 176px; height: 112px; margin: 0 auto 12px; border-radius: 10px; overflow: hidden; cursor: crosshair; touch-action: none; background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(var(--picker-h), 100%, 50%)); box-shadow: inset 0 0 0 1px rgba(0,0,0,0.1); }
+.aa-color-sv-cursor { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,0.55), 0 1px 3px rgba(0,0,0,0.25); pointer-events: none; }
+.aa-color-picker-preview { display: flex; align-items: center; gap: 10px; }
+.aa-color-picker-preview-swatch { width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0; border: 1px solid rgba(0,0,0,0.12); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.35); }
+.aa-color-picker-hex { flex: 1; min-width: 0; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 8px; padding: 7px 9px; font-family: var(--f-mono); font-size: 12px; text-transform: uppercase; }
+.aa-color-picker-hex:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.aa-color-picker-actions { display: flex; justify-content: flex-end; gap: 7px; margin-top: 9px; }
+.aa-color-picker-cancel, .aa-color-picker-apply { border: none; border-radius: 980px; padding: 7px 12px; font-size: 12px; font-weight: 600; }
+.aa-color-picker-cancel { background: var(--surface-alt); color: var(--text-muted); }
+.aa-color-picker-apply { background: var(--accent); color: #fff; }
 .aa-catmgr-name { flex: 1; border: 1px solid transparent; background: transparent; color: var(--text); font-size: 13px; padding: 5px 7px; border-radius: 8px; }
 .aa-catmgr-name:focus { outline: none; border-color: var(--border); background: var(--bg); }
 .aa-catmgr-budget { font-family: var(--f-mono); font-size: 11px; color: var(--text-muted); width: 70px; text-align: right; flex-shrink: 0; }
@@ -381,7 +393,7 @@ button:active { transform: scale(0.97); }
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 /* ---------------- Constantes ---------------- */
-var PALETTE = ["#DD4040","#C74C23","#DD8F40","#C79E23","#DDDD40","#9EC723","#8FDD40","#4CC723","#40DD40","#23C74C","#40DD8F","#23C79E","#40DDDD","#239EC7","#408FDD","#234CC7","#4040DD","#4C23C7","#8F40DD","#9E23C7","#DD40DD","#C7239E","#DD408F","#C7234C"];
+var PALETTE = ["#E5484D","#E56B5D","#E87922","#C96A3D","#D49A00","#B89B16","#46A758","#3E7C59","#2AAFA3","#258F9C","#3478F6","#2997C8","#3158B7","#5750C9","#7E57C2","#9B51C7","#C23A9A","#D9468A","#C94F76","#9A6842","#59636E","#7A7F87","#52606D","#7A5C9E"];
 var DEFAULT_CATEGORIES = [
   { id: "estudos", name: "Estudos", color: PALETTE[0] },
   { id: "trabalho", name: "Trabalho", color: PALETTE[1] },
@@ -1226,16 +1238,90 @@ function modalHTML(){
 
 /* ---------------- Gerenciador de categorias ---------------- */
 var colorPickerFor = null;
+var colorPickerKind = null;
+var colorPickerDraft = "#3478F6";
+var colorPickerH = 210;
+var colorPickerS = 0.78;
+var colorPickerV = 0.96;
+var colorPickerDrag = null;
 var accentPickerOpen = false;
 var settingsOpen = false;
+
+function clamp01(n){ return Math.max(0, Math.min(1, n)); }
+function hexToRgb(hex){
+  var h = String(hex || "").replace("#", "");
+  if (h.length === 3) h = h.split("").map(function(x){ return x+x; }).join("");
+  if (!/^[0-9a-fA-F]{6}$/.test(h)) return null;
+  return { r: parseInt(h.slice(0,2),16), g: parseInt(h.slice(2,4),16), b: parseInt(h.slice(4,6),16) };
+}
+function rgbToHsv(r,g,b){
+  r/=255; g/=255; b/=255;
+  var max=Math.max(r,g,b), min=Math.min(r,g,b), d=max-min, h=0, s=max===0?0:d/max;
+  if (d !== 0) {
+    if (max===r) h=((g-b)/d)%6;
+    else if (max===g) h=(b-r)/d+2;
+    else h=(r-g)/d+4;
+    h*=60; if(h<0) h+=360;
+  }
+  return {h:h,s:s,v:max};
+}
+function hsvToHex(h,s,v){
+  var c=v*s, x=c*(1-Math.abs((h/60)%2-1)), m=v-c, r=0,g=0,b=0;
+  if(h<60){r=c;g=x;} else if(h<120){r=x;g=c;} else if(h<180){g=c;b=x;} else if(h<240){g=x;b=c;} else if(h<300){r=x;b=c;} else {r=c;b=x;}
+  return "#"+[r,g,b].map(function(n){ return Math.round((n+m)*255).toString(16).padStart(2,"0"); }).join("").toUpperCase();
+}
+function setColorPickerFromHex(hex){
+  var rgb=hexToRgb(hex) || {r:52,g:120,b:246};
+  var hsv=rgbToHsv(rgb.r,rgb.g,rgb.b);
+  colorPickerH=hsv.h; colorPickerS=hsv.s; colorPickerV=hsv.v;
+  colorPickerDraft=hsvToHex(colorPickerH,colorPickerS,colorPickerV);
+}
+function updateColorPickerUI(){
+  var picker=document.querySelector(".aa-catmgr-color-picker");
+  if(!picker) return;
+  var wheel=picker.querySelector(".aa-color-wheel");
+  var sv=picker.querySelector(".aa-color-sv");
+  var wheelCursor=picker.querySelector(".aa-color-wheel-cursor");
+  var svCursor=picker.querySelector(".aa-color-sv-cursor");
+  var preview=picker.querySelector(".aa-color-picker-preview-swatch");
+  var hex=picker.querySelector(".aa-color-picker-hex");
+  var hue=(colorPickerH/360)*Math.PI*2-Math.PI/2;
+  var radius=70;
+  if(wheel && wheelCursor){ wheelCursor.style.left=(88+Math.cos(hue)*radius)+"px"; wheelCursor.style.top=(88+Math.sin(hue)*radius)+"px"; wheelCursor.style.background=colorPickerDraft; }
+  if(sv){ sv.style.setProperty("--picker-h", colorPickerH); }
+  if(sv && svCursor){ svCursor.style.left=(colorPickerS*100)+"%"; svCursor.style.top=((1-colorPickerV)*100)+"%"; svCursor.style.background=colorPickerDraft; }
+  if(preview) preview.style.background=colorPickerDraft;
+  if(hex) hex.value=colorPickerDraft;
+}
+function updateColorPickerFromWheel(e){
+  var el=document.querySelector(".aa-color-wheel"); if(!el) return;
+  var r=el.getBoundingClientRect(), x=e.clientX-(r.left+r.width/2), y=e.clientY-(r.top+r.height/2);
+  var deg=Math.atan2(y,x)*180/Math.PI+90; if(deg<0) deg+=360;
+  colorPickerH=deg; colorPickerDraft=hsvToHex(colorPickerH,colorPickerS,colorPickerV); updateColorPickerUI();
+}
+function updateColorPickerFromSV(e){
+  var el=document.querySelector(".aa-color-sv"); if(!el) return;
+  var r=el.getBoundingClientRect();
+  colorPickerS=clamp01((e.clientX-r.left)/r.width);
+  colorPickerV=clamp01(1-(e.clientY-r.top)/r.height);
+  colorPickerDraft=hsvToHex(colorPickerH,colorPickerS,colorPickerV); updateColorPickerUI();
+}
+
 function manageCatModalHTML(kind){
   var cats = kind === "fin" ? state.finCategories : state.categories;
   var rows = cats.map(function(c){
     var picker = colorPickerFor === c.id ? (
-      '<div class="aa-catmgr-color-grid">' +
-        PALETTE.map(function(color){
-          return '<button type="button" class="aa-catmgr-color-swatch '+(color===c.color?"selected":"")+'" style="background:'+color+'" data-action="pick-cat-color" data-kind="'+kind+'" data-id="'+c.id+'" data-color="'+color+'"></button>';
-        }).join("") +
+      '<div class="aa-catmgr-color-picker" data-kind="'+kind+'" data-id="'+c.id+'">' +
+        '<div class="aa-color-wheel" data-color-picker-part="hue"><span class="aa-color-wheel-cursor"></span><span class="aa-color-wheel-center"></span></div>' +
+        '<div class="aa-color-sv" data-color-picker-part="sv"><span class="aa-color-sv-cursor"></span></div>' +
+        '<div class="aa-color-picker-preview">' +
+          '<span class="aa-color-picker-preview-swatch"></span>' +
+          '<input type="text" class="aa-color-picker-hex" value="'+colorPickerDraft+'" maxlength="7" spellcheck="false" aria-label="Código hexadecimal da cor">' +
+        '</div>' +
+        '<div class="aa-color-picker-actions">' +
+          '<button type="button" class="aa-color-picker-cancel" data-action="cancel-cat-color">Cancelar</button>' +
+          '<button type="button" class="aa-color-picker-apply" data-action="apply-cat-color" data-kind="'+kind+'" data-id="'+c.id+'">Aplicar</button>' +
+        '</div>' +
       '</div>'
     ) : "";
     return (
@@ -1716,20 +1802,38 @@ document.addEventListener("click", function(e){
   } else if (action === "close-cat-manager") {
     closeCatManager();
   } else if (action === "toggle-cat-color-picker") {
-    var tid = el.getAttribute("data-id");
-    colorPickerFor = colorPickerFor === tid ? null : tid;
-    openCatManager(el.getAttribute("data-kind"));
+    var tid = el.getAttribute("data-id"), tkind = el.getAttribute("data-kind");
+    if (colorPickerFor === tid) {
+      colorPickerFor = null; colorPickerKind = null;
+      openCatManager(tkind);
+    } else {
+      var tarr = tkind === "fin" ? state.finCategories : state.categories;
+      var tcat = tarr.find(function(c){ return c.id === tid; });
+      if (!tcat) return;
+      colorPickerFor = tid; colorPickerKind = tkind; setColorPickerFromHex(tcat.color);
+      openCatManager(tkind);
+      updateColorPickerUI();
+    }
+  } else if (action === "cancel-cat-color") {
+    colorPickerFor = null; colorPickerKind = null;
+    openCatManager(state.catManager);
+  } else if (action === "apply-cat-color") {
+    var akind = el.getAttribute("data-kind"), aid = el.getAttribute("data-id");
+    var aarr = akind === "fin" ? state.finCategories : state.categories;
+    var acat = aarr.find(function(c){ return c.id === aid; });
+    if (acat) {
+      acat.color = colorPickerDraft;
+      if (akind === "fin") saveFinCategories(); else saveCategories();
+      colorPickerFor = null; colorPickerKind = null;
+      openCatManager(akind);
+      renderContent();
+    }
   } else if (action === "pick-cat-color") {
+    /* Mantido para compatibilidade com versões antigas do HTML. */
     var pkind = el.getAttribute("data-kind"), pid = el.getAttribute("data-id"), pcolor = el.getAttribute("data-color");
     var parr = pkind === "fin" ? state.finCategories : state.categories;
     var pcat = parr.find(function(c){ return c.id === pid; });
-    if (pcat) {
-      pcat.color = pcolor;
-      if (pkind === "fin") saveFinCategories(); else saveCategories();
-      colorPickerFor = null;
-      openCatManager(pkind);
-      renderContent();
-    }
+    if (pcat) { pcat.color = pcolor; if (pkind === "fin") saveFinCategories(); else saveCategories(); colorPickerFor = null; openCatManager(pkind); renderContent(); }
   } else if (action === "delete-cat") {
     var dkind = el.getAttribute("data-kind"), did = el.getAttribute("data-id");
     var darr = dkind === "fin" ? state.finCategories : state.categories;
@@ -1759,6 +1863,27 @@ document.addEventListener("click", function(e){
     if (akind === "fin") saveFinCategories(); else saveCategories();
     openCatManager(akind);
   }
+});
+
+document.addEventListener("pointerdown", function(e){
+  var hue = e.target.closest("[data-color-picker-part=\"hue\"]");
+  var sv = e.target.closest("[data-color-picker-part=\"sv\"]");
+  if (hue) { colorPickerDrag = "hue"; updateColorPickerFromWheel(e); e.preventDefault(); }
+  else if (sv) { colorPickerDrag = "sv"; updateColorPickerFromSV(e); e.preventDefault(); }
+});
+document.addEventListener("pointermove", function(e){
+  if (colorPickerDrag === "hue") updateColorPickerFromWheel(e);
+  else if (colorPickerDrag === "sv") updateColorPickerFromSV(e);
+});
+document.addEventListener("pointerup", function(){ colorPickerDrag = null; });
+
+document.addEventListener("input", function(e){
+  if (!e.target.classList || !e.target.classList.contains("aa-color-picker-hex")) return;
+  var rgb = hexToRgb(e.target.value);
+  if (!rgb) return;
+  var hsv = rgbToHsv(rgb.r,rgb.g,rgb.b);
+  colorPickerH=hsv.h; colorPickerS=hsv.s; colorPickerV=hsv.v; colorPickerDraft=hsvToHex(colorPickerH,colorPickerS,colorPickerV);
+  updateColorPickerUI();
 });
 
 document.addEventListener("focusout", function(e){
