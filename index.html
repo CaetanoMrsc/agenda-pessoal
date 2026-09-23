@@ -334,6 +334,44 @@ button:active { transform: scale(0.97); }
   max-height: 520px; overflow-y: auto; scrollbar-width: thin; }
 .aa-task-list .aa-task-row { padding: 11px 0; }
 
+.aa-folder-section { margin-top: 14px; margin-bottom: 10px; min-height: 0; }
+.aa-folder-section-header { display:flex; align-items:center; justify-content:space-between; padding: 5px 10px 7px; color:var(--text-muted); font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; }
+.aa-folder-section-title { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.aa-folder-add-btn { border:none; background:transparent; color:var(--text-muted); width:24px; height:24px; border-radius:7px; display:flex; align-items:center; justify-content:center; padding:4px; }
+.aa-folder-add-btn:hover { background:var(--surface-alt); color:var(--text); }
+.aa-folder-list { display:flex; flex-direction:column; gap:2px; max-height:220px; overflow-y:auto; scrollbar-width:thin; }
+.aa-folder-btn { width:100%; display:flex; align-items:center; gap:9px; border:none; background:transparent; color:var(--text); padding:7px 10px; border-radius:8px; font-size:12.5px; font-weight:500; text-align:left; min-width:0; }
+.aa-folder-btn:hover { background:rgba(127,127,127,.12); }
+.aa-folder-btn.active { background:var(--accent-soft); color:var(--accent); font-weight:600; }
+.aa-folder-dot { width:8px; height:8px; border-radius:50%; flex:0 0 8px; }
+.aa-folder-btn-label { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; }
+.aa-folder-count { font-family:var(--f-mono); font-size:10px; color:var(--text-muted); flex-shrink:0; }
+.aa-folder-empty { color:var(--text-muted); font-size:11px; padding:6px 10px 8px; }
+.aa-folder-summary { display:flex; align-items:center; gap:8px; margin:0 0 12px; color:var(--text-muted); font-size:12px; }
+.aa-folder-summary-dot { width:8px; height:8px; border-radius:50%; flex:0 0 8px; }
+.aa-folder-group { border-bottom:1px solid var(--border); }
+.aa-folder-group:last-child { border-bottom:none; }
+.aa-folder-group-header { width:100%; border:none; background:transparent; color:var(--text); display:flex; align-items:center; gap:8px; padding:10px 0; text-align:left; font-size:12.5px; font-weight:650; }
+.aa-folder-group-header:hover { color:var(--accent); }
+.aa-folder-group-chevron { width:13px; height:13px; flex-shrink:0; transition:transform .15s ease; }
+.aa-folder-group.collapsed .aa-folder-group-chevron { transform:rotate(-90deg); }
+.aa-folder-group-body { padding:0 0 3px 21px; }
+.aa-folder-group.collapsed .aa-folder-group-body { display:none; }
+.aa-folder-group-count { margin-left:auto; color:var(--text-muted); font-family:var(--f-mono); font-size:10.5px; font-weight:500; }
+.aa-folder-picker-row { display:flex; gap:7px; align-items:center; }
+.aa-folder-picker-row select { flex:1; min-width:0; }
+.aa-folder-manage-btn { border:none; background:var(--surface-alt); color:var(--text-muted); width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center; padding:8px; flex-shrink:0; }
+.aa-folder-manage-btn:hover { color:var(--text); }
+.aa-folder-manager { max-width:430px; max-height:calc(100vh - 40px); height:560px; display:flex; flex-direction:column; overflow:hidden; }
+.aa-folder-manager-list { flex:1; min-height:0; overflow-y:auto; scrollbar-width:thin; padding-right:4px; }
+.aa-folder-manager-row { display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid var(--border); }
+.aa-folder-manager-row input { flex:1; min-width:0; border:0.5px solid var(--border); background:var(--mat-ultrathin); border-radius:9px; padding:8px 10px; color:var(--text); font-size:12.5px; }
+.aa-folder-manager-row button { border:none; background:transparent; color:var(--text-muted); border-radius:8px; width:30px; height:30px; padding:6px; }
+.aa-folder-manager-row button:hover { background:var(--surface-alt); color:var(--text); }
+.aa-folder-manager-add { display:flex; gap:8px; padding-top:12px; }
+.aa-folder-manager-add input { flex:1; min-width:0; border:0.5px solid var(--border); background:var(--mat-ultrathin); border-radius:10px; padding:9px 11px; color:var(--text); font-size:13px; }
+.aa-folder-manager-add button { border:none; background:var(--accent); color:#fff; border-radius:10px; padding:0 14px; font-size:12.5px; font-weight:600; }
+
 .aa-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.28);
   -webkit-backdrop-filter: saturate(140%) blur(18px); backdrop-filter: saturate(140%) blur(18px);
   display: flex; align-items: center; justify-content: center; z-index: 50; padding: 20px; }
@@ -472,6 +510,7 @@ button:active { transform: scale(0.97); }
   .aa-topbar { position: static; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom: none; box-shadow: none; }
   .aa-note-card { -webkit-backdrop-filter: saturate(180%) blur(14px); backdrop-filter: saturate(180%) blur(14px); }
   .aa-brand { display: none; }
+  .aa-folder-section { display:none; }
   .aa-nav { flex-direction: row; flex: 1; min-width: 0; gap: 4px; justify-content: space-between; }
   .aa-nav-btn { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 12px; }
   .aa-nav-btn .aa-label { display: none; }
@@ -770,9 +809,13 @@ var state = {
   view: "dashboard",
   tasks: [],
   categories: DEFAULT_CATEGORIES,
+  folders: [],
+  folderId: null,
+  folderExpanded: {},
   calMonth: (function(){ var d = new Date(); return { y: d.getFullYear(), m: d.getMonth() }; })(),
   taskFilter: { cat: "all", status: "pending" },
   taskCatFilterOpen: false,
+  folderFilterOpen: false,
   modal: null, // { editingId: string|null, defaultDate: string|null }
   finCategories: FIN_DEFAULT_CATEGORIES,
   finTransactions: [],
@@ -786,10 +829,16 @@ var state = {
 
 function catById(id){ return state.categories.find(function(c){ return c.id === id; }) || state.categories[0]; }
 function finCatById(id){ return state.finCategories.find(function(c){ return c.id === id; }) || state.finCategories[0]; }
+function folderById(id){ return state.folders.find(function(f){ return f.id === id; }) || null; }
+function folderColor(index){ return PALETTE[index % PALETTE.length]; }
+function foldersAlpha(list){ return list.slice().sort(function(a,b){ return a.name.localeCompare(b.name, "pt-BR", { sensitivity:"base" }); }); }
+function folderTaskCount(id){ return state.tasks.filter(function(t){ return (id === null ? !t.folderId : t.folderId === id) && !t.done; }).length; }
+function folderLabel(id){ var f = folderById(id); return f ? f.name : "Sem pasta"; }
 function categoriesAlpha(list){ return list.slice().sort(function(a,b){ return a.name.localeCompare(b.name, "pt-BR", { sensitivity: "base" }); }); }
 
 function saveTasks(){ persist("agenda-tasks", state.tasks); }
 function saveCategories(){ persist("agenda-categories", state.categories); }
+function saveFolders(){ persist("agenda-folders", state.folders); }
 function saveTheme(){ persist("agenda-theme", state.theme); }
 function saveFinCategories(){ persist("agenda-fin-categories", state.finCategories); }
 function saveFinTransactions(){ persist("agenda-fin-transactions", state.finTransactions); }
@@ -817,26 +866,32 @@ async function initApp(){
       loadData("agenda-theme", "light"),
       loadData("agenda-tasks", []),
       loadData("agenda-categories", DEFAULT_CATEGORIES),
+      loadData("agenda-folders", []),
       loadData("agenda-fin-transactions", []),
       loadData("agenda-fin-categories", FIN_DEFAULT_CATEGORIES),
       loadData("agenda-notes", []),
       loadData("agenda-accent-color", "blue")
     ]);
-    state.theme = r[0]; state.tasks = r[1]; state.categories = r[2]; state.finTransactions = r[3]; state.finCategories = r[4]; state.notes = r[5]; state.accentColor = r[6];
-    var migrated = false;
-    state.notes.forEach(function(n, i){
-      if (n.x === undefined || n.x === null) {
-        n.x = 20 + (i % 4) * 240;
-        n.y = 20 + Math.floor(i / 4) * 240;
-        migrated = true;
-      }
-      if (n.y === undefined || n.y === null) { n.y = 20 + Math.floor(i / 4) * 240; migrated = true; }
-      if (n.w === undefined || n.w === null) { n.w = 220; migrated = true; }
-      if (n.h === undefined || n.h === null) { n.h = 220; migrated = true; }
-      if (n.color == null) { n.color = NOTE_COLORS[i % NOTE_COLORS.length]; migrated = true; }
-      if (n.contentHtml == null) { n.contentHtml = escapeHtml(n.content || "").replace(/\\n/g, "<br>"); migrated = true; }
+    state.theme = r[0]; state.tasks = r[1]; state.categories = r[2]; state.folders = r[3]; state.finTransactions = r[4]; state.finCategories = r[5]; state.notes = r[6]; state.accentColor = r[7];
+    var tasksMigrated = false;
+    var notesMigrated = false;
+    state.tasks.forEach(function(t){
+      if (t.folderId === undefined) { t.folderId = null; tasksMigrated = true; }
     });
-    if (migrated) saveNotes();
+    state.folders.forEach(function(f, i){
+      if (!f.color) { f.color = folderColor(i); tasksMigrated = true; }
+    });
+    if (state.folderExpanded == null) state.folderExpanded = {};
+    state.notes.forEach(function(n, i){
+      if (n.x === undefined || n.x === null) { n.x = 20 + (i % 4) * 240; n.y = 20 + Math.floor(i / 4) * 240; notesMigrated = true; }
+      if (n.y === undefined || n.y === null) { n.y = 20 + Math.floor(i / 4) * 240; notesMigrated = true; }
+      if (n.w === undefined || n.w === null) { n.w = 220; notesMigrated = true; }
+      if (n.h === undefined || n.h === null) { n.h = 220; notesMigrated = true; }
+      if (n.color == null) { n.color = NOTE_COLORS[i % NOTE_COLORS.length]; notesMigrated = true; }
+      if (n.contentHtml == null) { n.contentHtml = escapeHtml(n.content || "").replace(/\n/g, "<br>"); notesMigrated = true; }
+    });
+    if (tasksMigrated) { saveTasks(); saveFolders(); }
+    if (notesMigrated) saveNotes();
     syncStatus = supabaseClient ? "ok" : "not-configured";
   } catch(e) {
     syncStatus = supabaseClient ? "error" : "not-configured";
@@ -856,6 +911,7 @@ function subscribeRealtime(){
       if (key === "agenda-theme" && value != null) state.theme = value;
       else if (key === "agenda-tasks") { state.tasks = value || []; save(key, state.tasks); }
       else if (key === "agenda-categories") { state.categories = value || DEFAULT_CATEGORIES; save(key, state.categories); }
+      else if (key === "agenda-folders") { state.folders = value || []; save(key, state.folders); }
       else if (key === "agenda-fin-transactions") { state.finTransactions = value || []; save(key, state.finTransactions); }
       else if (key === "agenda-fin-categories") { state.finCategories = value || FIN_DEFAULT_CATEGORIES; save(key, state.finCategories); }
       else if (key === "agenda-notes") {
@@ -895,13 +951,42 @@ function groupByCategory(taskList){
   catIds.sort(function(a,b){ return catById(a).name.localeCompare(catById(b).name, "pt-BR", { sensitivity: "base" }); });
   return catIds.map(function(id){ return { cat: catById(id), tasks: groups[id] }; });
 }
+function groupByFolder(taskList){
+  var groups = {};
+  taskList.forEach(function(t){
+    var id = t.folderId || "__none__";
+    if (!groups[id]) groups[id] = [];
+    groups[id].push(t);
+  });
+  var ids = Object.keys(groups);
+  ids.sort(function(a,b){
+    if (a === "__none__") return 1;
+    if (b === "__none__") return -1;
+    return folderById(a).name.localeCompare(folderById(b).name, "pt-BR", { sensitivity:"base" });
+  });
+  return ids.map(function(id){ return { id: id === "__none__" ? null : id, folder: id === "__none__" ? null : folderById(id), tasks: groups[id] }; });
+}
 function noDateGroupedHTML(taskList, opts){
-  var groups = groupByCategory(taskList);
-  opts = Object.assign({}, opts || {}, { compactCategory: true });
-  // Mantemos o agrupamento por categoria na ordem, mas sem cabeçalhos:
-  // a própria tag de cada tarefa identifica a categoria.
+  opts = Object.assign({}, opts || {});
+  var groups = opts.groupByFolder ? groupByFolder(taskList) : groupByCategory(taskList);
+  if (!opts.groupByFolder) {
+    opts.compactCategory = true;
+    return groups.map(function(g){ return g.tasks.map(function(t){ return taskRowHTML(t, opts); }).join(""); }).join("");
+  }
   return groups.map(function(g){
-    return g.tasks.map(function(t){ return taskRowHTML(t, opts); }).join("");
+    var key = g.id === null ? "none" : g.id;
+    var expanded = state.folderExpanded[key] !== false;
+    var color = g.folder ? g.folder.color : "var(--text-muted)";
+    var title = g.folder ? escapeHtml(g.folder.name) : "Sem pasta";
+    return '<div class="aa-folder-group '+(expanded?"":"collapsed")+'" data-folder-group="'+key+'">' +
+      '<button type="button" class="aa-folder-group-header" data-action="toggle-folder-group" data-folder-id="'+key+'">' +
+        '<svg class="aa-folder-group-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>' +
+        '<span class="aa-folder-dot" style="background:'+color+'"></span>' +
+        '<span>'+title+'</span>' +
+        '<span class="aa-folder-group-count">'+g.tasks.length+'</span>' +
+      '</button>' +
+      '<div class="aa-folder-group-body">'+g.tasks.map(function(t){ return taskRowHTML(t, opts); }).join("")+'</div>' +
+    '</div>';
   }).join("");
 }
 
@@ -972,6 +1057,12 @@ function renderShell(){
         navBtn("notes","notes","Notas") +
         navBtn("tasks","tasks","Tarefas") +
       '</nav>' +
+      '<div class="aa-folder-section">' +
+        '<div class="aa-folder-section-header"><span class="aa-folder-section-title">Pastas</span><button class="aa-folder-add-btn" data-action="open-folder-manager" title="Gerenciar pastas">'+ICONS.plus+'</button></div>' +
+        '<div class="aa-folder-list">' +
+          (state.folders.length ? foldersAlpha(state.folders).map(function(f){ return '<button class="aa-folder-btn '+((state.folderId===f.id && state.view==="folder")?"active":"")+'" data-action="open-folder" data-id="'+f.id+'"><span class="aa-folder-dot" style="background:'+f.color+'"></span><span class="aa-folder-btn-label">'+escapeHtml(f.name)+'</span><span class="aa-folder-count">'+folderTaskCount(f.id)+'</span></button>'; }).join("") : '<div class="aa-folder-empty">Nenhuma pasta criada</div>') +
+        '</div>' +
+      '</div>' +
       '<div class="aa-settings">' +
         '<button class="aa-settings-trigger '+(settingsOpen?"open":"")+'" data-action="toggle-settings" aria-expanded="'+(settingsOpen?"true":"false")+'" aria-label="Abrir opções">' +
           '<span class="aa-settings-bars" aria-hidden="true"><span></span><span></span><span></span></span>' +
@@ -1017,9 +1108,10 @@ function renderShell(){
 }
 
 function navBtn(view, icon, label){
-  return '<button class="aa-nav-btn '+(state.view===view?"active":"")+'" data-action="set-view" data-view="'+view+'">'+ICONS[icon]+'<span class="aa-label">'+label+'</span></button>';
+  return '<button class="aa-nav-btn '+(((state.view===view) || (view==="tasks" && state.view==="folder"))?"active":"")+'" data-action="set-view" data-view="'+view+'">'+ICONS[icon]+'<span class="aa-label">'+label+'</span></button>';
 }
 function viewTitle(){
+  if (state.view === "folder" && state.folderId) return folderById(state.folderId) ? folderById(state.folderId).name : "Tarefas";
   if (state.view === "dashboard") return "Painel";
   if (state.view === "calendar") return "Calendário";
   if (state.view === "finance") return "Finanças";
@@ -1030,6 +1122,7 @@ function viewTitle(){
 function renderContent(){
   var el = document.getElementById("content");
   if (state.view === "dashboard") el.innerHTML = dashboardHTML();
+  else if (state.view === "folder") el.innerHTML = tasksViewHTML();
   else if (state.view === "calendar") el.innerHTML = calendarHTML();
   else if (state.view === "finance") el.innerHTML = financeHTML();
   else if (state.view === "notes") { el.innerHTML = notesHTML(); setupNoteResizeObservers(); }
@@ -1071,7 +1164,7 @@ function dashboardHTML(){
     '<div class="aa-panels">' +
       '<div class="aa-panel aa-panel-link" data-action="goto-view" data-view="tasks">' +
         '<h2>Sem data '+ICONS.right+'</h2>' +
-        (noDate.length ? noDateGroupedHTML(noDate) : '<div class="empty">Nada por aqui.</div>') +
+        (noDate.length ? noDateGroupedHTML(noDate, { groupByFolder: true }) : '<div class="empty">Nada por aqui.</div>') +
         '<div class="aa-quickadd" data-action="noop">' +
           '<input type="text" id="quickadd-nodate-input" placeholder="Adicionar tarefa sem data…">' +
           '<button data-action="quick-add-nodate">Adicionar</button>' +
@@ -1162,6 +1255,7 @@ function calendarHTML(){
 function tasksViewHTML(){
   var f = state.taskFilter;
   var list = state.tasks
+    .filter(function(t){ return !state.folderId || t.folderId === state.folderId; })
     .filter(function(t){ return f.cat === "all" || t.category === f.cat; })
     .filter(function(t){ if (f.status === "all") return true; if (f.status === "pending") return !t.done; return t.done; })
     .sort(function(a,b){
@@ -1203,14 +1297,30 @@ function tasksViewHTML(){
       (state.taskCatFilterOpen ? '<div class="aa-category-filter-menu">'+categoryOptions+'</div>' : '') +
     '</div>';
 
+  var folderOptions = '<button type="button" class="aa-category-filter-option '+(!state.folderId?"selected":"")+'" data-action="filter-folder" data-value="all">' +
+    '<span class="aa-folder-dot" style="background:var(--text-muted)"></span><span class="aa-category-filter-option-label">Todas as pastas</span>' + (!state.folderId?'<span class="aa-category-filter-check">'+ICONS.check+'</span>':'') + '</button>' +
+    foldersAlpha(state.folders).map(function(folder){
+      var active = state.folderId === folder.id;
+      return '<button type="button" class="aa-category-filter-option '+(active?"selected":"")+'" data-action="filter-folder" data-value="'+folder.id+'">' +
+        '<span class="aa-folder-dot" style="background:'+folder.color+'"></span><span class="aa-category-filter-option-label">'+escapeHtml(folder.name)+'</span>' + (active?'<span class="aa-category-filter-check">'+ICONS.check+'</span>':'') + '</button>';
+    }).join("");
+  var selectedFolder = state.folderId ? folderById(state.folderId) : null;
+  var folderFilter = '<div class="aa-category-filter">' +
+    '<button type="button" class="aa-category-filter-btn" data-action="toggle-folder-filter" aria-expanded="false" title="Filtrar por pasta">' +
+      '<span class="aa-folder-dot" style="background:'+(selectedFolder?selectedFolder.color:'var(--text-muted)')+'"></span>' +
+      '<span class="aa-category-filter-label">'+escapeHtml(selectedFolder ? selectedFolder.name : "Todas as pastas")+'</span>' +
+      '<svg class="aa-category-filter-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>' +
+    '</button>' +
+    (state.folderFilterOpen ? '<div class="aa-category-filter-menu">'+folderOptions+'<button type="button" class="aa-catmgr-link" style="width:100%;text-align:left;padding:9px 10px" data-action="open-folder-manager">Gerenciar pastas</button></div>' : '') +
+  '</div>';
   var filters =
     '<div class="aa-status-filters">'+statusFilters+'</div>' +
-    categoryFilter +
+    folderFilter + categoryFilter +
     '<button type="button" class="aa-catmgr-link aa-task-filter-manager" data-action="open-cat-manager" data-kind="task">Gerenciar categorias</button>';
 
   var noDateList = list.filter(function(t){ return !t.date; });
   var withDateList = list.filter(function(t){ return t.date; });
-  var noDateRows = noDateList.length ? noDateGroupedHTML(noDateList, { showDate: true }) : '<div class="empty" style="padding:16px 0">Nenhuma tarefa sem data.</div>';
+  var noDateRows = noDateList.length ? noDateGroupedHTML(noDateList, { showDate: true, groupByFolder: !state.folderId }) : '<div class="empty" style="padding:16px 0">Nenhuma tarefa sem data.</div>';
   var withDateRows = withDateList.length ? withDateList.map(function(t){ return taskRowHTML(t, { showDate: true }); }).join("") : '<div class="empty" style="padding:16px 0">Nenhuma tarefa com data.</div>';
 
   return '<div class="aa-filters">'+filters+'</div>' +
@@ -1413,6 +1523,7 @@ function modalHTML(){
   var title = editing ? editing.title : "";
   var notes = editing ? (editing.notes || "") : "";
   var category = editing ? editing.category : state.categories[0].id;
+  var selectedFolderId = editing ? (editing.folderId || "") : (state.folderId || "");
   var hasDate = editing ? !!editing.date : !!state.modal.defaultDate;
   var date = editing ? (editing.date || today) : (state.modal.defaultDate || today);
 
@@ -1435,6 +1546,14 @@ function modalHTML(){
             '<button type="button" data-action="create-category">Criar</button>' +
           '</div>' +
           '<button type="button" class="aa-catmgr-link" data-action="open-cat-manager" data-kind="task">Gerenciar categorias</button>' +
+        '</div>' +
+        '<div class="aa-field"><label>Pasta</label>' +
+          '<div class="aa-folder-picker-row"><select id="modal-folder">' +
+            '<option value="">Sem pasta</option>' +
+            foldersAlpha(state.folders).map(function(f){ return '<option value="'+f.id+'" '+(selectedFolderId===f.id?"selected":"")+'>'+escapeHtml(f.name)+'</option>'; }).join("") +
+          '</select>' +
+          '<button type="button" class="aa-folder-manage-btn" data-action="open-folder-manager" title="Gerenciar pastas">'+ICONS.notes+'</button>' +
+          '</div>' +
         '</div>' +
         '<div class="aa-field"><label>Data</label>' +
           '<input type="date" id="modal-date" value="'+date+'" '+(hasDate?"":"disabled")+'>' +
@@ -1720,6 +1839,51 @@ function deleteFinById(id){
   saveFinTransactions();
 }
 
+/* ---------------- Pastas ---------------- */
+function folderManagerHTML(){
+  return '<div class="aa-modal-overlay aa-folder-manager-overlay" data-action="close-folder-manager">' +
+    '<div class="aa-modal aa-folder-manager" data-action="noop">' +
+      '<h3>Pastas<button class="aa-modal-close" data-action="close-folder-manager">'+ICONS.x+'</button></h3>' +
+      '<div class="aa-folder-manager-list">' +
+        (state.folders.length ? foldersAlpha(state.folders).map(function(f){
+          return '<div class="aa-folder-manager-row">' +
+            '<span class="aa-folder-dot" style="background:'+f.color+'"></span>' +
+            '<input type="text" id="folder-name-'+f.id+'" value="'+escapeHtml(f.name)+'" aria-label="Nome da pasta">' +
+            '<button type="button" data-action="save-folder-name" data-id="'+f.id+'" title="Salvar">'+ICONS.check+'</button>' +
+            '<button type="button" data-action="delete-folder" data-id="'+f.id+'" title="Excluir">'+ICONS.trash+'</button>' +
+          '</div>';
+        }).join('') : '<div class="empty" style="padding:12px 0">Nenhuma pasta criada.</div>') +
+      '</div>' +
+      '<div class="aa-folder-manager-add"><input type="text" id="folder-manager-new-name" placeholder="Nova pasta…"><button type="button" data-action="add-folder">Criar</button></div>' +
+    '</div>' +
+  '</div>';
+}
+function openFolderManager(){
+  var existing = document.querySelector('.aa-folder-manager-overlay');
+  if (existing) existing.remove();
+  var html = folderManagerHTML();
+  if (state.finModal || state.modal) {
+    document.body.insertAdjacentHTML('beforeend', html);
+  } else {
+    document.body.insertAdjacentHTML('beforeend', html);
+  }
+  var input = document.getElementById('folder-manager-new-name');
+  if (input) input.focus();
+}
+function renderFolderManagerOnly(){
+  var old = document.querySelector('.aa-folder-manager-overlay');
+  if (!old) return;
+  old.outerHTML = folderManagerHTML();
+  var input = document.getElementById('folder-manager-new-name');
+  if (input) input.focus();
+}
+function closeFolderManager(){
+  var overlay = document.querySelector('.aa-folder-manager-overlay');
+  if (overlay) overlay.remove();
+  if (state.modal) renderModalOnly();
+  else renderShell();
+}
+
 /* ---------------- Ações ---------------- */
 function openModal(editingId, defaultDate){
   state.modal = { editingId: editingId || null, defaultDate: defaultDate || null };
@@ -1747,10 +1911,12 @@ function saveTaskFromModal(){
   var category = catRow.getAttribute("data-selected");
   var noDate = document.getElementById("modal-nodate").checked;
   var dateVal = document.getElementById("modal-date").value || today;
+  var folderEl = document.getElementById("modal-folder");
+  var folderId = folderEl ? (folderEl.value || null) : null;
 
   if (state.modal.editingId) {
     var t = state.tasks.find(function(x){ return x.id === state.modal.editingId; });
-    t.title = title; t.notes = notes; t.category = category; t.date = noDate ? null : dateVal;
+    t.title = title; t.notes = notes; t.category = category; t.folderId = folderId; t.date = noDate ? null : dateVal;
   } else {
     var repeatSelect = document.getElementById("modal-repeat");
     var repeat = (!noDate && repeatSelect) ? repeatSelect.value : "none";
@@ -1760,12 +1926,12 @@ function saveTaskFromModal(){
       for (var i = 0; i < count; i++) {
         var occDate = repeat === "daily" ? addDaysToISO(dateVal, i) : repeat === "weekly" ? addDaysToISO(dateVal, i*7) : addMonthsToISO(dateVal, i);
         state.tasks.push({
-          id: makeId(), title: title, notes: notes, category: category, date: occDate, done: false,
+          id: makeId(), title: title, notes: notes, category: category, folderId: folderId, date: occDate, done: false,
           recurrenceGroupId: groupId, recurrenceIndex: i
         });
       }
     } else {
-      state.tasks.push({ id: makeId(), title: title, notes: notes, category: category, date: noDate ? null : dateVal, done: false, recurrenceGroupId: null, recurrenceIndex: null });
+      state.tasks.push({ id: makeId(), title: title, notes: notes, category: category, folderId: folderId, date: noDate ? null : dateVal, done: false, recurrenceGroupId: null, recurrenceIndex: null });
     }
   }
   saveTasks();
@@ -1819,6 +1985,19 @@ document.addEventListener("submit", async function(e){
 
 /* ---------------- Atalhos de teclado ---------------- */
 document.addEventListener("keydown", function(e){
+  if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+    if (e.target && e.target.id === "folder-manager-new-name") {
+      var addFolderButton = document.querySelector('[data-action="add-folder"]');
+      if (addFolderButton) addFolderButton.click();
+      return;
+    }
+    if (e.target && e.target.id && e.target.id.indexOf("folder-name-") === 0) {
+      var folderIdForName = e.target.id.slice("folder-name-".length);
+      var saveFolderButton = document.querySelector('[data-action="save-folder-name"][data-id="'+folderIdForName+'"]');
+      if (saveFolderButton) saveFolderButton.click();
+      return;
+    }
+  }
   if (e.key !== "Enter" || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
 
   var row = e.target.closest ? e.target.closest(".aa-task-row[data-task-id]") : null;
@@ -1858,9 +2037,67 @@ document.addEventListener("click", function(e){
     });
   } else if (action === "set-view" || action === "goto-view") {
     state.view = el.getAttribute("data-view");
+    if (state.view !== "folder") state.folderId = null;
+    state.folderFilterOpen = false;
     accentPickerOpen = false;
     settingsOpen = false;
     renderShell();
+  } else if (action === "open-folder") {
+    state.folderId = el.getAttribute("data-id");
+    state.view = "folder";
+    state.folderFilterOpen = false;
+    state.taskCatFilterOpen = false;
+    accentPickerOpen = false;
+    settingsOpen = false;
+    renderShell();
+  } else if (action === "filter-folder") {
+    state.folderId = el.getAttribute("data-value") === "all" ? null : el.getAttribute("data-value");
+    state.folderFilterOpen = false;
+    state.view = "tasks";
+    renderShell();
+  } else if (action === "toggle-folder-filter") {
+    state.folderFilterOpen = !state.folderFilterOpen;
+    state.taskCatFilterOpen = false;
+    renderContent();
+  } else if (action === "toggle-folder-group") {
+    var fgid = el.getAttribute("data-folder-id");
+    state.folderExpanded[fgid] = state.folderExpanded[fgid] === false ? true : false;
+    renderContent();
+  } else if (action === "open-folder-manager") {
+    openFolderManager();
+  } else if (action === "close-folder-manager") {
+    closeFolderManager();
+  } else if (action === "add-folder") {
+    var folderInput = document.getElementById("folder-manager-new-name");
+    var folderName = folderInput ? folderInput.value.trim() : "";
+    if (!folderName) return;
+    var existsFolder = state.folders.some(function(f){ return f.name.toLowerCase() === folderName.toLowerCase(); });
+    if (existsFolder) { folderInput.focus(); return; }
+    var newFolder = { id: makeId(), name: folderName, color: folderColor(state.folders.length) };
+    state.folders.push(newFolder);
+    state.folderExpanded[newFolder.id] = true;
+    saveFolders();
+    renderFolderManagerOnly();
+  } else if (action === "save-folder-name") {
+    var saveId = el.getAttribute("data-id");
+    var nameEl = document.getElementById("folder-name-"+saveId);
+    var newName = nameEl ? nameEl.value.trim() : "";
+    var sf = folderById(saveId);
+    if (!sf || !newName) return;
+    sf.name = newName;
+    saveFolders();
+    renderFolderManagerOnly();
+  } else if (action === "delete-folder") {
+    var deleteId = el.getAttribute("data-id");
+    var df = folderById(deleteId);
+    if (!df) return;
+    if (!window.confirm("Excluir a pasta "+df.name+"? As tarefas ficarão sem pasta.")) return;
+    state.tasks.forEach(function(t){ if (t.folderId === deleteId) t.folderId = null; });
+    state.folders = state.folders.filter(function(f){ return f.id !== deleteId; });
+    delete state.folderExpanded[deleteId];
+    if (state.folderId === deleteId) { state.folderId = null; state.view = "tasks"; }
+    saveTasks(); saveFolders();
+    renderFolderManagerOnly();
   } else if (action === "toggle-theme") {
     state.theme = state.theme === "light" ? "dark" : "light";
     saveTheme();
@@ -1918,14 +2155,14 @@ document.addEventListener("click", function(e){
     var qi = document.getElementById("quickadd-input");
     var title = qi.value.trim();
     if (!title) return;
-    state.tasks.push({ id: makeId(), title: title, category: state.categories[0].id, date: today, done: false });
+    state.tasks.push({ id: makeId(), title: title, category: state.categories[0].id, folderId: null, date: today, done: false });
     saveTasks();
     renderContent();
   } else if (action === "quick-add-nodate") {
     var qni = document.getElementById("quickadd-nodate-input");
     var ndTitle = qni.value.trim();
     if (!ndTitle) return;
-    state.tasks.push({ id: makeId(), title: ndTitle, category: state.categories[0].id, date: null, done: false });
+    state.tasks.push({ id: makeId(), title: ndTitle, category: state.categories[0].id, folderId: null, date: null, done: false });
     saveTasks();
     renderContent();
   } else if (action === "quick-add-note") {
@@ -2591,6 +2828,7 @@ document.addEventListener("keydown", function(e){
   }
   if (e.key === "Escape" && state.modal) closeModal();
   if (e.key === "Escape" && state.finModal) closeFinModal();
+  if (e.key === "Escape" && document.querySelector(".aa-folder-manager-overlay")) closeFolderManager();
 });
 
 /* ---------------- Início ---------------- */
