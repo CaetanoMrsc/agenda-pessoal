@@ -6,13 +6,19 @@
 > alterações no código possam ser feitas sem precisar reconstruir o
 > contexto do projeto.
 
-**Última atualização:** 2026-09-15\
-**Fonte:** estrutura observada no Supabase + código atual do
-`index.html`.
+**Última atualização:** 2026-10-06\
+**Fonte:** estrutura do Supabase documentada anteriormente e código atual em `assets/js/`.
+A captura do Table Editor citada neste documento é histórica, não uma consulta atual.
 
 ------------------------------------------------------------------------
 
 ## 1. Visão geral
+
+### Escopo do projeto: single-user (um único usuário)
+
+Este projeto foi feito para uso pessoal por uma única pessoa, com uma conta do Supabase Auth. O `user_id` e as policies RLS associam e protegem os registros dessa conta; isso não significa que a aplicação esteja preparada ou seja oferecida como um sistema multi-user. A chave primária atual, `PRIMARY KEY (key)`, também permite somente um registro de cada conjunto de dados em toda a tabela.
+
+O código foi dividido por responsabilidade em `assets/js/core`, `services`, `state`, `views`, `components` (incluindo `components/buttons`) e `features`. Os scripts continuam sendo carregados em ordem pelo `index.html`; essa reorganização não alterou o esquema SQL nem o formato geral de armazenamento.
 
 A Agenda Pessoal utiliza o **Supabase** como camada de persistência em
 nuvem.
@@ -266,9 +272,10 @@ O código atualmente utiliza estas chaves:
   `agenda-notes`              Notas                   array de objetos
 
   `agenda-accent-color`       Cor de destaque         string
+  `agenda-holidays`           Feriados pessoais      array de objetos
   ---------------------------------------------------------------------------
 
-O código carrega esses sete conjuntos de dados na inicialização.
+O código carrega esses oito conjuntos de dados na inicialização.
 
 ------------------------------------------------------------------------
 
@@ -324,6 +331,18 @@ A lista completa de presets deve ser considerada a existente no
 `index.html` atual.
 
 ------------------------------------------------------------------------
+
+## 7.3 Feriados pessoais --- `agenda-holidays`
+
+Feriados criados pela pessoa usuária são salvos como uma lista de objetos:
+
+``` json
+{ "id": "uuid", "name": "Aniversário", "date": "2026-10-06", "yearly": true }
+```
+
+`date` usa o formato ISO `AAAA-MM-DD`; `yearly` indica se o feriado se repete a cada ano. Os feriados nacionais, estaduais e municipais calculados pelo calendário são gerados pelo código e não são gravados nesta chave.
+
+---
 
 # 8. Categorias de tarefas --- `agenda-categories`
 
@@ -667,6 +686,8 @@ Exemplo conceitual:
 O campo `content` mantém a versão textual, enquanto `contentHtml` mantém
 a representação editável com formatação/checkboxes.
 
+Antes de exibir ou salvar `contentHtml`, o app remove elementos e atributos não permitidos e aceita somente tags de formatação, links seguros e os controles de checklist usados pela interface. HTML colado em uma nota passa pelo mesmo filtro.
+
 ### Cores das notas
 
 O código possui seis cores padrão:
@@ -682,7 +703,9 @@ O código possui seis cores padrão:
 
 ------------------------------------------------------------------------
 
-# 14. Dados atualmente observados no Supabase
+# 14. Registros vistos em uma captura antiga do Supabase
+
+Os registros abaixo reproduzem apenas a captura fornecida anteriormente; não confirmam o estado atual do banco.
 
 No screenshot do Table Editor foram observados estes registros:
 
@@ -705,10 +728,8 @@ agenda-tasks → [...]
 agenda-theme → "dark"
 ```
 
-O registro `agenda-fin-categories` é utilizado pelo código e possui um
-fallback definido, porém **não estava visível no screenshot fornecido do
-Table Editor**. Sua existência atual no banco não deve ser assumida
-apenas com base naquele screenshot.
+`agenda-fin-categories` e `agenda-holidays` são chaves previstas pelo código atual. Como cada chave é criada no Supabase no primeiro salvamento, sua ausência numa captura antiga não prova que exista um problema.
+
 
 ------------------------------------------------------------------------
 
@@ -793,6 +814,7 @@ agenda-fin-transactions
 agenda-fin-categories
 agenda-notes
 agenda-accent-color
+agenda-holidays
 ```
 
 O valor é serializado com:
@@ -837,13 +859,15 @@ A aplicação utiliza o seguinte fluxo:
 1.  O código obtém o valor existente no `localStorage`.
 2.  Tenta buscar o valor correspondente no Supabase.
 3.  Se encontrar o valor remoto, atualiza o `localStorage`.
-4.  Se a nuvem não retornar valor, utiliza o cache local.
+4. Se a consulta concluir sem encontrar um registro, utiliza o cache local ou o valor padrão.
+5. Se a consulta falhar, também mantém o cache local, mas marca a sincronização como indisponível.
 
 ### Ao salvar
 
 1.  O valor é salvo imediatamente no `localStorage`.
 2.  Em seguida, é enviado ao Supabase em segundo plano.
 3.  `syncStatus` é atualizado para indicar sucesso ou erro.
+4. Gravações da mesma chave são enfileiradas para preservar a ordem. Falhas de leitura e gravação mantêm o indicador de sincronização em erro.
 
 ------------------------------------------------------------------------
 
@@ -866,6 +890,8 @@ table: kv_store
 Quando uma alteração é recebida, o código verifica o campo `key` e
 atualiza o estado correspondente da aplicação.
 
+Os eventos são aceitos somente quando pertencem ao `user_id` da sessão atual. O app ignora ecos de gravações locais com o mesmo conteúdo, evitando redesenhos desnecessários; durante a edição de uma nota, preserva o conteúdo em digitação.
+
 Exemplo:
 
 ``` text
@@ -884,6 +910,8 @@ interface é renderizada novamente
 ------------------------------------------------------------------------
 
 # 20. Autenticação
+
+A interface também observa mudanças de sessão: sair em outra aba retorna ao login, e uma nova sessão autenticada dispara novo carregamento dos dados.
 
 O projeto utiliza **Supabase Auth**.
 
@@ -943,6 +971,7 @@ agenda-fin-categories
 agenda-notes
 agenda-theme
 agenda-accent-color
+agenda-holidays
 ```
 
 E cada registro armazena seu conteúdo inteiro dentro de:
@@ -982,8 +1011,7 @@ foram obtidos pelos screenshots fornecidos**:
 -   comportamento `ON DELETE` da foreign key `kv_store_user_id_fkey`;
 -   comportamento `ON UPDATE` da foreign key;
 -   detalhes completos dos índices além do índice da primary key;
--   eventual existência atual de `agenda-fin-categories` no banco, que
-    não apareceu no screenshot do Table Editor.
+-   A presença atual de cada chave no Supabase, pois a captura consultada é histórica e não mostra o estado atual.
 
 Se esses detalhes forem necessários, devem ser consultados diretamente
 no Supabase antes de atualizar esta documentação.
@@ -995,6 +1023,11 @@ no Supabase antes de atualizar esta documentação.
   -----------------------------------------------------------------------
   Data                                Alteração
   ----------------------------------- -----------------------------------
+  2026-10-06                          Atualização do documento para o código
+                                      single-user, chave `agenda-holidays`,
+                                      sincronização ordenada, Realtime e
+                                      filtragem do HTML de notas; sem
+                                      mudança no esquema SQL.
   2026-09-15                          Primeira documentação consolidada
                                       da estrutura do `kv_store`, RLS,
                                       Auth, Realtime e formatos JSON
@@ -1029,6 +1062,7 @@ agenda-fin-transactions
 agenda-fin-categories
 agenda-notes
 agenda-accent-color
+agenda-holidays
 ```
 
 Persistência:

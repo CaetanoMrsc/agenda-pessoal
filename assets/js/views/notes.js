@@ -1,0 +1,57 @@
+function formatNoteDate(ts){
+  var d = new Date(ts);
+  return pad(d.getDate())+" "+MONTHS[d.getMonth()].slice(0,3).toLowerCase()+", "+pad(d.getHours())+":"+pad(d.getMinutes());
+}
+function notesHTML(){
+  // Largura disponível do canvas: notas nunca podem nascer (ou ficar) fora da tela.
+  var contentEl = document.getElementById("content");
+  var availW = contentEl ? contentEl.clientWidth : 0;
+  if (!availW) availW = Math.max(320, window.innerWidth - 60);
+
+  var maxY = state.notes.reduce(function(m,n){
+    var h = Math.min(n.h || 220, 600);
+    return Math.max(m, (n.y||0) + h);
+  }, 0);
+  var canvasHeight = Math.max(520, maxY + 60);
+  var cards = state.notes.map(function(n){
+    var contentHtml = n.contentHtml;
+    if (contentHtml == null) {
+      contentHtml = escapeHtml(n.content || "").replace(/\n/g, "<br>");
+    }
+    contentHtml = sanitizeNoteHtml(contentHtml);
+    // Ajusta largura/posição ao espaço real, sem gravar no estado (só exibição).
+    var w = Math.max(150, Math.min(n.w || 220, availW));
+    var x = Math.max(0, Math.min(n.x || 0, Math.max(0, availW - w)));
+    var y = Math.max(0, n.y || 0);
+    var h = Math.max(130, n.h || 220);
+    var color = n.color || NOTE_COLORS[0];
+    var colorOptions = NOTE_COLORS.map(function(c){
+      return '<button type="button" class="aa-note-color-option '+(c===color?"selected":"")+'" style="background:'+c+'" data-action="set-note-color" data-id="'+n.id+'" data-color="'+c+'" title="Escolher cor"></button>';
+    }).join("");
+    return (
+      '<div class="aa-note-card" data-id="'+n.id+'" style="left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+h+'px;background:'+hexToRgba(color, 0.7)+'">' +
+        '<div class="aa-note-handle">' +
+          '<span class="aa-note-date">'+formatNoteDate(n.updatedAt)+'</span>' +
+          '<div class="aa-note-handle-actions">' +
+            '<button type="button" class="aa-note-tool" data-action="add-note-checkbox" data-id="'+n.id+'" title="Adicionar checkbox"><span style="font-size:16px;line-height:1">☑</span></button>' +
+            '<div style="position:relative">' +
+              '<button type="button" class="aa-note-tool" data-action="toggle-note-color" data-id="'+n.id+'" title="Escolher cor"><span class="aa-note-color-dot" style="background:'+color+'"></span></button>' +
+              (noteColorOpenId === n.id ? '<div class="aa-note-color-menu">'+colorOptions+'</div>' : '') +
+            '</div>' +
+            '<button class="aa-del-btn" data-action="delete-note" data-id="'+n.id+'" title="Excluir nota">'+ICONS.trash+'</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="aa-note-body" contenteditable="true" data-id="'+n.id+'" data-placeholder="Escreva algo…">'+contentHtml+'</div>' +
+        '<div class="aa-note-resize" data-id="'+n.id+'"></div>' +
+      '</div>'
+    );
+  }).join("");
+  return (
+    '<div class="aa-quickadd" style="margin-bottom:16px;max-width:520px">' +
+      '<input type="text" id="note-quickadd-input" placeholder="Nova nota rápida…">' +
+      '<button data-action="quick-add-note">Adicionar</button>' +
+    '</div>' +
+    (state.notes.length ? "" : '<div class="empty">Nenhuma nota ainda.</div>') +
+    '<div class="aa-notes-canvas" style="height:'+canvasHeight+'px">' + cards + '</div>'
+  );
+}

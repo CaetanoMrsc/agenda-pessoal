@@ -1,19 +1,20 @@
-﻿# Agenda Pessoal
+# Agenda Pessoal
 
-Aplicação pessoal de página única. Abra `index.html` em um navegador ou publique a pasta mantendo os caminhos relativos.
+Aplicação pessoal de página única. Abra `index.html` no navegador ou publique a pasta mantendo os caminhos relativos.
 
-## Organização
+## Organização do projeto
 
-- `index.html`: ponto de entrada da aplicação.
-- `assets/css/app.css`: estilos da interface.
-- `assets/js/app.js`: lógica da aplicação.
-- `database.md`: documentação do banco mantida no local original.
-- `docs/database.md`: cópia organizada da documentação do banco.
-- `Index antigo/`: versão anterior já existente.
-- `backup/index-before-reorganization.html`: cópia byte a byte do HTML antes desta reorganização.
+- `index.html`: ponto de entrada e ordem de carregamento dos scripts.
+- `assets/css/app.css`: estilos da aplicação.
+- `assets/js/app.js`: inicialização da aplicação e atualização da data ao retornar à aba.
+- `assets/js/core/`: constantes e funções auxiliares compartilhadas.
+- `assets/js/services/`: persistência local e sincronização com Supabase.
+- `assets/js/state/`: estado da aplicação, carregamento dos dados e atualizações em tempo real.
+- `assets/js/views/`: conteúdo das telas do painel, calendário, tarefas, finanças e notas.
+- `assets/js/components/`: estrutura da interface, linhas de tarefas, modais e atalhos de teclado.
+- `assets/js/components/buttons/`: ações dos botões e eventos da interface.
+- `assets/js/features/`: autenticação, ações de tarefas e edição das notas.
+- `docs/database.md`: documentação da estrutura do banco de dados.
+- `backup/index-before-reorganization.html`: cópia do HTML anterior à reorganização.
 
-A aplicação ainda carrega Supabase JS pela CDN e precisa de conexão para autenticação e sincronização em nuvem. O cache local continua funcionando no navegador.
-
-## Feriados no calendário
-
-O calendário calcula os feriados nacionais, o feriado estadual do Rio Grande do Sul e os feriados municipais de Porto Alegre. As datas móveis de Sexta-feira da Paixão e Corpus Christi são calculadas a partir da Páscoa. O cálculo é local e funciona sem uma API; pontos facultativos, como Carnaval, não são exibidos como feriados. Use `+ Feriado` para adicionar feriados pessoais, com opção de repetição anual; clique num feriado pessoal do calendário para editar ou excluir. Eles são armazenados em `agenda-holidays`.
+Os arquivos JavaScript são carregados em sequência pelo `index.html`; não há etapa de compilação. A aplicação usa Supabase JS pela CDN para autenticação e sincronização na nuvem, além de manter um cache local no navegador.

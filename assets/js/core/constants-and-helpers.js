@@ -1,0 +1,175 @@
+/* ---------------- Constantes ---------------- */
+var PALETTE = ["#E5484D","#E56B5D","#E87922","#C96A3D","#D49A00","#B89B16","#46A758","#3E7C59","#2AAFA3","#258F9C","#3478F6","#2997C8","#3158B7","#5750C9","#7E57C2","#9B51C7","#C23A9A","#D9468A","#C94F76","#9A6842","#59636E","#7A7F87","#52606D","#7A5C9E"];
+var DEFAULT_CATEGORIES = [
+  { id: "estudos", name: "Estudos", color: PALETTE[0] },
+  { id: "trabalho", name: "Trabalho", color: PALETTE[1] },
+  { id: "pessoal", name: "Pessoal", color: PALETTE[2] },
+  { id: "projetos", name: "Projetos", color: PALETTE[3] }
+];
+var NOTE_COLORS = ["#FFF3A3","#FFD1DC","#C9E7FF","#D4F5D4","#FFDDB3","#E3D7FF"];
+var ACCENT_PRESETS = {
+  blue:   { light: "#007AFF", dark: "#0A84FF" },
+  indigo: { light: "#5856D6", dark: "#5E5CE6" },
+  purple: { light: "#AF52DE", dark: "#BF5AF2" },
+  pink:   { light: "#FF2D55", dark: "#FF375F" },
+  red:    { light: "#FF3B30", dark: "#FF453A" },
+  orange: { light: "#FF9500", dark: "#FF9F0A" },
+  green:  { light: "#34C759", dark: "#32D74B" },
+  teal:   { light: "#30B0C7", dark: "#40C8DE" }
+};
+function hexToRgba(hex, alpha){
+  var h = hex.replace("#","");
+  var r = parseInt(h.substring(0,2),16), g = parseInt(h.substring(2,4),16), b = parseInt(h.substring(4,6),16);
+  return "rgba("+r+","+g+","+b+","+alpha+")";
+}
+function applyAccentColor(){
+  var preset = ACCENT_PRESETS[state.accentColor] || ACCENT_PRESETS.blue;
+  var hex = state.theme === "dark" ? preset.dark : preset.light;
+  document.documentElement.style.setProperty("--accent", hex);
+  document.documentElement.style.setProperty("--accent-soft", hexToRgba(hex, state.theme === "dark" ? 0.22 : 0.12));
+}
+var FIN_DEFAULT_CATEGORIES = [
+  { id: "alimentacao", name: "Alimentação", color: PALETTE[4], budget: null },
+  { id: "transporte", name: "Transporte", color: PALETTE[0], budget: null },
+  { id: "moradia", name: "Moradia", color: PALETTE[5], budget: null },
+  { id: "lazer", name: "Lazer", color: PALETTE[3], budget: null },
+  { id: "faculdade", name: "Faculdade", color: PALETTE[7], budget: null },
+  { id: "salario", name: "Salário", color: PALETTE[2], budget: null },
+  { id: "outros", name: "Outros", color: PALETTE[6], budget: null }
+];
+var WEEKDAYS = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
+var MONTHS = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+var WEEKDAY_LONG = ["domingo","segunda-feira","terça-feira","quarta-feira","quinta-feira","sexta-feira","sábado"];
+
+var ICONS = {
+  dashboard: '<svg class="aa-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>',
+  calendar: '<svg class="aa-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+  tasks: '<svg class="aa-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+  sun: '<svg class="aa-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
+  moon: '<svg class="aa-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+  plus: '<svg class="aa-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+  x: '<svg class="aa-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+  trash: '<svg class="aa-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+  check: '<svg class="aa-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px"><polyline points="20 6 9 17 4 12"/></svg>',
+  left: '<svg class="aa-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><polyline points="15 18 9 12 15 6"/></svg>',
+  right: '<svg class="aa-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><polyline points="9 18 15 12 9 6"/></svg>',
+  wallet: '<svg class="aa-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/></svg>',
+  notes: '<svg class="aa-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="12" y2="17"/></svg>'
+};
+
+/* ---------------- Helpers de data ---------------- */
+function pad(n){ return String(n).padStart(2,"0"); }
+function toISO(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+function todayISO(){ return toISO(new Date()); }
+function fromISO(iso){ var p = iso.split("-").map(Number); return new Date(p[0], p[1]-1, p[2]); }
+function formatLongDate(iso){ var d = fromISO(iso); return WEEKDAY_LONG[d.getDay()]+", "+d.getDate()+" de "+MONTHS[d.getMonth()].toLowerCase(); }
+function formatShortDate(iso){ var d = fromISO(iso); return pad(d.getDate())+" "+MONTHS[d.getMonth()].slice(0,3).toLowerCase(); }
+function formatContextualDate(iso){
+  var target = fromISO(iso);
+  var todayDate = fromISO(today);
+  var diff = Math.round((target - todayDate) / 86400000);
+  if (diff === 0) return "Hoje";
+  if (diff === 1) return "Amanhã";
+  if (diff >= 2 && diff <= 7) return ["dom","seg","ter","qua","qui","sex","sáb"][target.getDay()];
+  return formatShortDate(iso);
+}
+function addMonthsToISO(iso, n){
+  var d = fromISO(iso);
+  var targetY = d.getFullYear();
+  var targetM = d.getMonth() + n;
+  while (targetM > 11) { targetM -= 12; targetY++; }
+  var daysInTarget = new Date(targetY, targetM+1, 0).getDate();
+  var finalDay = Math.min(d.getDate(), daysInTarget);
+  return toISO(new Date(targetY, targetM, finalDay));
+}
+function addDaysToISO(iso, n){
+  var d = fromISO(iso);
+  return toISO(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
+}
+function easterSunday(year){
+  // Algoritmo gregoriano de Meeus/Jones/Butcher.
+  var a = year % 19, b = Math.floor(year / 100), c = year % 100;
+  var d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+  var g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  var i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
+  var m = Math.floor((a + 11 * h + 22 * l) / 451);
+  var month = Math.floor((h + l - 7 * m + 114) / 31);
+  var day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(year, month - 1, day);
+}
+function getPortoAlegreHolidays(year){
+  var easter = easterSunday(year);
+  function shiftedEaster(days){ return toISO(new Date(year, easter.getMonth(), easter.getDate() + days)); }
+  var holidays = [
+    { date: year+"-01-01", name: "Confraternização Universal", scope: "Nacional" },
+    { date: year+"-02-02", name: "Nossa Senhora dos Navegantes e Iemanjá", scope: "Porto Alegre" },
+    { date: shiftedEaster(-2), name: "Sexta-feira da Paixão", scope: "Porto Alegre" },
+    { date: year+"-04-21", name: "Tiradentes", scope: "Nacional" },
+    { date: year+"-05-01", name: "Dia do Trabalho", scope: "Nacional" },
+    { date: shiftedEaster(60), name: "Corpus Christi", scope: "Porto Alegre" },
+    { date: year+"-09-07", name: "Independência do Brasil", scope: "Nacional" },
+    { date: year+"-09-20", name: "Revolução Farroupilha", scope: "Rio Grande do Sul" },
+    { date: year+"-10-12", name: "Nossa Senhora Aparecida", scope: "Nacional" },
+    { date: year+"-11-02", name: "Finados", scope: "Nacional" },
+    { date: year+"-11-15", name: "Proclamação da República", scope: "Nacional" },
+    { date: year+"-11-20", name: "Dia da Consciência Negra", scope: "Nacional" },
+    { date: year+"-12-25", name: "Natal", scope: "Nacional" }
+  ];
+  return holidays;
+}
+function makeId(){ if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); return "id-"+Math.random().toString(36).slice(2,11); }
+function escapeHtml(s){ var d = document.createElement("div"); d.innerText = s == null ? "" : s; return d.innerHTML; }
+function sanitizeNoteHtml(html){
+  var template = document.createElement("template");
+  template.innerHTML = String(html || "");
+  var allowedTags = { A:1, B:1, BLOCKQUOTE:1, BR:1, CODE:1, DIV:1, EM:1, H1:1, H2:1, H3:1, H4:1, H5:1, H6:1, I:1, LI:1, OL:1, P:1, S:1, SPAN:1, STRONG:1, U:1, UL:1 };
+  var dangerousTags = { SCRIPT:1, STYLE:1, IFRAME:1, OBJECT:1, EMBED:1, SVG:1, MATH:1, FORM:1 };
+  function clean(parent){
+    Array.from(parent.childNodes).forEach(function(node){
+      if (node.nodeType !== 1) return;
+      var tag = node.tagName;
+      if (dangerousTags[tag]) { node.remove(); return; }
+      if (tag === "INPUT") {
+        var isCheck = node.classList.contains("aa-note-check") && node.type === "checkbox";
+        var isLabel = node.classList.contains("aa-note-check-label-input") && node.type === "text";
+        var checked = node.checked || node.hasAttribute("checked");
+        var value = node.value;
+        if (!isCheck && !isLabel) { node.remove(); return; }
+        Array.from(node.attributes).forEach(function(attr){ node.removeAttribute(attr.name); });
+        node.type = isCheck ? "checkbox" : "text";
+        node.className = isCheck ? "aa-note-check" : "aa-note-check-label-input";
+        if (isCheck && checked) node.setAttribute("checked", "checked");
+        if (isLabel) { node.setAttribute("value", value); node.setAttribute("autocomplete", "off"); }
+        return;
+      }
+      if (!allowedTags[tag]) {
+        clean(node);
+        var parentNode = node.parentNode;
+        if (parentNode) while (node.firstChild) parentNode.insertBefore(node.firstChild, node);
+        node.remove();
+        return;
+      }
+      var oldClass = node.getAttribute("class");
+      var checkedRow = tag === "DIV" && oldClass === "aa-note-check-row";
+      var href = tag === "A" ? (node.getAttribute("href") || "") : "";
+      Array.from(node.attributes).forEach(function(attr){ node.removeAttribute(attr.name); });
+      if (tag === "DIV" && checkedRow) { node.className = "aa-note-check-row"; node.setAttribute("contenteditable", "false"); }
+      if (tag === "A" && /^(https?:|mailto:)/i.test(href)) {
+        node.setAttribute("href", href);
+        node.setAttribute("target", "_blank");
+        node.setAttribute("rel", "noopener noreferrer");
+      }
+      clean(node);
+    });
+  }
+  clean(template.content);
+  return template.innerHTML;
+}
+function formatBRL(n){
+  n = Math.round((n + Number.EPSILON) * 100) / 100;
+  var neg = n < 0;
+  var parts = Math.abs(n).toFixed(2).split(".");
+  var withThousands = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return (neg ? "-" : "") + "R$ " + withThousands + "," + parts[1];
+}
+
