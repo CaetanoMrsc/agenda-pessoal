@@ -1121,7 +1121,7 @@ function finModalHTML(){
 
   return (
     '<div class="aa-modal-overlay" data-action="close-fin-modal">' +
-      '<div class="aa-modal" data-action="noop">' +
+      '<div class="aa-modal aa-fin-modal" data-action="noop">' +
         '<h3>'+(editing?"Editar transação":"Nova transação")+'<button class="aa-modal-close" data-action="close-fin-modal">'+ICONS.x+'</button></h3>' +
         '<div class="aa-field"><label>Descrição</label>' +
           '<input type="text" id="fin-desc" value="'+escapeHtml(desc)+'" placeholder="Ex: Mercado, salário…"></div>' +
@@ -1144,14 +1144,14 @@ function finModalHTML(){
         '</div>' +
         '<div class="aa-field"><label>Data</label><input type="date" id="fin-date" value="'+date+'"></div>' +
         (editing ? "" :
-        '<div class="aa-field">' +
-          '<div class="aa-nodate-row" style="margin-top:0">' +
-            '<input type="checkbox" id="fin-parcel-check">' +
-            '<label for="fin-parcel-check" style="margin:0;font-weight:400;color:var(--text-muted)">Parcelar essa compra</label>' +
-          '</div>' +
-          '<div id="fin-parcel-count-row" style="display:none;align-items:center;gap:8px;margin-top:8px">' +
-            '<input type="number" id="fin-parcel-count" min="2" max="60" value="2" style="max-width:90px">' +
-            '<span style="font-size:11.5px;color:var(--text-muted)">parcelas mensais — o valor acima é dividido entre elas</span>' +
+        '<div class="aa-field aa-installment-field">' +
+          '<label class="aa-switch-row aa-installment-toggle" for="fin-parcel-check">' +
+            '<span class="aa-installment-copy"><strong>Compra parcelada</strong><small>Dividir o valor total em parcelas mensais</small></span>' +
+            '<span class="aa-switch"><input type="checkbox" id="fin-parcel-check"><span class="aa-switch-track"><span class="aa-switch-thumb"></span></span></span>' +
+          '</label>' +
+          '<div id="fin-parcel-count-row" class="aa-parcel-count-row">' +
+            '<label for="fin-parcel-count">Número de parcelas</label>' +
+            '<div class="aa-parcel-count-control"><input type="number" id="fin-parcel-count" min="2" max="60" value="2"><span>x</span></div>' +
           '</div>' +
         '</div>') +
         '<div class="aa-modal-actions">' +
@@ -1193,7 +1193,7 @@ function saveFinFromModal(){
   } else {
     var parcelCheck = document.getElementById("fin-parcel-check");
     var isParcel = parcelCheck && parcelCheck.checked;
-    var n = isParcel ? Math.max(2, parseInt(document.getElementById("fin-parcel-count").value, 10) || 2) : 1;
+    var n = isParcel ? Math.min(60, Math.max(2, parseInt(document.getElementById("fin-parcel-count").value, 10) || 2)) : 1;
     if (isParcel && n >= 2) {
       var groupId = makeId();
       var perInstallment = Math.floor((amount / n) * 100) / 100;
@@ -1986,7 +1986,7 @@ document.addEventListener("change", function(e){
     if (repeatField) repeatField.style.display = e.target.checked ? "none" : "block";
   }
   if (e.target.id === "fin-parcel-check") {
-    document.getElementById("fin-parcel-count-row").style.display = e.target.checked ? "flex" : "none";
+    document.getElementById("fin-parcel-count-row").classList.toggle("show", e.target.checked);
   }
 });
 
