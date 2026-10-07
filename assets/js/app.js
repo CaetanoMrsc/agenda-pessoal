@@ -87,6 +87,37 @@ function addDaysToISO(iso, n){
   var d = fromISO(iso);
   return toISO(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
 }
+function easterSunday(year){
+  // Algoritmo gregoriano de Meeus/Jones/Butcher.
+  var a = year % 19, b = Math.floor(year / 100), c = year % 100;
+  var d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+  var g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  var i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
+  var m = Math.floor((a + 11 * h + 22 * l) / 451);
+  var month = Math.floor((h + l - 7 * m + 114) / 31);
+  var day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(year, month - 1, day);
+}
+function getPortoAlegreHolidays(year){
+  var easter = easterSunday(year);
+  function shiftedEaster(days){ return toISO(new Date(year, easter.getMonth(), easter.getDate() + days)); }
+  var holidays = [
+    { date: year+"-01-01", name: "Confraternização Universal", scope: "Nacional" },
+    { date: year+"-02-02", name: "Nossa Senhora dos Navegantes e Iemanjá", scope: "Porto Alegre" },
+    { date: shiftedEaster(-2), name: "Sexta-feira da Paixão", scope: "Porto Alegre" },
+    { date: year+"-04-21", name: "Tiradentes", scope: "Nacional" },
+    { date: year+"-05-01", name: "Dia do Trabalho", scope: "Nacional" },
+    { date: shiftedEaster(60), name: "Corpus Christi", scope: "Porto Alegre" },
+    { date: year+"-09-07", name: "Independência do Brasil", scope: "Nacional" },
+    { date: year+"-09-20", name: "Revolução Farroupilha", scope: "Rio Grande do Sul" },
+    { date: year+"-10-12", name: "Nossa Senhora Aparecida", scope: "Nacional" },
+    { date: year+"-11-02", name: "Finados", scope: "Nacional" },
+    { date: year+"-11-15", name: "Proclamação da República", scope: "Nacional" },
+    { date: year+"-11-20", name: "Dia da Consciência Negra", scope: "Nacional" },
+    { date: year+"-12-25", name: "Natal", scope: "Nacional" }
+  ];
+  return holidays;
+}
 function makeId(){ if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); return "id-"+Math.random().toString(36).slice(2,11); }
 function escapeHtml(s){ var d = document.createElement("div"); d.innerText = s == null ? "" : s; return d.innerHTML; }
 function formatBRL(n){
@@ -187,7 +218,7 @@ function persist(key, value){
       }
       // Não recria a interface durante edição de notas: o contenteditable
       // precisa permanecer no DOM para não perder foco/cursor.
-      if (key !== "agenda-notes" && !state.catManager && !state.modal && !state.finModal) renderShell();
+      if (key !== "agenda-notes" && !state.catManager && !state.modal && !state.finModal && !state.holidayModal) renderShell();
     });
   }
 }
@@ -215,6 +246,8 @@ var state = {
   finModal: null, // { editingId: string|null }
   catManager: null, // 'task' | 'fin' | null
   notes: [],
+  userHolidays: [],
+  holidayModal: null, // { editingId: string|null }
   accentColor: "blue"
 };
 
@@ -228,6 +261,7 @@ function saveTheme(){ persist("agenda-theme", state.theme); }
 function saveFinCategories(){ persist("agenda-fin-categories", state.finCategories); }
 function saveFinTransactions(){ persist("agenda-fin-transactions", state.finTransactions); }
 function saveNotes(){ persist("agenda-notes", state.notes); }
+function saveUserHolidays(){ persist("agenda-holidays", state.userHolidays); }
 function saveAccentColor(){ persist("agenda-accent-color", state.accentColor); }
 
 async function initApp(){
@@ -254,9 +288,10 @@ async function initApp(){
       loadData("agenda-fin-transactions", []),
       loadData("agenda-fin-categories", FIN_DEFAULT_CATEGORIES),
       loadData("agenda-notes", []),
-      loadData("agenda-accent-color", "blue")
+      loadData("agenda-accent-color", "blue"),
+      loadData("agenda-holidays", [])
     ]);
-    state.theme = r[0]; state.tasks = r[1]; state.categories = r[2]; state.finTransactions = r[3]; state.finCategories = r[4]; state.notes = r[5]; state.accentColor = r[6];
+    state.theme = r[0]; state.tasks = r[1]; state.categories = r[2]; state.finTransactions = r[3]; state.finCategories = r[4]; state.notes = r[5]; state.accentColor = r[6]; state.userHolidays = Array.isArray(r[7]) ? r[7] : [];
     var migrated = false;
     state.notes.forEach(function(n, i){
       if (n.x === undefined || n.x === null) {
@@ -308,6 +343,7 @@ function subscribeRealtime(){
         }
       }
       else if (key === "agenda-accent-color" && value != null) { state.accentColor = value; save(key, state.accentColor); }
+      else if (key === "agenda-holidays") { state.userHolidays = value || []; save(key, state.userHolidays); }
       // Só evita o re-render se o usuário estiver de fato editando/arrastando uma nota.
       var activeEl = document.activeElement;
       var isEditingNote = activeEl && activeEl.closest ? activeEl.closest(".aa-note-body") : null;
@@ -443,7 +479,7 @@ function renderShell(){
       '</header>' +
       '<div class="aa-content" id="content"></div>' +
     '</div>' +
-    (state.modal ? modalHTML() : (state.finModal ? finModalHTML() : ""));
+    (state.modal ? modalHTML() : (state.finModal ? finModalHTML() : (state.holidayModal ? holidayModalHTML() : "")));
 
   document.documentElement.setAttribute("data-theme", state.theme);
   applyAccentColor();
@@ -561,21 +597,40 @@ function calendarHTML(){
     if (!tasksByDate[t.date]) tasksByDate[t.date] = [];
     tasksByDate[t.date].push(t);
   });
+  var holidaysByDate = {};
+  getPortoAlegreHolidays(y).forEach(function(holiday){
+    if (!holidaysByDate[holiday.date]) holidaysByDate[holiday.date] = [];
+    holidaysByDate[holiday.date].push(holiday);
+  });
+  state.userHolidays.forEach(function(holiday){
+    var holidayDate = holiday.date || "";
+    var dateForYear = holiday.yearly && /^\d{4}-\d{2}-\d{2}$/.test(holidayDate)
+      ? y+holidayDate.slice(4)
+      : holidayDate;
+    if (dateForYear.slice(0,4) !== String(y)) return;
+    if (holiday.yearly && dateForYear.slice(5,7) === "02" && dateForYear.slice(8,10) === "29" && !((y%4===0 && y%100!==0) || y%400===0)) return;
+    if (!holidaysByDate[dateForYear]) holidaysByDate[dateForYear] = [];
+    holidaysByDate[dateForYear].push({ name: holiday.name, scope: "Pessoal", id: holiday.id });
+  });
 
   var grid = WEEKDAYS.map(function(w){ return '<div class="aa-cal-weekday">'+w+'</div>'; }).join("");
   grid += cells.map(function(c){
     var dayTasks = c.iso ? (tasksByDate[c.iso] || []) : [];
+    var dayHolidays = c.iso ? (holidaysByDate[c.iso] || []) : [];
     var visible = dayTasks.slice(0,3);
     var extra = dayTasks.length - visible.length;
     var chips = visible.map(function(t){
       var cat = catById(t.category);
       return '<span class="aa-cal-chip '+(t.done?"done":"")+'" style="background:'+cat.color+'" data-action="edit-task" data-id="'+t.id+'" data-stop="1" title="'+escapeHtml(t.title)+'">'+escapeHtml(t.title)+'</span>';
     }).join("");
+    var holidayChips = dayHolidays.map(function(holiday){
+      return '<span class="aa-cal-holiday '+(holiday.id?'custom':'')+'" '+(holiday.id?'data-action="edit-user-holiday" data-id="'+escapeHtml(holiday.id)+'"':'')+' data-stop="1" title="Feriado — '+escapeHtml(holiday.scope)+(holiday.id?' · clique para editar':'')+'">'+escapeHtml(holiday.name)+'</span>';
+    }).join("");
     var more = extra > 0 ? '<span class="aa-cal-more">+'+extra+' mais</span>' : "";
     return (
       '<div class="aa-cal-cell '+(c.outside?"outside":"")+'" '+(c.iso ? 'data-action="add-on-day" data-date="'+c.iso+'"' : "")+'>' +
         '<span class="aa-cal-daynum '+(c.iso===today?"today":"")+'">'+c.day+'</span>' +
-        '<div class="aa-cal-tasks">'+chips+more+'</div>' +
+        '<div class="aa-cal-tasks">'+holidayChips+chips+more+'</div>' +
       '</div>'
     );
   }).join("");
@@ -584,6 +639,7 @@ function calendarHTML(){
     '<div class="aa-cal-header">' +
       '<h2>'+MONTHS[m].toLowerCase()+' '+y+'</h2>' +
       '<div class="aa-cal-nav">' +
+        '<button type="button" class="aa-cal-add-holiday" data-action="open-holiday-modal" title="Adicionar feriado pessoal">+ Feriado</button>' +
         '<button data-action="prev-month">'+ICONS.left+'</button>' +
         '<button data-action="next-month">'+ICONS.right+'</button>' +
       '</div>' +
@@ -895,6 +951,27 @@ function modalHTML(){
   );
 }
 
+function holidayModalHTML(){
+  var editing = state.holidayModal && state.holidayModal.editingId
+    ? state.userHolidays.find(function(h){ return h.id === state.holidayModal.editingId; })
+    : null;
+  var defaultDate = toISO(new Date(state.calMonth.y, state.calMonth.m, 1));
+  return (
+    '<div class="aa-modal-overlay" data-action="close-holiday-modal">' +
+      '<div class="aa-modal aa-holiday-modal" data-action="noop">' +
+        '<h3>'+(editing?'Editar feriado pessoal':'Novo feriado pessoal')+'<button type="button" class="aa-modal-close" data-action="close-holiday-modal" aria-label="Fechar">'+ICONS.x+'</button></h3>' +
+        '<div class="aa-field"><label for="holiday-name">Nome</label><input id="holiday-name" type="text" maxlength="80" value="'+escapeHtml(editing?editing.name:'')+'" placeholder="Ex.: Aniversário da família"></div>' +
+        '<div class="aa-field"><label for="holiday-date">Data</label><input id="holiday-date" type="date" value="'+(editing?escapeHtml(editing.date):defaultDate)+'"></div>' +
+        '<label class="aa-holiday-repeat"><input id="holiday-yearly" type="checkbox" '+(editing&&editing.yearly?'checked':'')+'> Repetir todos os anos</label>' +
+        '<div class="aa-modal-actions">' +
+          (editing?'<button type="button" class="aa-cancel-btn" data-action="delete-user-holiday" data-id="'+escapeHtml(editing.id)+'">'+ICONS.trash+' Excluir</button>':'<span></span>') +
+          '<button type="button" class="aa-save-btn" data-action="save-user-holiday">Salvar</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>'
+  );
+}
+
 /* ---------------- Gerenciador de categorias ---------------- */
 var colorPickerFor = null;
 var colorPickerKind = null;
@@ -1164,6 +1241,46 @@ function closeModal(){
   var overlay = document.querySelector(".aa-modal-overlay");
   if (overlay) overlay.remove();
 }
+function openHolidayModal(editingId){
+  state.holidayModal = { editingId: editingId || null };
+  var overlay = document.querySelector(".aa-modal-overlay");
+  if (overlay) overlay.remove();
+  document.querySelector(".aa-main").insertAdjacentHTML("afterend", holidayModalHTML());
+  var nameInput = document.getElementById("holiday-name");
+  if (nameInput) nameInput.focus();
+}
+function closeHolidayModal(){
+  state.holidayModal = null;
+  var overlay = document.querySelector(".aa-modal-overlay");
+  if (overlay) overlay.remove();
+  if (loaded) renderContent();
+}
+function saveUserHolidayFromModal(){
+  var nameInput = document.getElementById("holiday-name");
+  var dateInput = document.getElementById("holiday-date");
+  var name = nameInput.value.trim();
+  var date = dateInput.value;
+  if (!name) { nameInput.focus(); return; }
+  if (!date) { dateInput.focus(); return; }
+  var yearly = document.getElementById("holiday-yearly").checked;
+  if (state.holidayModal.editingId) {
+    var existing = state.userHolidays.find(function(h){ return h.id === state.holidayModal.editingId; });
+    if (existing) { existing.name = name; existing.date = date; existing.yearly = yearly; }
+  } else {
+    state.userHolidays.push({ id: makeId(), name: name, date: date, yearly: yearly });
+  }
+  closeHolidayModal();
+  saveUserHolidays();
+  renderContent();
+}
+function deleteUserHoliday(id){
+  var holiday = state.userHolidays.find(function(h){ return h.id === id; });
+  if (!holiday || !window.confirm('Excluir o feriado pessoal “'+holiday.name+'”?')) return;
+  state.userHolidays = state.userHolidays.filter(function(h){ return h.id !== id; });
+  closeHolidayModal();
+  saveUserHolidays();
+  renderContent();
+}
 function renderModalOnly(){
   var overlay = document.querySelector(".aa-modal-overlay");
   if (overlay) overlay.remove();
@@ -1314,6 +1431,16 @@ document.addEventListener("click", function(e){
   } else if (action === "add-on-day") {
     if (e.target.closest('[data-stop="1"]')) return;
     openModal(null, el.getAttribute("data-date"));
+  } else if (action === "open-holiday-modal") {
+    openHolidayModal(null);
+  } else if (action === "edit-user-holiday") {
+    openHolidayModal(el.getAttribute("data-id"));
+  } else if (action === "close-holiday-modal") {
+    closeHolidayModal();
+  } else if (action === "save-user-holiday") {
+    saveUserHolidayFromModal();
+  } else if (action === "delete-user-holiday") {
+    deleteUserHoliday(el.getAttribute("data-id"));
   } else if (action === "close-modal") {
     closeModal();
   } else if (action === "save-task") {
@@ -2023,8 +2150,13 @@ document.addEventListener("keydown", function(e){
     if (e.target.id === "fin-desc" || e.target.id === "fin-amount") document.querySelector('[data-action="save-fin"]').click();
     if (e.target.id === "fin-new-cat-name") document.querySelector('[data-action="create-fin-category"]').click();
   }
+  if (e.key === "Enter" && state.holidayModal && (e.target.id === "holiday-name" || e.target.id === "holiday-date")) {
+    e.preventDefault();
+    saveUserHolidayFromModal();
+  }
   if (e.key === "Escape" && state.modal) closeModal();
   if (e.key === "Escape" && state.finModal) closeFinModal();
+  if (e.key === "Escape" && state.holidayModal) closeHolidayModal();
 });
 
 /* ---------------- Início ---------------- */
