@@ -51,6 +51,13 @@ document.addEventListener("click", function(e){
     openHolidayModal(null);
   } else if (action === "edit-user-holiday") {
     openHolidayModal(el.getAttribute("data-id"));
+  } else if (action === "dismiss-upcoming-holiday") {
+    var dismissedHolidayKey = el.getAttribute("data-id");
+    if (dismissedHolidayKey && state.dashboardDismissedHolidays.indexOf(dismissedHolidayKey) === -1) {
+      state.dashboardDismissedHolidays.push(dismissedHolidayKey);
+      saveDashboardDismissedHolidays();
+      renderContent();
+    }
   } else if (action === "close-holiday-modal") {
     closeHolidayModal();
   } else if (action === "save-user-holiday") {
@@ -391,4 +398,3 @@ document.addEventListener("focusout", function(e){
     }, 300);
   }
 });
-

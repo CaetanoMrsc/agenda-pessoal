@@ -6,7 +6,7 @@
 > alterações no código possam ser feitas sem precisar reconstruir o
 > contexto do projeto.
 
-**Última atualização:** 2026-10-06\
+**Última atualização:** 2026-10-07\
 **Fonte:** estrutura do Supabase documentada anteriormente e código atual em `assets/js/`.
 A captura do Table Editor citada neste documento é histórica, não uma consulta atual.
 
@@ -273,9 +273,10 @@ O código atualmente utiliza estas chaves:
 
   `agenda-accent-color`       Cor de destaque         string
   `agenda-holidays`           Feriados pessoais      array de objetos
+  `agenda-dashboard-holiday-dismissals` Dispensas no painel    array de strings
   ---------------------------------------------------------------------------
 
-O código carrega esses oito conjuntos de dados na inicialização.
+O código carrega esses nove conjuntos de dados na inicialização.
 
 ------------------------------------------------------------------------
 
@@ -341,6 +342,14 @@ Feriados criados pela pessoa usuária são salvos como uma lista de objetos:
 ```
 
 `date` usa o formato ISO `AAAA-MM-DD`; `yearly` indica se o feriado se repete a cada ano. Os feriados nacionais, estaduais e municipais calculados pelo calendário são gerados pelo código e não são gravados nesta chave.
+
+---
+
+## 7.4 Dispensas de feriados no painel --- `agenda-dashboard-holiday-dismissals`
+
+Esta chave guarda uma lista de identificadores de ocorrencias de feriados dispensadas na secao "A seguir" do painel inicial. Cada identificador inclui a origem e a data da ocorrencia, para que dispensar um feriado em um ano nao o esconda nos anos seguintes.
+
+A dispensa afeta somente o painel: nao marca o feriado como concluido, nao o remove de `agenda-holidays` e nao altera sua exibicao no calendario. Essa colecao e sincronizada como uma preferencia separada.
 
 ---
 
@@ -728,7 +737,7 @@ agenda-tasks → [...]
 agenda-theme → "dark"
 ```
 
-`agenda-fin-categories` e `agenda-holidays` são chaves previstas pelo código atual. Como cada chave é criada no Supabase no primeiro salvamento, sua ausência numa captura antiga não prova que exista um problema.
+`agenda-fin-categories`, `agenda-holidays` e `agenda-dashboard-holiday-dismissals` são chaves previstas pelo código atual. Como cada chave é criada no Supabase no primeiro salvamento, sua ausência numa captura antiga não prova que exista um problema.
 
 
 ------------------------------------------------------------------------
@@ -815,6 +824,7 @@ agenda-fin-categories
 agenda-notes
 agenda-accent-color
 agenda-holidays
+agenda-dashboard-holiday-dismissals
 ```
 
 O valor é serializado com:
@@ -972,6 +982,7 @@ agenda-notes
 agenda-theme
 agenda-accent-color
 agenda-holidays
+agenda-dashboard-holiday-dismissals
 ```
 
 E cada registro armazena seu conteúdo inteiro dentro de:
@@ -1023,6 +1034,9 @@ no Supabase antes de atualizar esta documentação.
   -----------------------------------------------------------------------
   Data                                Alteração
   ----------------------------------- -----------------------------------
+  2026-10-07                          Dispensar feriados somente no painel,
+                                      com persistencia por ocorrencia; sem
+                                      alterar o calendario nem o esquema SQL.
   2026-10-06                          Atualização do documento para o código
                                       single-user, chave `agenda-holidays`,
                                       sincronização ordenada, Realtime e
@@ -1063,6 +1077,7 @@ agenda-fin-categories
 agenda-notes
 agenda-accent-color
 agenda-holidays
+agenda-dashboard-holiday-dismissals
 ```
 
 Persistência:

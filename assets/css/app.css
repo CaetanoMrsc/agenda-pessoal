@@ -243,6 +243,14 @@ button:active { transform: scale(0.97); }
 .aa-panel-link h2 svg { width: 14px; height: 14px; color: var(--text-muted); flex-shrink: 0; }
 .aa-panel .empty { color: var(--text-muted); font-size: 13px; padding: 8px 0; }
 .aa-panel .aa-task-row { border-bottom: none; }
+.aa-panel .aa-upcoming-holiday { gap: 10px; cursor: default; }
+.aa-panel .aa-upcoming-holiday.custom { cursor: pointer; }
+.aa-upcoming-holiday-dot { background: var(--danger); }
+.aa-upcoming-holiday.custom .aa-upcoming-holiday-dot { background: var(--accent); }
+.aa-upcoming-holiday-name { flex: 1; min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aa-upcoming-holiday .aa-upcoming-holiday-scope { color: var(--text-muted); background: var(--surface-alt); }
+.aa-upcoming-holiday.custom .aa-upcoming-holiday-scope { color: var(--accent); background: var(--accent-soft); }
+.aa-upcoming-holiday-reserved { display: block; flex: 0 0 22px; width: 22px; height: 22px; padding: 0; visibility: hidden; }
 .aa-panel-divider { height: 1px; background: var(--border); margin: 14px 0 12px; flex-shrink: 0; }
 .aa-panel-subheading { margin-top: 0 !important; margin-bottom: 6px !important; }
 .aa-cat-group:first-child .aa-cat-group-title { margin-top: 0; }

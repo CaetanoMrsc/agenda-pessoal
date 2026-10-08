@@ -22,6 +22,7 @@ var state = {
   catManager: null, // 'task' | 'fin' | null
   notes: [],
   userHolidays: [],
+  dashboardDismissedHolidays: [],
   holidayModal: null, // { editingId: string|null }
   accentColor: "blue"
 };
@@ -37,6 +38,7 @@ function saveFinCategories(){ persist("agenda-fin-categories", state.finCategori
 function saveFinTransactions(){ persist("agenda-fin-transactions", state.finTransactions); }
 function saveNotes(){ persist("agenda-notes", state.notes); }
 function saveUserHolidays(){ persist("agenda-holidays", state.userHolidays); }
+function saveDashboardDismissedHolidays(){ persist("agenda-dashboard-holiday-dismissals", state.dashboardDismissedHolidays); }
 function saveAccentColor(){ persist("agenda-accent-color", state.accentColor); }
 
 async function initApp(){
@@ -65,9 +67,10 @@ async function initApp(){
       loadData("agenda-fin-categories", FIN_DEFAULT_CATEGORIES),
       loadData("agenda-notes", []),
       loadData("agenda-accent-color", "blue"),
-      loadData("agenda-holidays", [])
+      loadData("agenda-holidays", []),
+      loadData("agenda-dashboard-holiday-dismissals", [])
     ]);
-    state.theme = r[0]; state.tasks = r[1]; state.categories = r[2]; state.finTransactions = r[3]; state.finCategories = r[4]; state.notes = r[5]; state.accentColor = r[6]; state.userHolidays = Array.isArray(r[7]) ? r[7] : [];
+    state.theme = r[0]; state.tasks = r[1]; state.categories = r[2]; state.finTransactions = r[3]; state.finCategories = r[4]; state.notes = r[5]; state.accentColor = r[6]; state.userHolidays = Array.isArray(r[7]) ? r[7] : []; state.dashboardDismissedHolidays = Array.isArray(r[8]) ? r[8] : [];
     var migrated = false;
     state.notes.forEach(function(n, i){
       if (n.x === undefined || n.x === null) {
@@ -106,7 +109,8 @@ function subscribeRealtime(){
         key === "agenda-fin-categories" ? state.finCategories :
         key === "agenda-notes" ? state.notes :
         key === "agenda-accent-color" ? state.accentColor :
-        key === "agenda-holidays" ? state.userHolidays : undefined;
+        key === "agenda-holidays" ? state.userHolidays :
+        key === "agenda-dashboard-holiday-dismissals" ? state.dashboardDismissedHolidays : undefined;
       if (payload.new && stableJson(localValue) === stableJson(value)) return;
       if (key === "agenda-theme" && value != null) state.theme = value;
       else if (key === "agenda-tasks") { state.tasks = value || []; save(key, state.tasks); }
@@ -130,6 +134,7 @@ function subscribeRealtime(){
       }
       else if (key === "agenda-accent-color" && value != null) { state.accentColor = value; save(key, state.accentColor); }
       else if (key === "agenda-holidays") { state.userHolidays = value || []; save(key, state.userHolidays); }
+      else if (key === "agenda-dashboard-holiday-dismissals") { state.dashboardDismissedHolidays = value || []; save(key, state.dashboardDismissedHolidays); }
       // Só evita o re-render se o usuário estiver de fato editando/arrastando uma nota.
       var activeEl = document.activeElement;
       var isEditingNote = activeEl && activeEl.closest ? activeEl.closest(".aa-note-body") : null;
@@ -137,4 +142,3 @@ function subscribeRealtime(){
     })
     .subscribe();
 }
-

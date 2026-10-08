@@ -6,6 +6,54 @@ function getWeekEndISO(){
   return toISO(end);
 }
 
+function getUpcomingHolidays(startISO, endISO){
+  var startYear = fromISO(startISO).getFullYear();
+  var endYear = fromISO(endISO).getFullYear();
+  var holidays = [];
+  for (var year = startYear; year <= endYear; year++) {
+    getPortoAlegreHolidays(year).forEach(function(holiday){
+      if (holiday.date >= startISO && holiday.date <= endISO) {
+        holiday.dismissKey = getHolidayDismissKey(holiday);
+        holidays.push(holiday);
+      }
+    });
+    state.userHolidays.forEach(function(holiday){
+      var originalDate = holiday.date || "";
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(originalDate)) return;
+      if (!holiday.yearly && originalDate.slice(0,4) !== String(year)) return;
+      var date = holiday.yearly ? year+originalDate.slice(4) : originalDate;
+      if (date < startISO || date > endISO) return;
+      if (holiday.yearly && date.slice(5,7) === "02" && date.slice(8,10) === "29" && !((year%4===0 && year%100!==0) || year%400===0)) return;
+      var customHoliday = { date: date, name: holiday.name, scope: "Pessoal", id: holiday.id };
+      customHoliday.dismissKey = getHolidayDismissKey(customHoliday);
+      holidays.push(customHoliday);
+    });
+  }
+  return holidays.filter(function(holiday){
+    return state.dashboardDismissedHolidays.indexOf(holiday.dismissKey) === -1;
+  }).sort(function(a,b){
+    if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+    return a.name.localeCompare(b.name, "pt-BR");
+  });
+}
+
+function getHolidayDismissKey(holiday){
+  var source = holiday.id ? "personal:"+holiday.id : "calendar:"+holiday.scope+":"+holiday.name;
+  return source+"@"+holiday.date;
+}
+
+function upcomingHolidayHTML(holiday){
+  var custom = !!holiday.id;
+  return '<div class="aa-task-row aa-upcoming-holiday'+(custom?' custom':'')+'" '+(custom?'data-action="edit-user-holiday" data-id="'+escapeHtml(holiday.id)+'"':'')+'>'+
+    '<button type="button" class="aa-check" data-action="dismiss-upcoming-holiday" data-id="'+escapeHtml(holiday.dismissKey)+'" aria-label="Dispensar '+escapeHtml(holiday.name)+'" title="Dispensar do painel"></button>'+
+    '<span class="aa-dot aa-upcoming-holiday-dot"></span>'+
+    '<span class="aa-task-content"><span class="aa-task-title aa-upcoming-holiday-name" title="'+escapeHtml(holiday.name)+'">'+escapeHtml(holiday.name)+'</span></span>'+
+    '<span class="aa-task-meta"><span class="aa-cat-chip aa-upcoming-holiday-scope" title="'+escapeHtml(holiday.scope)+'">'+escapeHtml(holiday.scope)+'</span>'+
+      '<span class="aa-date-badge">'+escapeHtml(formatShortDate(holiday.date))+'</span></span>'+
+    '<span class="aa-del-btn aa-upcoming-holiday-reserved" aria-hidden="true"></span>'+
+  '</div>';
+}
+
 function dashboardHTML(){
   var todays = state.tasks.filter(function(t){ return t.date === today && !t.done; });
   var overdue = state.tasks.filter(function(t){ return t.date && t.date < today && !t.done; });
@@ -20,6 +68,16 @@ function dashboardHTML(){
   var upcoming = state.tasks
     .filter(function(t){ return t.date && t.date > weekEnd && t.date <= next7End && !t.done; })
     .sort(function(a,b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+  var upcomingStart = addDaysToISO(weekEnd, 1);
+  var upcomingWeekEnd = addDaysToISO(weekEnd, 7);
+  var upcomingHolidays = getUpcomingHolidays(upcomingStart, upcomingWeekEnd);
+  var upcomingEntries = upcoming.map(function(task){ return { type: "task", date: task.date, task: task }; })
+    .concat(upcomingHolidays.map(function(holiday){ return { type: "holiday", date: holiday.date, holiday: holiday }; }))
+    .sort(function(a,b){
+      if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+      if (a.type === b.type) return 0;
+      return a.type === "holiday" ? -1 : 1;
+    });
   var pending = state.tasks.filter(function(t){ return !t.done; }).length;
   var doneToday = state.tasks.filter(function(t){ return t.done && t.date === today; }).length;
 
@@ -52,7 +110,7 @@ function dashboardHTML(){
         (thisWeek.length ? thisWeek.map(function(t){ return taskRowHTML(t, { showDate: true, contextualDate: true }); }).join("") : '<div class="empty">Nada mais marcado para essa semana.</div>') +
         '<div class="aa-panel-divider"></div>' +
         '<h2 class="aa-panel-subheading">A seguir</h2>' +
-        (upcoming.length ? upcoming.map(function(t){ return taskRowHTML(t, { showDate: true, contextualDate: true }); }).join("") : '<div class="empty">Nada programado para os próximos dias.</div>') +
+        (upcomingEntries.length ? upcomingEntries.map(function(entry){ return entry.type === "holiday" ? upcomingHolidayHTML(entry.holiday) : taskRowHTML(entry.task, { showDate: true, contextualDate: true }); }).join("") : '<div class="empty">Nada programado para os próximos dias.</div>') +
       '</div>' +
       '<div class="aa-panel aa-panel-link" data-action="goto-view" data-view="calendar">' +
         '<h2>Atrasadas '+ICONS.right+'</h2>' +
@@ -68,4 +126,3 @@ function dashboardHTML(){
 function statCard(num, lbl){
   return '<div class="aa-stat-card"><div class="num">'+num+'</div><div class="lbl">'+lbl+'</div></div>';
 }
-
