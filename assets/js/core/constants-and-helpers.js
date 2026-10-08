@@ -152,8 +152,10 @@ function sanitizeNoteHtml(html){
       var oldClass = node.getAttribute("class");
       var checkedRow = tag === "DIV" && oldClass === "aa-note-check-row";
       var href = tag === "A" ? (node.getAttribute("href") || "") : "";
+      var textAlign = (tag === "DIV" || tag === "P") ? node.style.textAlign : "";
       Array.from(node.attributes).forEach(function(attr){ node.removeAttribute(attr.name); });
       if (tag === "DIV" && checkedRow) { node.className = "aa-note-check-row"; node.setAttribute("contenteditable", "false"); }
+      if ((tag === "DIV" || tag === "P") && ["left", "right", "center", "justify"].indexOf(textAlign) !== -1) node.style.textAlign = textAlign;
       if (tag === "A" && /^(https?:|mailto:)/i.test(href)) {
         node.setAttribute("href", href);
         node.setAttribute("target", "_blank");

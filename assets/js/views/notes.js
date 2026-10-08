@@ -28,11 +28,17 @@ function notesHTML(){
     var colorOptions = NOTE_COLORS.map(function(c){
       return '<button type="button" class="aa-note-color-option '+(c===color?"selected":"")+'" style="background:'+c+'" data-action="set-note-color" data-id="'+n.id+'" data-color="'+c+'" title="Escolher cor"></button>';
     }).join("");
+    var noteDate = formatNoteDate(n.updatedAt);
     return (
       '<div class="aa-note-card" data-id="'+n.id+'" style="left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+h+'px;background:'+hexToRgba(color, 0.7)+'">' +
         '<div class="aa-note-handle">' +
-          '<span class="aa-note-date">'+formatNoteDate(n.updatedAt)+'</span>' +
+          '<span class="aa-note-date"><span class="aa-note-date-full">'+noteDate+'</span><span class="aa-note-date-short">'+noteDate.split(",")[0]+'</span></span>' +
           '<div class="aa-note-handle-actions">' +
+            '<button type="button" class="aa-note-format-btn" data-action="format-note" data-id="'+n.id+'" data-format="bold" aria-label="Negrito" title="Negrito"><strong>B</strong></button>' +
+            '<button type="button" class="aa-note-format-btn" data-action="format-note" data-id="'+n.id+'" data-format="italic" aria-label="Itálico" title="Itálico"><em>I</em></button>' +
+            '<button type="button" class="aa-note-format-btn" data-action="format-note" data-id="'+n.id+'" data-format="underline" aria-label="Sublinhado" title="Sublinhado"><u>U</u></button>' +
+            '<button type="button" class="aa-note-format-btn" data-action="format-note" data-id="'+n.id+'" data-format="justifyFull" aria-label="Justificar texto" title="Justificar texto">☷</button>' +
+            '<button type="button" class="aa-note-format-btn" data-action="format-note" data-id="'+n.id+'" data-format="insertUnorderedList" aria-label="Lista com marcadores" title="Lista com marcadores">•≡</button>' +
             '<button type="button" class="aa-note-tool" data-action="add-note-checkbox" data-id="'+n.id+'" title="Adicionar checkbox"><span style="font-size:16px;line-height:1">☑</span></button>' +
             '<div style="position:relative">' +
               '<button type="button" class="aa-note-tool" data-action="toggle-note-color" data-id="'+n.id+'" title="Escolher cor"><span class="aa-note-color-dot" style="background:'+color+'"></span></button>' +

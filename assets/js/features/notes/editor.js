@@ -33,6 +33,30 @@ function saveNoteBody(body){
   scheduleNoteSave();
 }
 
+function formatNoteSelection(noteId, format){
+  var commands = { bold: "bold", italic: "italic", underline: "underline", justifyFull: "justifyFull", insertUnorderedList: "insertUnorderedList" };
+  var command = commands[format];
+  var body = document.querySelector('.aa-note-body[data-id="'+noteId+'"]');
+  if (!body || !command) return;
+
+  var range = savedNoteRange && savedNoteRange.body === body ? savedNoteRange.range.cloneRange() : document.createRange();
+  if (!savedNoteRange || savedNoteRange.body !== body) {
+    range.selectNodeContents(body);
+    range.collapse(false);
+  }
+  body.focus();
+  var selection = window.getSelection();
+  selection.removeAllRanges();
+  selection.addRange(range);
+  document.execCommand(command, false, null);
+  rememberNoteSelection();
+  saveNoteBody(body);
+}
+
+document.addEventListener("mousedown", function(e){
+  if (e.target.closest && e.target.closest(".aa-note-format-btn")) e.preventDefault();
+});
+
 document.addEventListener("paste", function(e){
   var body = e.target.closest ? e.target.closest(".aa-note-body") : null;
   if (!body || !e.target.isContentEditable) return;
@@ -170,7 +194,7 @@ document.addEventListener("pointerdown", function(e){
 
   // --- Arrastar ---
   var handle = e.target.closest(".aa-note-handle");
-  if (!handle || e.target.closest(".aa-del-btn") || e.target.closest(".aa-note-tool") || e.target.closest(".aa-note-color-menu")) return;
+  if (!handle || e.target.closest(".aa-del-btn") || e.target.closest(".aa-note-tool") || e.target.closest(".aa-note-format-btn") || e.target.closest(".aa-note-color-menu")) return;
   var card = handle.closest(".aa-note-card");
   if (!card) return;
   var id = card.getAttribute("data-id");

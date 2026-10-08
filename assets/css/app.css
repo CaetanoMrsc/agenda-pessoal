@@ -167,7 +167,7 @@ button:active { transform: scale(0.97); }
 .aa-accent-swatch { width: 18px; height: 18px; border-radius: 50%; border: 2px solid transparent; padding: 0; }
 .aa-accent-swatch.selected { border-color: var(--text-muted); box-shadow: 0 0 0 2px var(--surface-alt); }
 .aa-notes-canvas { position: relative; width: 100%; }
-.aa-note-card { position: absolute; display: flex; flex-direction: column; border-radius: 14px;
+.aa-note-card { position: absolute; display: flex; flex-direction: column; border-radius: 14px; container-type:inline-size;
   -webkit-backdrop-filter: saturate(200%) blur(24px); backdrop-filter: saturate(200%) blur(24px);
   box-shadow: 0 2px 6px rgba(0,0,0,0.12), 0 12px 32px rgba(0,0,0,0.16),
               inset 0 1px 0 rgba(255,255,255,0.55), inset 0 0 0 0.5px rgba(255,255,255,0.28);
@@ -176,23 +176,47 @@ button:active { transform: scale(0.97); }
   box-shadow: 0 8px 20px rgba(0,0,0,0.20), 0 28px 60px rgba(0,0,0,0.30),
               inset 0 1px 0 rgba(255,255,255,0.6); user-select: none; }
 .aa-note-card.dragging { cursor: grabbing; }
-.aa-note-handle { display: flex; align-items: center; justify-content: space-between; padding: 7px 9px; cursor: grab;
+.aa-note-handle { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 7px 9px; cursor: grab; position:relative; z-index:3;
   background: rgba(255,255,255,0.26); border-bottom: 0.5px solid rgba(0,0,0,0.07);
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.4); flex-shrink: 0; touch-action: none; }
 .aa-note-resize { position: absolute; right: 0; bottom: 0; width: 22px; height: 22px; cursor: nwse-resize; touch-action: none; z-index: 5; }
 .aa-note-resize:before { content: ""; position: absolute; right: 4px; bottom: 4px; width: 9px; height: 9px; border-right: 2px solid rgba(29,29,31,0.4); border-bottom: 2px solid rgba(29,29,31,0.4); border-radius: 0 0 2px 0; }
-.aa-note-date { font-size: 10px; color: rgba(29,29,31,0.55); }
+.aa-note-date { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size: 10px; color: rgba(29,29,31,0.55); }
+.aa-note-date-short { display:none; }
 .aa-note-handle .aa-del-btn { color: rgba(29,29,31,0.55); padding: 2px; }
 .aa-note-handle .aa-del-btn:hover { color: #B5533C; background: rgba(0,0,0,0.08); }
-.aa-note-handle-actions { display:flex; align-items:center; gap:4px; }
+.aa-note-handle-actions { display:flex; align-items:center; gap:2px; flex:0 0 auto; white-space:nowrap; }
 .aa-note-tool { width:24px; height:24px; border:none; background:transparent; color:rgba(29,29,31,0.55); border-radius:6px; padding:3px; display:flex; align-items:center; justify-content:center; position:relative; }
 .aa-note-tool:hover { background:rgba(0,0,0,0.08); color:rgba(29,29,31,0.85); }
 .aa-note-color-dot { width:13px; height:13px; border-radius:50%; border:1px solid rgba(0,0,0,0.14); display:block; }
 .aa-note-color-menu { position:absolute; top:28px; right:28px; z-index:80; display:flex; gap:7px; padding:8px; background:var(--mat-thick); -webkit-backdrop-filter: var(--blur-thick); backdrop-filter: var(--blur-thick); border:0.5px solid var(--border); border-radius:10px; box-shadow:var(--shadow-lg), var(--specular); }
 .aa-note-color-option { width:20px; height:20px; border-radius:50%; border:2px solid transparent; padding:0; }
 .aa-note-color-option.selected { border-color:var(--text); box-shadow:0 0 0 2px var(--surface-alt); }
-.aa-note-body { flex:1; min-height:0; overflow:auto; padding:8px; color:#1D1D1F; font-size:13px; line-height:1.45; outline:none; }
+.aa-note-format-btn { display:flex; flex:0 0 22px; align-items:center; justify-content:center; width:22px; height:24px; padding:0; border:0; border-radius:5px; background:transparent; color:rgba(29,29,31,0.72); font:600 13px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+.aa-note-format-btn:hover, .aa-note-format-btn:focus-visible { background:rgba(0,0,0,0.09); outline:none; }
+.aa-note-format-btn:active { transform:none; }
+.aa-note-handle-actions .aa-note-tool { width:22px; height:24px; padding:2px; }
+.aa-note-handle .aa-del-btn { width:22px; height:24px; display:flex; align-items:center; justify-content:center; padding:2px; }
+.aa-note-body { flex:1; min-width:0; min-height:0; width:100%; max-width:100%; overflow:auto; overflow-wrap:anywhere; white-space:normal; padding:8px; color:#1D1D1F; font-size:13px; line-height:1.45; outline:none; }
+.aa-note-body > * { max-width:100%; overflow-wrap:anywhere; }
 .aa-note-body:empty:before { content:attr(data-placeholder); color:rgba(29,29,31,0.42); pointer-events:none; }
+.aa-note-body ul { padding-left:20px; margin:4px 0; list-style:disc; }
+.aa-note-body li { padding-left:1px; }
+@container (max-width: 270px) {
+  .aa-note-handle { gap:4px; padding:6px; }
+  .aa-note-date-full { display:none; }
+  .aa-note-date-short { display:inline; }
+  .aa-note-date { font-size:9px; }
+  .aa-note-handle-actions { gap:1px; }
+  .aa-note-format-btn { flex-basis:18px; width:18px; }
+  .aa-note-handle-actions .aa-note-tool { width:18px; }
+  .aa-note-handle .aa-del-btn { width:18px; }
+}
+@container (max-width: 180px) {
+  .aa-note-date { display:none; }
+  .aa-note-format-btn { flex-basis:15px; width:15px; }
+  .aa-note-handle-actions .aa-note-tool, .aa-note-handle .aa-del-btn { width:17px; }
+}
 .aa-note-check-row { display:flex; align-items:center; gap:7px; min-height:26px; }
 .aa-note-check {
   appearance:none; -webkit-appearance:none; width:16px; height:16px; margin:0; flex:0 0 16px;

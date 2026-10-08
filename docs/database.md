@@ -699,6 +699,8 @@ a representação editável com formatação/checkboxes.
 
 Antes de exibir ou salvar `contentHtml`, o app remove elementos e atributos não permitidos e aceita somente tags de formatação, links seguros e os controles de checklist usados pela interface. HTML colado em uma nota passa pelo mesmo filtro.
 
+A barra de formatação das notas permite negrito, itálico, sublinhado, alinhamento justificado e listas com marcadores. O sanitizador preserva essas tags e os alinhamentos permitidos (`left`, `right`, `center` e `justify`) em blocos de texto.
+
 ### Cores das notas
 
 O código possui seis cores padrão:
@@ -1036,6 +1038,9 @@ no Supabase antes de atualizar esta documentação.
   -----------------------------------------------------------------------
   Data                                Alteração
   ----------------------------------- -----------------------------------
+  2026-10-08                          Formatação das notas em cartões com
+                                      negrito, itálico, sublinhado,
+                                      justificado e listas com marcadores.
   2026-10-08                          Restaurar feriados dispensados do
                                       painel pela lista de ocorrencias;
                                       sem alterar o calendario.

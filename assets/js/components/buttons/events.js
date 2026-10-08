@@ -161,6 +161,8 @@ document.addEventListener("click", function(e){
       insertNoteCheckboxAtCaret(checkboxBody);
     }
     saveNoteBody(checkboxBody);
+  } else if (action === "format-note") {
+    formatNoteSelection(el.getAttribute("data-id"), el.getAttribute("data-format"));
   } else if (action === "delete-note") {
     state.notes = state.notes.filter(function(n){ return n.id !== el.getAttribute("data-id"); });
     saveNotes();
