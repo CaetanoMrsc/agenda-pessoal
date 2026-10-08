@@ -351,6 +351,8 @@ Esta chave guarda uma lista de identificadores de ocorrencias de feriados dispen
 
 A dispensa afeta somente o painel: nao marca o feriado como concluido, nao o remove de `agenda-holidays` e nao altera sua exibicao no calendario. Essa colecao e sincronizada como uma preferencia separada.
 
+O painel permite listar as dispensas que ainda caem na proxima semana e restaurar cada ocorrencia. Restaurar remove seu identificador desta lista, fazendo o feriado voltar a aparecer no painel.
+
 ---
 
 # 8. Categorias de tarefas --- `agenda-categories`
@@ -1034,6 +1036,9 @@ no Supabase antes de atualizar esta documentação.
   -----------------------------------------------------------------------
   Data                                Alteração
   ----------------------------------- -----------------------------------
+  2026-10-08                          Restaurar feriados dispensados do
+                                      painel pela lista de ocorrencias;
+                                      sem alterar o calendario.
   2026-10-07                          Dispensar feriados somente no painel,
                                       com persistencia por ocorrencia; sem
                                       alterar o calendario nem o esquema SQL.

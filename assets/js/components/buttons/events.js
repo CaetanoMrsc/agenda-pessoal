@@ -58,6 +58,16 @@ document.addEventListener("click", function(e){
       saveDashboardDismissedHolidays();
       renderContent();
     }
+  } else if (action === "restore-upcoming-holiday") {
+    var restoredHolidayKey = el.getAttribute("data-id");
+    if (restoredHolidayKey) {
+      state.dashboardDismissedHolidays = state.dashboardDismissedHolidays.filter(function(key){ return key !== restoredHolidayKey; });
+      saveDashboardDismissedHolidays();
+      renderContent();
+    }
+  } else if (action === "toggle-dismissed-holidays") {
+    dashboardShowDismissedHolidays = !dashboardShowDismissedHolidays;
+    renderContent();
   } else if (action === "close-holiday-modal") {
     closeHolidayModal();
   } else if (action === "save-user-holiday") {

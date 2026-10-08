@@ -232,9 +232,9 @@ button:active { transform: scale(0.97); }
 .aa-stat-card .num { font-family: var(--f-serif); font-size: 26px; font-weight: 700; letter-spacing: -0.01em; }
 .aa-stat-card .lbl { color: var(--text-muted); font-size: 12.5px; margin-top: 2px; }
 
-.aa-panels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: stretch; }
+.aa-panels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
 .aa-panel { background: var(--mat-regular); -webkit-backdrop-filter: var(--blur-regular); backdrop-filter: var(--blur-regular);
-  border: 0.5px solid var(--border); border-radius: 18px; padding: 18px 20px;
+  min-width: 0; border: 0.5px solid var(--border); border-radius: 18px; padding: 18px 20px;
   box-shadow: var(--shadow), var(--specular); display: flex; flex-direction: column; }
 .aa-panel h2 { font-family: var(--f-serif); font-size: 15px; font-weight: 700; margin: 0 0 12px 0; letter-spacing: -0.01em; display: flex; align-items: center; justify-content: space-between; }
 .aa-panel-link { cursor: pointer; transition: box-shadow 0.15s ease, transform 0.1s ease; }
@@ -251,6 +251,12 @@ button:active { transform: scale(0.97); }
 .aa-upcoming-holiday .aa-upcoming-holiday-scope { color: var(--text-muted); background: var(--surface-alt); }
 .aa-upcoming-holiday.custom .aa-upcoming-holiday-scope { color: var(--accent); background: var(--accent-soft); }
 .aa-upcoming-holiday-reserved { display: block; flex: 0 0 22px; width: 22px; height: 22px; padding: 0; visibility: hidden; }
+.aa-holiday-dismissed-toggle { height: 18px; box-sizing: border-box; border: 0; padding: 0 7px; border-radius: 8px; background: transparent; color: var(--text-muted); font: inherit; font-size: 11px; font-weight: 500; line-height: 18px; cursor: pointer; }
+.aa-holiday-dismissed-toggle:hover, .aa-holiday-dismissed-toggle:focus-visible { color: var(--accent); background: var(--accent-soft); outline: none; }
+.aa-dismissed-holidays { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
+.aa-upcoming-holiday.dismissed { opacity: 0.78; }
+.aa-holiday-restore { color: var(--accent); border-color: var(--accent); opacity: 0.9; font-size: 16px; line-height: 1; }
+.aa-holiday-restore:hover, .aa-holiday-restore:focus-visible { background: var(--accent-soft); opacity: 1; }
 .aa-panel-divider { height: 1px; background: var(--border); margin: 14px 0 12px; flex-shrink: 0; }
 .aa-panel-subheading { margin-top: 0 !important; margin-bottom: 6px !important; }
 .aa-cat-group:first-child .aa-cat-group-title { margin-top: 0; }

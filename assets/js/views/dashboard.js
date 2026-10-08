@@ -1,4 +1,5 @@
 /* ---------------- Painel ---------------- */
+var dashboardShowDismissedHolidays = false;
 function getWeekEndISO(){
   var d = fromISO(today);
   var dow = d.getDay(); // 0 (dom) .. 6 (sáb)
@@ -29,9 +30,7 @@ function getUpcomingHolidays(startISO, endISO){
       holidays.push(customHoliday);
     });
   }
-  return holidays.filter(function(holiday){
-    return state.dashboardDismissedHolidays.indexOf(holiday.dismissKey) === -1;
-  }).sort(function(a,b){
+  return holidays.sort(function(a,b){
     if (a.date !== b.date) return a.date < b.date ? -1 : 1;
     return a.name.localeCompare(b.name, "pt-BR");
   });
@@ -42,10 +41,10 @@ function getHolidayDismissKey(holiday){
   return source+"@"+holiday.date;
 }
 
-function upcomingHolidayHTML(holiday){
+function upcomingHolidayHTML(holiday, dismissed){
   var custom = !!holiday.id;
-  return '<div class="aa-task-row aa-upcoming-holiday'+(custom?' custom':'')+'" '+(custom?'data-action="edit-user-holiday" data-id="'+escapeHtml(holiday.id)+'"':'')+'>'+
-    '<button type="button" class="aa-check" data-action="dismiss-upcoming-holiday" data-id="'+escapeHtml(holiday.dismissKey)+'" aria-label="Dispensar '+escapeHtml(holiday.name)+'" title="Dispensar do painel"></button>'+
+  return '<div class="aa-task-row aa-upcoming-holiday'+(custom?' custom':'')+(dismissed?' dismissed':'')+'" '+(custom?'data-action="edit-user-holiday" data-id="'+escapeHtml(holiday.id)+'"':'')+'>'+
+    (dismissed ? '<button type="button" class="aa-check aa-holiday-restore" data-action="restore-upcoming-holiday" data-id="'+escapeHtml(holiday.dismissKey)+'" aria-label="Restaurar '+escapeHtml(holiday.name)+'" title="Restaurar no painel">↶</button>' : '<button type="button" class="aa-check" data-action="dismiss-upcoming-holiday" data-id="'+escapeHtml(holiday.dismissKey)+'" aria-label="Dispensar '+escapeHtml(holiday.name)+'" title="Dispensar do painel"></button>')+
     '<span class="aa-dot aa-upcoming-holiday-dot"></span>'+
     '<span class="aa-task-content"><span class="aa-task-title aa-upcoming-holiday-name" title="'+escapeHtml(holiday.name)+'">'+escapeHtml(holiday.name)+'</span></span>'+
     '<span class="aa-task-meta"><span class="aa-cat-chip aa-upcoming-holiday-scope" title="'+escapeHtml(holiday.scope)+'">'+escapeHtml(holiday.scope)+'</span>'+
@@ -70,7 +69,9 @@ function dashboardHTML(){
     .sort(function(a,b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
   var upcomingStart = addDaysToISO(weekEnd, 1);
   var upcomingWeekEnd = addDaysToISO(weekEnd, 7);
-  var upcomingHolidays = getUpcomingHolidays(upcomingStart, upcomingWeekEnd);
+  var allUpcomingHolidays = getUpcomingHolidays(upcomingStart, upcomingWeekEnd);
+  var upcomingHolidays = allUpcomingHolidays.filter(function(holiday){ return state.dashboardDismissedHolidays.indexOf(holiday.dismissKey) === -1; });
+  var dismissedUpcomingHolidays = allUpcomingHolidays.filter(function(holiday){ return state.dashboardDismissedHolidays.indexOf(holiday.dismissKey) !== -1; });
   var upcomingEntries = upcoming.map(function(task){ return { type: "task", date: task.date, task: task }; })
     .concat(upcomingHolidays.map(function(holiday){ return { type: "holiday", date: holiday.date, holiday: holiday }; }))
     .sort(function(a,b){
@@ -109,8 +110,9 @@ function dashboardHTML(){
         '<h2>Essa semana '+ICONS.right+'</h2>' +
         (thisWeek.length ? thisWeek.map(function(t){ return taskRowHTML(t, { showDate: true, contextualDate: true }); }).join("") : '<div class="empty">Nada mais marcado para essa semana.</div>') +
         '<div class="aa-panel-divider"></div>' +
-        '<h2 class="aa-panel-subheading">A seguir</h2>' +
+        '<h2 class="aa-panel-subheading"><span>A seguir</span>'+(dismissedUpcomingHolidays.length ? '<button type="button" class="aa-holiday-dismissed-toggle" data-action="toggle-dismissed-holidays" aria-expanded="'+dashboardShowDismissedHolidays+'">'+(dashboardShowDismissedHolidays?'Ocultar':'Dispensados')+' ('+dismissedUpcomingHolidays.length+')</button>' : '')+'</h2>' +
         (upcomingEntries.length ? upcomingEntries.map(function(entry){ return entry.type === "holiday" ? upcomingHolidayHTML(entry.holiday) : taskRowHTML(entry.task, { showDate: true, contextualDate: true }); }).join("") : '<div class="empty">Nada programado para os próximos dias.</div>') +
+        (dashboardShowDismissedHolidays && dismissedUpcomingHolidays.length ? '<div class="aa-dismissed-holidays">'+dismissedUpcomingHolidays.map(function(holiday){ return upcomingHolidayHTML(holiday, true); }).join("")+'</div>' : '') +
       '</div>' +
       '<div class="aa-panel aa-panel-link" data-action="goto-view" data-view="calendar">' +
         '<h2>Atrasadas '+ICONS.right+'</h2>' +
