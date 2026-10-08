@@ -41,6 +41,10 @@ function getHolidayDismissKey(holiday){
   return source+"@"+holiday.date;
 }
 
+function holidayWeekdayShort(dateISO){
+  return ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][fromISO(dateISO).getDay()];
+}
+
 function upcomingHolidayHTML(holiday, dismissed){
   var custom = !!holiday.id;
   return '<div class="aa-task-row aa-upcoming-holiday'+(custom?' custom':'')+(dismissed?' dismissed':'')+'" '+(custom?'data-action="edit-user-holiday" data-id="'+escapeHtml(holiday.id)+'"':'')+'>'+
@@ -48,7 +52,7 @@ function upcomingHolidayHTML(holiday, dismissed){
     '<span class="aa-dot aa-upcoming-holiday-dot"></span>'+
     '<span class="aa-task-content"><span class="aa-task-title aa-upcoming-holiday-name" title="'+escapeHtml(holiday.name)+'">'+escapeHtml(holiday.name)+'</span></span>'+
     '<span class="aa-task-meta"><span class="aa-cat-chip aa-upcoming-holiday-scope" title="'+escapeHtml(holiday.scope)+'">'+escapeHtml(holiday.scope)+'</span>'+
-      '<span class="aa-date-badge">'+escapeHtml(formatShortDate(holiday.date))+'</span></span>'+
+      '<span class="aa-date-badge" title="'+escapeHtml(formatShortDate(holiday.date))+'">'+escapeHtml(holidayWeekdayShort(holiday.date))+'</span></span>'+
     '<span class="aa-del-btn aa-upcoming-holiday-reserved" aria-hidden="true"></span>'+
   '</div>';
 }
