@@ -1,5 +1,6 @@
 /* ---------------- Painel ---------------- */
 var dashboardShowDismissedHolidays = false;
+var dashboardShowDismissedThisWeekHolidays = false;
 function getWeekEndISO(){
   var d = fromISO(today);
   var dow = d.getDay(); // 0 (dom) .. 6 (sáb)
@@ -66,6 +67,16 @@ function dashboardHTML(){
   var thisWeek = state.tasks
     .filter(function(t){ return t.date && t.date > today && t.date <= weekEnd && !t.done; })
     .sort(function(a,b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+  var allThisWeekHolidays = getUpcomingHolidays(today, weekEnd);
+  var thisWeekHolidays = allThisWeekHolidays.filter(function(holiday){ return state.dashboardDismissedHolidays.indexOf(holiday.dismissKey) === -1; });
+  var dismissedThisWeekHolidays = allThisWeekHolidays.filter(function(holiday){ return state.dashboardDismissedHolidays.indexOf(holiday.dismissKey) !== -1; });
+  var thisWeekEntries = thisWeek.map(function(task){ return { type: "task", date: task.date, task: task }; })
+    .concat(thisWeekHolidays.map(function(holiday){ return { type: "holiday", date: holiday.date, holiday: holiday }; }))
+    .sort(function(a,b){
+      if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+      if (a.type === b.type) return 0;
+      return a.type === "holiday" ? -1 : 1;
+    });
   // Mostra no mesmo painel o que vem depois desta semana, desde que esteja
   // dentro dos próximos 7 dias a partir de hoje.
   var upcoming = state.tasks
@@ -111,8 +122,9 @@ function dashboardHTML(){
         '</div>' +
       '</div>' +
       '<div class="aa-panel aa-panel-link" data-action="goto-view" data-view="calendar">' +
-        '<h2>Essa semana '+ICONS.right+'</h2>' +
-        (thisWeek.length ? thisWeek.map(function(t){ return taskRowHTML(t, { showDate: true, contextualDate: true }); }).join("") : '<div class="empty">Nada mais marcado para essa semana.</div>') +
+        '<h2><span>Essa semana</span>'+(dismissedThisWeekHolidays.length ? '<button type="button" class="aa-holiday-dismissed-toggle" data-action="toggle-dismissed-this-week-holidays" aria-expanded="'+dashboardShowDismissedThisWeekHolidays+'">'+(dashboardShowDismissedThisWeekHolidays?'Ocultar':'Dispensados')+' ('+dismissedThisWeekHolidays.length+')</button>' : '')+ICONS.right+'</h2>' +
+        (thisWeekEntries.length ? thisWeekEntries.map(function(entry){ return entry.type === "holiday" ? upcomingHolidayHTML(entry.holiday) : taskRowHTML(entry.task, { showDate: true, contextualDate: true }); }).join("") : '<div class="empty">Nada mais marcado para essa semana.</div>') +
+        (dashboardShowDismissedThisWeekHolidays && dismissedThisWeekHolidays.length ? '<div class="aa-dismissed-holidays">'+dismissedThisWeekHolidays.map(function(holiday){ return upcomingHolidayHTML(holiday, true); }).join("")+'</div>' : '') +
         '<div class="aa-panel-divider"></div>' +
         '<h2 class="aa-panel-subheading"><span>A seguir</span>'+(dismissedUpcomingHolidays.length ? '<button type="button" class="aa-holiday-dismissed-toggle" data-action="toggle-dismissed-holidays" aria-expanded="'+dashboardShowDismissedHolidays+'">'+(dashboardShowDismissedHolidays?'Ocultar':'Dispensados')+' ('+dismissedUpcomingHolidays.length+')</button>' : '')+'</h2>' +
         (upcomingEntries.length ? upcomingEntries.map(function(entry){ return entry.type === "holiday" ? upcomingHolidayHTML(entry.holiday) : taskRowHTML(entry.task, { showDate: true, contextualDate: true }); }).join("") : '<div class="empty">Nada programado para os próximos dias.</div>') +

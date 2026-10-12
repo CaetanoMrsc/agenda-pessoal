@@ -68,6 +68,9 @@ document.addEventListener("click", function(e){
   } else if (action === "toggle-dismissed-holidays") {
     dashboardShowDismissedHolidays = !dashboardShowDismissedHolidays;
     renderContent();
+  } else if (action === "toggle-dismissed-this-week-holidays") {
+    dashboardShowDismissedThisWeekHolidays = !dashboardShowDismissedThisWeekHolidays;
+    renderContent();
   } else if (action === "close-holiday-modal") {
     closeHolidayModal();
   } else if (action === "save-user-holiday") {

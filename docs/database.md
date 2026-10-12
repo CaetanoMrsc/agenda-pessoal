@@ -347,11 +347,11 @@ Feriados criados pela pessoa usuária são salvos como uma lista de objetos:
 
 ## 7.4 Dispensas de feriados no painel --- `agenda-dashboard-holiday-dismissals`
 
-Esta chave guarda uma lista de identificadores de ocorrencias de feriados dispensadas na secao "A seguir" do painel inicial. Cada identificador inclui a origem e a data da ocorrencia, para que dispensar um feriado em um ano nao o esconda nos anos seguintes.
+Esta chave guarda uma lista de identificadores de ocorrencias de feriados dispensadas nas secoes "Essa semana" e "A seguir" do painel inicial. Cada identificador inclui a origem e a data da ocorrencia, para que dispensar um feriado em um ano nao o esconda nos anos seguintes.
 
 A dispensa afeta somente o painel: nao marca o feriado como concluido, nao o remove de `agenda-holidays` e nao altera sua exibicao no calendario. Essa colecao e sincronizada como uma preferencia separada.
 
-O painel permite listar as dispensas que ainda caem na proxima semana e restaurar cada ocorrencia. Restaurar remove seu identificador desta lista, fazendo o feriado voltar a aparecer no painel.
+O painel permite listar separadamente as dispensas de cada periodo e restaurar cada ocorrencia. Restaurar remove seu identificador desta lista, fazendo o feriado voltar a aparecer no painel. Feriados da semana atual aparecem junto com as tarefas em ordem cronologica.
 
 ---
 
