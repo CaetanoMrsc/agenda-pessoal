@@ -14,9 +14,13 @@ document.addEventListener("click", function(e){
     if (!supabaseClient) return;
     supabaseClient.auth.signOut().then(function(result){
       if (result.error) throw result.error;
+      appLoadGeneration++;
+      appLoadingUserId = null;
+      unsubscribeRealtime();
       currentUser = null;
       loaded = false;
       authError = "";
+      resetAccountState();
       renderLogin();
     }).catch(function(error){
       console.error("NÃ£o foi possÃ­vel encerrar a sessÃ£o:", error);

@@ -10,24 +10,32 @@ var supabaseClient = (window.supabase && SUPABASE_URL.indexOf("http") === 0 && S
 
 var currentUser = null;
 var authError = "";
+var authMessage = "";
+var authMode = "login";
 var authBusy = false;
 var saveQueues = Object.create(null);
 var saveVersions = Object.create(null);
 var cloudLoadErrors = Object.create(null);
+var LOCAL_CACHE_PREFIX = "agenda-user:";
 
 var storageOK = true;
 try { localStorage.setItem("__test__","1"); localStorage.removeItem("__test__"); } catch(e){ storageOK = false; }
 
-function loadJSON(key, fallback){
+function localCacheKey(key, userId){
+  if (!supabaseClient) return key;
+  var ownerId = userId || (currentUser && currentUser.id);
+  return ownerId ? LOCAL_CACHE_PREFIX+ownerId+":"+key : "agenda-anonymous:"+key;
+}
+function loadJSON(key, fallback, userId){
   if (!storageOK) return fallback;
   try {
-    var raw = localStorage.getItem(key);
+    var raw = localStorage.getItem(localCacheKey(key, userId));
     return raw ? JSON.parse(raw) : fallback;
   } catch(e){ return fallback; }
 }
-function save(key, value){
+function save(key, value, userId){
   if (!storageOK) return false;
-  try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+  try { localStorage.setItem(localCacheKey(key, userId), JSON.stringify(value)); return true; }
   catch(e){ storageOK = false; console.error("NÃ£o foi possÃ­vel salvar no armazenamento local:", e); return false; }
 }
 function stableJson(value){
@@ -38,13 +46,13 @@ function stableJson(value){
   return JSON.stringify(value);
 }
 
-async function fetchKV(key){
-  if (!supabaseClient || !currentUser) return { ok: false, found: false, value: undefined };
+async function fetchKV(key, userId){
+  if (!supabaseClient || !userId) return { ok: false, found: false, value: undefined };
   try {
     var res = await supabaseClient
       .from("kv_store")
       .select("value")
-      .eq("user_id", currentUser.id)
+      .eq("user_id", userId)
       .eq("key", key)
       .maybeSingle();
     if (res.error) {
@@ -58,15 +66,15 @@ async function fetchKV(key){
     return { ok: false, found: false, value: undefined };
   }
 }
-async function saveKV(key, value){
-  if (!supabaseClient || !currentUser) return false;
+async function saveKV(key, value, userId){
+  if (!supabaseClient || !userId) return false;
   try {
     var res = await supabaseClient.from("kv_store").upsert({
-      user_id: currentUser.id,
+      user_id: userId,
       key: key,
       value: value,
       updated_at: new Date().toISOString()
-    });
+    }, { onConflict: "user_id,key" });
     if (res.error) {
       console.error("Erro ao salvar "+key+" no Supabase:", res.error);
       return false;
@@ -80,26 +88,29 @@ async function saveKV(key, value){
 
 // Carrega: tenta a nuvem primeiro (e já atualiza o cache local); se falhar, usa o cache local
 async function loadData(key, fallback){
-  var local = loadJSON(key, fallback);
-  if (supabaseClient && currentUser) {
-    var remote = await fetchKV(key);
-    if (!remote.ok) cloudLoadErrors[key] = true;
-    else delete cloudLoadErrors[key];
-    if (remote.ok && remote.found) { save(key, remote.value); return remote.value; }
+  var ownerId = currentUser ? currentUser.id : null;
+  var local = loadJSON(key, fallback, ownerId);
+  if (supabaseClient && ownerId) {
+    var remote = await fetchKV(key, ownerId);
+    if (!remote.ok) cloudLoadErrors[ownerId+":"+key] = true;
+    else delete cloudLoadErrors[ownerId+":"+key];
+    if (remote.ok && remote.found) { save(key, remote.value, ownerId); return remote.value; }
   }
   return local;
 }
 // Salva: grava local na hora e manda pra nuvem em segundo plano
 function persist(key, value){
-  save(key, value);
-  if (supabaseClient && currentUser) {
-    saveVersions[key] = (saveVersions[key] || 0) + 1;
-    var version = saveVersions[key];
-    var previous = saveQueues[key] || Promise.resolve();
-    saveQueues[key] = previous.catch(function(){}).then(function(){ return saveKV(key, value); }).then(function(ok){
-      if (version !== saveVersions[key]) return;
+  var ownerId = currentUser ? currentUser.id : null;
+  save(key, value, ownerId);
+  if (supabaseClient && ownerId) {
+    var queueKey = ownerId+":"+key;
+    saveVersions[queueKey] = (saveVersions[queueKey] || 0) + 1;
+    var version = saveVersions[queueKey];
+    var previous = saveQueues[queueKey] || Promise.resolve();
+    saveQueues[queueKey] = previous.catch(function(){}).then(function(){ return saveKV(key, value, ownerId); }).then(function(ok){
+      if (version !== saveVersions[queueKey] || !currentUser || currentUser.id !== ownerId) return;
       if (ok) {
-        delete cloudLoadErrors[key];
+        delete cloudLoadErrors[queueKey];
         syncStatus = Object.keys(cloudLoadErrors).length ? "error" : "ok";
       } else {
         syncStatus = "error";

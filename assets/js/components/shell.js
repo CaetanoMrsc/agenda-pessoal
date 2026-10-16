@@ -1,15 +1,18 @@
 function renderLogin(){
   var app = document.getElementById("app");
+  var signingUp = authMode === "signup";
   document.documentElement.setAttribute("data-theme", "light");
   app.innerHTML =
     '<div class="aa-auth-page">' +
       '<form class="aa-auth-card" id="auth-login-form">' +
-        '<h1>Agenda</h1>' +
-        '<p>Entre para acessar sua agenda em qualquer dispositivo.</p>' +
+        '<h1>'+(signingUp?'Criar conta':'Agenda')+'</h1>' +
+        '<p>'+(supabaseClient?(signingUp?'Crie sua conta para ter uma agenda privada.':'Entre para acessar sua agenda em qualquer dispositivo.'):'A autenticação está indisponível. Verifique a conexão e a configuração do Supabase.')+'</p>' +
         '<div class="aa-auth-field"><label for="auth-email">E-mail</label><input id="auth-email" type="email" autocomplete="email" required></div>' +
-        '<div class="aa-auth-field"><label for="auth-password">Senha</label><input id="auth-password" type="password" autocomplete="current-password" required></div>' +
-        '<button class="aa-auth-btn" type="submit" '+(authBusy?'disabled':'')+'>'+(authBusy?'Entrando…':'Entrar')+'</button>' +
+        '<div class="aa-auth-field"><label for="auth-password">Senha</label><input id="auth-password" type="password" autocomplete="'+(signingUp?'new-password':'current-password')+'" '+(signingUp?'minlength="8"':'')+' required></div>' +
+        '<button class="aa-auth-btn" type="submit" '+(authBusy||!supabaseClient?'disabled':'')+'>'+(authBusy?(signingUp?'Criando conta…':'Entrando…'):(signingUp?'Criar conta':'Entrar'))+'</button>' +
         '<div class="aa-auth-error">'+escapeHtml(authError)+'</div>' +
+        '<div class="aa-auth-message">'+escapeHtml(authMessage)+'</div>' +
+        (supabaseClient?'<button class="aa-auth-switch" type="button" data-auth-mode="'+(signingUp?'login':'signup')+'" '+(authBusy?'disabled':'')+'>'+(signingUp?'Já tem uma conta? Entrar':'Não tem uma conta? Criar conta')+'</button>':'') +
       '</form>' +
     '</div>';
 }

@@ -1,6 +1,9 @@
 /* ---------------- Estado ---------------- */
 var today = todayISO();
 var loaded = false;
+var appLoadGeneration = 0;
+var appLoadingUserId = null;
+var realtimeChannel = null;
 var notesDirtyFromRemote = false;
 var noteDragState = null;
 var noteResizeState = null;
@@ -41,23 +44,77 @@ function saveUserHolidays(){ persist("agenda-holidays", state.userHolidays); }
 function saveDashboardDismissedHolidays(){ persist("agenda-dashboard-holiday-dismissals", state.dashboardDismissedHolidays); }
 function saveAccentColor(){ persist("agenda-accent-color", state.accentColor); }
 
+function cloneCategories(categories){
+  return categories.map(function(category){ return Object.assign({}, category); });
+}
+
+function resetAccountState(){
+  state.theme = "light";
+  state.view = "dashboard";
+  state.tasks = [];
+  state.categories = cloneCategories(DEFAULT_CATEGORIES);
+  state.taskFilter = { cat: "all", status: "pending" };
+  state.taskCatFilterOpen = false;
+  state.finTransactions = [];
+  state.finCategories = cloneCategories(FIN_DEFAULT_CATEGORIES);
+  state.finFilter = { cat: "all", type: "all" };
+  state.notes = [];
+  state.userHolidays = [];
+  state.dashboardDismissedHolidays = [];
+  state.accentColor = "blue";
+  state.modal = null;
+  state.finModal = null;
+  state.holidayModal = null;
+  state.catManager = null;
+  notesDirtyFromRemote = false;
+  noteDragState = null;
+  noteResizeState = null;
+}
+
 async function initApp(){
-  cloudLoadErrors = Object.create(null);
+  if (!supabaseClient) {
+    appLoadGeneration++;
+    appLoadingUserId = null;
+    currentUser = null;
+    loaded = false;
+    resetAccountState();
+    authError = "Não foi possível iniciar a autenticação. Confira a conexão e a configuração do Supabase.";
+    renderLogin();
+    return;
+  }
+  var sessionResult = null;
   if (supabaseClient) {
-    var sessionResult = await supabaseClient.auth.getSession();
+    sessionResult = await supabaseClient.auth.getSession();
     if (sessionResult.error) {
+      appLoadGeneration++;
+      unsubscribeRealtime();
+      currentUser = null;
+      loaded = false;
+      appLoadingUserId = null;
+      resetAccountState();
       authError = "Não foi possível verificar a sessão.";
       renderLogin();
       return;
     }
     currentUser = sessionResult.data.session ? sessionResult.data.session.user : null;
     if (!currentUser) {
+      appLoadGeneration++;
+      unsubscribeRealtime();
+      appLoadingUserId = null;
       loaded = false;
+      resetAccountState();
       renderLogin();
       return;
     }
-    renderShell(); // mostra tela de carregamento enquanto busca na nuvem
+    if (!loaded && appLoadingUserId === currentUser.id) return;
   }
+  var ownerId = currentUser ? currentUser.id : null;
+  var generation = ++appLoadGeneration;
+  cloudLoadErrors = Object.create(null);
+  appLoadingUserId = ownerId;
+  loaded = false;
+  resetAccountState();
+  if (supabaseClient) renderShell(); // mostra tela de carregamento enquanto busca na nuvem
   try {
     var r = await Promise.all([
       loadData("agenda-theme", "light"),
@@ -70,7 +127,8 @@ async function initApp(){
       loadData("agenda-holidays", []),
       loadData("agenda-dashboard-holiday-dismissals", [])
     ]);
-    state.theme = r[0]; state.tasks = r[1]; state.categories = r[2]; state.finTransactions = r[3]; state.finCategories = r[4]; state.notes = r[5]; state.accentColor = r[6]; state.userHolidays = Array.isArray(r[7]) ? r[7] : []; state.dashboardDismissedHolidays = Array.isArray(r[8]) ? r[8] : [];
+    if (generation !== appLoadGeneration || (supabaseClient && (!currentUser || currentUser.id !== ownerId))) return;
+    state.theme = r[0]; state.tasks = r[1]; state.categories = cloneCategories(Array.isArray(r[2]) ? r[2] : DEFAULT_CATEGORIES); state.finTransactions = r[3]; state.finCategories = cloneCategories(Array.isArray(r[4]) ? r[4] : FIN_DEFAULT_CATEGORIES); state.notes = r[5]; state.accentColor = r[6]; state.userHolidays = Array.isArray(r[7]) ? r[7] : []; state.dashboardDismissedHolidays = Array.isArray(r[8]) ? r[8] : [];
     var migrated = false;
     state.notes.forEach(function(n, i){
       if (n.x === undefined || n.x === null) {
@@ -87,20 +145,31 @@ async function initApp(){
     if (migrated) saveNotes();
     syncStatus = !supabaseClient ? "not-configured" : (Object.keys(cloudLoadErrors).length ? "error" : "ok");
   } catch(e) {
+    if (generation !== appLoadGeneration) return;
     syncStatus = supabaseClient ? "error" : "not-configured";
   }
+  if (generation !== appLoadGeneration || (supabaseClient && (!currentUser || currentUser.id !== ownerId))) return;
+  appLoadingUserId = null;
   loaded = true;
   renderShell();
-  subscribeRealtime();
+  subscribeRealtime(ownerId);
 }
 
-function subscribeRealtime(){
-  if (!supabaseClient) return;
-  supabaseClient.channel("kv_store_changes")
+function unsubscribeRealtime(){
+  if (realtimeChannel && supabaseClient) {
+    supabaseClient.removeChannel(realtimeChannel);
+    realtimeChannel = null;
+  }
+}
+
+function subscribeRealtime(userId){
+  unsubscribeRealtime();
+  if (!supabaseClient || !userId || !currentUser || currentUser.id !== userId) return;
+  realtimeChannel = supabaseClient.channel("kv_store_changes:"+userId)
     .on("postgres_changes", { event: "*", schema: "public", table: "kv_store" }, function(payload){
       var row = payload.new || payload.old;
       if (!row) return;
-      if (!currentUser || row.user_id !== currentUser.id) return;
+      if (!currentUser || currentUser.id !== userId || row.user_id !== userId) return;
       var key = row.key, value = payload.new ? payload.new.value : null;
       var localValue = key === "agenda-theme" ? state.theme :
         key === "agenda-tasks" ? state.tasks :
@@ -114,9 +183,9 @@ function subscribeRealtime(){
       if (payload.new && stableJson(localValue) === stableJson(value)) return;
       if (key === "agenda-theme" && value != null) state.theme = value;
       else if (key === "agenda-tasks") { state.tasks = value || []; save(key, state.tasks); }
-      else if (key === "agenda-categories") { state.categories = value || DEFAULT_CATEGORIES; save(key, state.categories); }
+      else if (key === "agenda-categories") { state.categories = value || cloneCategories(DEFAULT_CATEGORIES); save(key, state.categories); }
       else if (key === "agenda-fin-transactions") { state.finTransactions = value || []; save(key, state.finTransactions); }
-      else if (key === "agenda-fin-categories") { state.finCategories = value || FIN_DEFAULT_CATEGORIES; save(key, state.finCategories); }
+      else if (key === "agenda-fin-categories") { state.finCategories = value || cloneCategories(FIN_DEFAULT_CATEGORIES); save(key, state.finCategories); }
       else if (key === "agenda-notes") {
         // Durante a edição de uma nota, não substitui o estado/DOM local por
         // um evento realtime que possa chegar enquanto o usuário digita.

@@ -6,17 +6,18 @@
 > alterações no código possam ser feitas sem precisar reconstruir o
 > contexto do projeto.
 
-**Última atualização:** 2026-10-07\
-**Fonte:** estrutura do Supabase documentada anteriormente e código atual em `assets/js/`.
-A captura do Table Editor citada neste documento é histórica, não uma consulta atual.
+**Última atualização:** 2026-10-15\
+**Fonte:** estrutura documentada anteriormente, código atual em `assets/js/` e confirmação do usuário de que a migração foi executada no SQL Editor do Supabase em 2026-10-15. O banco remoto não foi consultado diretamente nesta atualização.
 
 ------------------------------------------------------------------------
 
 ## 1. Visão geral
 
-### Escopo do projeto: single-user (um único usuário)
+### Escopo do projeto: multi-user com agendas privadas
 
-Este projeto foi feito para uso pessoal por uma única pessoa, com uma conta do Supabase Auth. O `user_id` e as policies RLS associam e protegem os registros dessa conta; isso não significa que a aplicação esteja preparada ou seja oferecida como um sistema multi-user. A chave primária atual, `PRIMARY KEY (key)`, também permite somente um registro de cada conjunto de dados em toda a tabela.
+Cada conta autenticada possui sua própria agenda privada. Os registros são isolados por `user_id`, protegidos por RLS, e identificados pelo par `(user_id, key)`. Não há compartilhamento entre contas.
+
+O repositório inclui `docs/migration-multiuser-private-agendas.sql`, que altera a chave primária no Supabase. Segundo confirmação do usuário, o script já foi executado no projeto Supabase usado pela agenda. As definições abaixo descrevem o esquema esperado após a migração; não foram verificadas por consulta direta ao banco.
 
 O código foi dividido por responsabilidade em `assets/js/core`, `services`, `state`, `views`, `components` (incluindo `components/buttons`) e `features`. Os scripts continuam sendo carregados em ordem pelo `index.html`; essa reorganização não alterou o esquema SQL nem o formato geral de armazenamento.
 
@@ -71,40 +72,24 @@ mesma tabela.
 
 ### Chave primária
 
-A chave primária atual é:
+A chave primária após a migração é:
 
 ``` text
 kv_store_pkey
-    PRIMARY KEY (key)
+    PRIMARY KEY (user_id, key)
 ```
 
-Também existe o índice correspondente:
+O índice correspondente é:
 
 ``` text
 kv_store_pkey
 CREATE UNIQUE INDEX kv_store_pkey
-ON public.kv_store USING btree (key)
+ON public.kv_store USING btree (user_id, key)
 ```
 
-### Atenção sobre a chave primária
+### Chave composta por conta
 
-Atualmente, `key` é globalmente única na tabela.
-
-Isso significa que não podem existir dois registros com a mesma `key`,
-mesmo que pertençam a usuários diferentes.
-
-Exemplo:
-
-``` text
-user A → key = agenda-tasks
-user B → key = agenda-tasks
-```
-
-não é permitido pelo `PRIMARY KEY (key)` atual.
-
-Para o uso pessoal atual, com um único usuário, isso não representa um
-problema prático. Porém, se a aplicação futuramente passar a suportar
-múltiplos usuários, essa estrutura deverá ser revista.
+`key` é única dentro de cada usuário, não globalmente. Assim, contas distintas podem ter uma linha `agenda-tasks`, cada uma associada ao seu próprio `user_id`. O script `docs/migration-multiuser-private-agendas.sql` troca a antiga chave primária global pela composta `(user_id, key)`. Ele já foi executado no projeto Supabase principal; em outro ambiente, faça backup e execute-o no SQL Editor antes de publicar o cliente atualizado.
 
 ------------------------------------------------------------------------
 
@@ -229,7 +214,7 @@ Foram observadas as seguintes constraints:
 ``` text
 kv_store_pkey
     PRIMARY KEY
-    coluna: key
+    colunas: user_id, key
 
 kv_store_user_id_fkey
     FOREIGN KEY
@@ -817,19 +802,13 @@ value:
 
 Além do Supabase, a aplicação utiliza `localStorage`.
 
-A mesma `key` utilizada no banco também é utilizada no navegador:
+No modo autenticado, cada chave local é prefixada com o ID do usuário:
 
 ``` text
-agenda-theme
-agenda-tasks
-agenda-categories
-agenda-fin-transactions
-agenda-fin-categories
-agenda-notes
-agenda-accent-color
-agenda-holidays
-agenda-dashboard-holiday-dismissals
+agenda-user:<auth.users.id>:<key>
 ```
+
+Isso impede que sessões diferentes no mesmo navegador reutilizem o cache umas das outras. As antigas chaves globais não são importadas automaticamente, para evitar copiar a agenda da primeira conta que entrar para outra conta; os dados já sincronizados no Supabase continuam sendo carregados normalmente.
 
 O valor é serializado com:
 
@@ -873,7 +852,7 @@ A aplicação utiliza o seguinte fluxo:
 1.  O código obtém o valor existente no `localStorage`.
 2.  Tenta buscar o valor correspondente no Supabase.
 3.  Se encontrar o valor remoto, atualiza o `localStorage`.
-4. Se a consulta concluir sem encontrar um registro, utiliza o cache local ou o valor padrão.
+4. Se a consulta concluir sem encontrar um registro, utiliza o cache local daquela conta ou o valor padrão.
 5. Se a consulta falhar, também mantém o cache local, mas marca a sincronização como indisponível.
 
 ### Ao salvar
@@ -944,7 +923,7 @@ Na inicialização, o projeto verifica a sessão atual:
 supabaseClient.auth.getSession()
 ```
 
-Se não houver usuário autenticado, a aplicação mostra a tela de login.
+Se não houver usuário autenticado, a aplicação mostra a tela de entrada e cadastro. O formulário cria contas pelo Supabase Auth; habilite os signups e configure as URLs de redirecionamento no painel. A confirmação de e-mail depende da configuração do projeto.
 
 Os dados da aplicação são vinculados ao usuário por:
 
@@ -1038,6 +1017,10 @@ no Supabase antes de atualizar esta documentação.
   -----------------------------------------------------------------------
   Data                                Alteração
   ----------------------------------- -----------------------------------
+  2026-10-15                          Migração executada no Supabase para
+                                      agendas privadas por conta, cache local
+                                      isolado e chave composta no `kv_store`;
+                                      cadastro público pelo formulário.
   2026-10-08                          Formatação das notas em cartões com
                                       negrito, itálico, sublinhado,
                                       justificado e listas com marcadores.
@@ -1070,11 +1053,14 @@ Supabase
 │   └── id (uuid)
 │
 └── public.kv_store
-    ├── key         TEXT PRIMARY KEY
+    ├── user_id     UUID → auth.users.id
+    ├── key         TEXT
+    │   PRIMARY KEY (user_id, key)
     ├── value       JSONB
     ├── updated_at  TIMESTAMPTZ DEFAULT now()
-    └── user_id     UUID → auth.users.id
 ```
+
+O formulário oferece cadastro público pelo Supabase Auth. Configure o provedor e as URLs de redirecionamento no painel; RLS limita os registros de cada sessão ao próprio `user_id`.
 
 Dados da aplicação:
 
