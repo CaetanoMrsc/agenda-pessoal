@@ -17,7 +17,7 @@
 
 Cada conta autenticada possui sua própria agenda privada. Os registros são isolados por `user_id`, protegidos por RLS, e identificados pelo par `(user_id, key)`. Não há compartilhamento entre contas.
 
-O repositório inclui `docs/migration-multiuser-private-agendas.sql`, que altera a chave primária no Supabase. Segundo confirmação do usuário, o script já foi executado no projeto Supabase usado pela agenda. As definições abaixo descrevem o esquema esperado após a migração; não foram verificadas por consulta direta ao banco.
+Segundo confirmação do usuário, a migração da chave primária já foi executada no projeto Supabase usado pela agenda. As definições abaixo descrevem o esquema após a migração; não foram verificadas por consulta direta ao banco.
 
 O código foi dividido por responsabilidade em `assets/js/core`, `services`, `state`, `views`, `components` (incluindo `components/buttons`) e `features`. Os scripts continuam sendo carregados em ordem pelo `index.html`; essa reorganização não alterou o esquema SQL nem o formato geral de armazenamento.
 
@@ -89,7 +89,7 @@ ON public.kv_store USING btree (user_id, key)
 
 ### Chave composta por conta
 
-`key` é única dentro de cada usuário, não globalmente. Assim, contas distintas podem ter uma linha `agenda-tasks`, cada uma associada ao seu próprio `user_id`. O script `docs/migration-multiuser-private-agendas.sql` troca a antiga chave primária global pela composta `(user_id, key)`. Ele já foi executado no projeto Supabase principal; em outro ambiente, faça backup e execute-o no SQL Editor antes de publicar o cliente atualizado.
+`key` é única dentro de cada usuário, não globalmente. Assim, contas distintas podem ter uma linha `agenda-tasks`, cada uma associada ao seu próprio `user_id`. A chave primária composta `(user_id, key)` já foi aplicada no projeto Supabase principal. Em outro ambiente, a tabela `kv_store` também precisa dessa chave composta antes de publicar o cliente atualizado.
 
 ------------------------------------------------------------------------
 
