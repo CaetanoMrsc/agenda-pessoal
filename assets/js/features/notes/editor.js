@@ -157,21 +157,28 @@ function insertNoteCheckboxAtCaret(body){
 
 var noteColorOpenId = null;
 function finishNoteGesture(){
+  var touchedId = null;
   if (noteDragState) {
+    touchedId = noteDragState.id;
     var dCard = document.querySelector('.aa-note-card[data-id="'+noteDragState.id+'"]');
-    if (dCard) { dCard.classList.remove("dragging"); dCard.style.zIndex = ""; }
+    if (dCard) dCard.classList.remove("dragging");
     noteDragState = null;
     saveNotes();
   }
   if (noteResizeState) {
+    touchedId = noteResizeState.id;
     var rCard = document.querySelector('.aa-note-card[data-id="'+noteResizeState.id+'"]');
-    if (rCard) { rCard.classList.remove("resizing"); rCard.style.zIndex = ""; }
+    if (rCard) rCard.classList.remove("resizing");
     noteResizeState = null;
     saveNotes();
   }
+  if (notesDirtyFromRemote) applyPendingRemoteNotes(touchedId);
 }
 
 document.addEventListener("pointerdown", function(e){
+  var touchedCard = e.target.closest(".aa-note-card");
+  if (touchedCard) raiseNoteCard(touchedCard);
+
   // --- Redimensionar ---
   var grip = e.target.closest(".aa-note-resize");
   if (grip) {
@@ -186,7 +193,6 @@ document.addEventListener("pointerdown", function(e){
       startW: rCard.offsetWidth, startH: rCard.offsetHeight
     };
     rCard.classList.add("resizing");
-    rCard.style.zIndex = 50;
     if (grip.setPointerCapture) { try { grip.setPointerCapture(e.pointerId); } catch(err){} }
     e.preventDefault();
     return;
@@ -209,7 +215,6 @@ document.addEventListener("pointerdown", function(e){
     offsetY: e.clientY - card.getBoundingClientRect().top
   };
   card.classList.add("dragging");
-  card.style.zIndex = 50;
   if (handle.setPointerCapture) { try { handle.setPointerCapture(e.pointerId); } catch(err){} }
   e.preventDefault();
 });

@@ -134,6 +134,7 @@ document.addEventListener("click", function(e){
     var noteContent = noteInput.value.trim();
     if (!noteContent) return;
     var nidx = state.notes.length;
+    var newNoteZIndex = nextNoteZIndex();
     var qaContent = document.getElementById("content");
     var qaAvailW = (qaContent && qaContent.clientWidth) || Math.max(320, window.innerWidth - 60);
     var qaW = Math.min(220, Math.max(150, qaAvailW - 40));
@@ -141,7 +142,7 @@ document.addEventListener("click", function(e){
     state.notes.push({
       id: makeId(), content: noteContent, contentHtml: escapeHtml(noteContent), updatedAt: Date.now(),
       x: 20 + (nidx % perRow) * (qaW + 20), y: 20 + Math.floor(nidx / perRow) * 240,
-      w: qaW, h: 220, color: NOTE_COLORS[nidx % NOTE_COLORS.length]
+      w: qaW, h: 220, color: NOTE_COLORS[nidx % NOTE_COLORS.length], zIndex: newNoteZIndex
     });
     saveNotes();
     renderContent();
@@ -405,15 +406,15 @@ document.addEventListener("focusout", function(e){
     var outBody = e.target.closest(".aa-note-body");
     if (outBody) saveNoteBody(outBody);
   }
-  // Se chegou mudança remota enquanto editávamos, sincroniza agora.
-  if (notesDirtyFromRemote && state.view === "notes") {
+  // Aplica snapshots remotos depois de a edição do cartão terminar.
+  if (notesDirtyFromRemote) {
+    var blurredNote = e.target.closest ? e.target.closest(".aa-note-body") : null;
+    var preserveNoteId = blurredNote ? blurredNote.getAttribute("data-id") : null;
     setTimeout(function(){
       var ae = document.activeElement;
       if (ae && ae.closest && ae.closest(".aa-note-body")) return;
       if (noteDragState || noteResizeState) return;
-      notesDirtyFromRemote = false;
-      var cached = loadJSON("agenda-notes", null);
-      if (cached) { state.notes = cached; renderContent(); }
+      applyPendingRemoteNotes(preserveNoteId);
     }, 300);
   }
 });

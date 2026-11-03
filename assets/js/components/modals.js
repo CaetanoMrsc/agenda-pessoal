@@ -64,7 +64,10 @@ function holidayModalHTML(){
         '<h3>'+(editing?'Editar feriado pessoal':'Novo feriado pessoal')+'<button type="button" class="aa-modal-close" data-action="close-holiday-modal" aria-label="Fechar">'+ICONS.x+'</button></h3>' +
         '<div class="aa-field"><label for="holiday-name">Nome</label><input id="holiday-name" type="text" maxlength="80" value="'+escapeHtml(editing?editing.name:'')+'" placeholder="Ex.: Aniversário da família"></div>' +
         '<div class="aa-field"><label for="holiday-date">Data</label><input id="holiday-date" type="date" value="'+(editing?escapeHtml(editing.date):defaultDate)+'"></div>' +
-        '<label class="aa-holiday-repeat"><input id="holiday-yearly" type="checkbox" '+(editing&&editing.yearly?'checked':'')+'> Repetir todos os anos</label>' +
+        '<div class="aa-field"><label class="aa-switch-row aa-holiday-repeat" for="holiday-yearly">' +
+          '<span>Repetir todos os anos</span>' +
+          '<span class="aa-switch"><input id="holiday-yearly" type="checkbox" '+(editing&&editing.yearly?'checked':'')+'><span class="aa-switch-track"><span class="aa-switch-thumb"></span></span></span>' +
+        '</label></div>' +
         '<div class="aa-modal-actions">' +
           (editing?'<button type="button" class="aa-cancel-btn" data-action="delete-user-holiday" data-id="'+escapeHtml(editing.id)+'">'+ICONS.trash+' Excluir</button>':'<span></span>') +
           '<button type="button" class="aa-save-btn" data-action="save-user-holiday">Salvar</button>' +

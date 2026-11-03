@@ -6,7 +6,16 @@ var DEFAULT_CATEGORIES = [
   { id: "pessoal", name: "Pessoal", color: PALETTE[2] },
   { id: "projetos", name: "Projetos", color: PALETTE[3] }
 ];
-var NOTE_COLORS = ["#FFF3A3","#FFD1DC","#C9E7FF","#D4F5D4","#FFDDB3","#E3D7FF"];
+var NOTE_COLORS = [
+  "#FFF3A3", "#FFD1DC", "#C9E7FF", "#D4F5D4", "#FFDDB3", "#E3D7FF",
+  "#F7C9A9", "#F5B8B8", "#E9C8F2", "#D2D7FF", "#BFE8E5", "#C8E9C2",
+  "#F1E2B8", "#F2D6C9", "#D6E2F0", "#E5E5E5", "#C8D5C0", "#E8C6C8"
+];
+var NOTE_COLOR_NAMES = [
+  "Amarelo", "Rosa", "Azul", "Verde", "Pêssego", "Lilás",
+  "Terracota", "Coral", "Lavanda", "Índigo claro", "Turquesa", "Menta",
+  "Areia", "Salmão", "Cinza azulado", "Cinza", "Sálvia", "Rosa antigo"
+];
 var ACCENT_PRESETS = {
   blue:   { light: "#007AFF", dark: "#0A84FF" },
   indigo: { light: "#5856D6", dark: "#5E5CE6" },
