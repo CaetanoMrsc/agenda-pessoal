@@ -229,7 +229,8 @@ button:active { transform: scale(0.97); }
   background-size:100% 100%; background-repeat:no-repeat;
 }
 .aa-note-check-label-input { flex:1; min-width:0; border:0; outline:none; background:transparent; color:#1D1D1F; font:inherit; padding:2px 0; }
-.aa-note-check-label-input.done { text-decoration:line-through; color:rgba(29,29,31,0.5); }
+.aa-note-check-label-input.done,
+.aa-note-check:checked + .aa-note-check-label-input { text-decoration:line-through; color:rgba(29,29,31,0.5); }
 .aa-note-check-label-input:focus { outline:none; }
 .aa-note-check-label-input::placeholder { color:transparent; }
 

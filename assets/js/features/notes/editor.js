@@ -155,6 +155,47 @@ function insertNoteCheckboxAtCaret(body){
   label.focus();
 }
 
+function isNoteChecklistRow(node){
+  return node && node.nodeType === 1 && node.classList && node.classList.contains("aa-note-check-row");
+}
+
+function isNoteChecklistGap(node){
+  return node && node.nodeType === 3 && !node.textContent.trim();
+}
+
+function moveNoteChecklistRow(row, completed){
+  if (!row || !row.parentNode) return;
+  var first = row;
+  while (first.previousSibling && (isNoteChecklistRow(first.previousSibling) || isNoteChecklistGap(first.previousSibling))) {
+    first = first.previousSibling;
+  }
+  var rows = [];
+  for (var node = first; node && (isNoteChecklistRow(node) || isNoteChecklistGap(node)); node = node.nextSibling) {
+    if (isNoteChecklistRow(node)) rows.push(node);
+  }
+  if (rows.length < 2) return;
+
+  if (completed) {
+    var lastRow = rows[rows.length - 1];
+    if (lastRow !== row) lastRow.after(row);
+    return;
+  }
+
+  var lastPending = null;
+  var firstCompleted = null;
+  rows.forEach(function(item){
+    if (item === row) return;
+    var checkbox = item.querySelector(".aa-note-check");
+    if (checkbox && checkbox.checked) {
+      if (!firstCompleted) firstCompleted = item;
+    } else {
+      lastPending = item;
+    }
+  });
+  if (lastPending) lastPending.after(row);
+  else if (firstCompleted) firstCompleted.before(row);
+}
+
 var noteColorOpenId = null;
 function finishNoteGesture(){
   var touchedId = null;
@@ -281,7 +322,10 @@ document.addEventListener("change", function(e){
     var checkLabel = e.target.nextElementSibling;
     if (checkLabel) checkLabel.classList.toggle("done", e.target.checked);
     var checkBody = e.target.closest(".aa-note-body");
-    if (checkBody) saveNoteBody(checkBody);
+    if (checkBody) {
+      moveNoteChecklistRow(e.target.closest(".aa-note-check-row"), e.target.checked);
+      saveNoteBody(checkBody);
+    }
   }
 });
 
