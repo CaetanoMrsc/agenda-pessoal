@@ -24,9 +24,9 @@ function taskRowHTML(t, opts){
   var cat = catById(t.category);
   var title = escapeHtml(t.title);
   var dateBadge = "";
-  if (opts.overdue && t.date) {
-    dateBadge = '<span class="aa-task-late aa-mono">Atrasada · '+formatDayMonth(t.date)+'</span>';
-  } else if (opts.showDate && t.date) {
+  // O aviso de atraso fica embaixo do título (não disputa largura com ele).
+  var lateLine = (opts.overdue && t.date) ? '<span class="aa-task-late aa-mono">Atrasada · '+formatDayMonth(t.date)+'</span>' : '';
+  if (!lateLine && opts.showDate && t.date) {
     var displayDate = opts.contextualDate ? formatContextualDate(t.date) : formatShortDate(t.date);
     dateBadge = '<span class="aa-date-badge">'+displayDate+'</span>';
   }
@@ -35,12 +35,14 @@ function taskRowHTML(t, opts){
       '<button type="button" class="aa-check '+(t.done?"done":"")+'" data-action="toggle-done" data-id="'+t.id+'" aria-label="'+(t.done?"Desmarcar ":"Concluir ")+title+'" aria-pressed="'+(t.done?"true":"false")+'">'+(t.done?ICONS.check:"")+'</button>' +
       '<span class="aa-task-content">' +
         '<span class="aa-task-title '+(t.done?"done":"")+'" data-action="edit-task" data-id="'+t.id+'">'+title+'</span>' +
+        lateLine +
         (t.notes ? '<span class="aa-task-notes">'+escapeHtml(t.notes)+'</span>' : '') +
       '</span>' +
       '<span class="aa-task-meta">' +
         dateBadge +
-        '<span class="aa-cat-tag"><span class="aa-cat-tick" style="background:'+cat.color+'"></span>'+escapeHtml(cat.name)+'</span>' +
+        '<span class="aa-cat-tag" title="'+escapeHtml(cat.name)+'"><span class="aa-cat-tick" style="background:'+cat.color+'"></span><span class="aa-cat-name">'+escapeHtml(cat.name)+'</span></span>' +
       '</span>' +
+      postponeControlHTML(t) +
       '<button type="button" class="aa-del-btn" data-action="delete-task" data-id="'+t.id+'" aria-label="Excluir '+title+'">'+ICONS.trash+'</button>' +
     '</div>'
   );

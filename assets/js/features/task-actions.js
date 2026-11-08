@@ -1,5 +1,6 @@
-function openModal(editingId, defaultDate){
-  state.modal = { editingId: editingId || null, defaultDate: defaultDate || null };
+// prefill (opcional): { title, category } vindo da captura rápida
+function openModal(editingId, defaultDate, prefill){
+  state.modal = { editingId: editingId || null, defaultDate: defaultDate || null, prefill: prefill || null };
   renderModalOnly();
 }
 function closeModal(){

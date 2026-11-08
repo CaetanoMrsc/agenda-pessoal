@@ -188,6 +188,16 @@ document.addEventListener("click", function(e){
     var cm2 = state.calMonth;
     state.calMonth = cm2.m === 11 ? { y: cm2.y + 1, m: 0 } : { y: cm2.y, m: cm2.m + 1 };
     renderContent();
+  } else if (action === "open-command") {
+    openCommandBar();
+  } else if (action === "toggle-postpone") {
+    var postponeId = el.getAttribute("data-id");
+    postponeOpenId = postponeOpenId === postponeId ? null : postponeId;
+    renderContent();
+    var firstOption = postponeOpenId && document.querySelector(".aa-postpone.open .aa-postpone-option");
+    if (firstOption) firstOption.focus();
+  } else if (action === "postpone-task") {
+    postponeTask(el.getAttribute("data-id"), el.getAttribute("data-when"));
   } else if (action === "this-month") {
     var nowCal = fromISO(today);
     state.calMonth = { y: nowCal.getFullYear(), m: nowCal.getMonth() };

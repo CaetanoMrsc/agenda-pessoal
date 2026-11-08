@@ -7,7 +7,8 @@ document.addEventListener("keydown", function(e){
   if (!row) return;
 
   var tag = (e.target.tagName || "").toLowerCase();
-  if (tag === "input" || tag === "textarea" || tag === "select" || e.target.isContentEditable) return;
+  // Botões dentro da linha (concluir, adiar, excluir) têm a própria ação no Enter.
+  if (tag === "input" || tag === "textarea" || tag === "select" || tag === "button" || e.target.isContentEditable) return;
 
   var taskId = row.getAttribute("data-task-id");
   var task = state.tasks.find(function(t){ return t.id === taskId; });

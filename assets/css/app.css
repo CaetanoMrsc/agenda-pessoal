@@ -260,13 +260,16 @@ button.aa-kpi:hover .aa-kpi-label { color: var(--text); }
 .aa-check.done { background: var(--accent); border-color: var(--accent); }
 .aa-check svg { width: 11px !important; height: 11px !important; }
 .aa-task-row.overdue .aa-check { border-color: var(--late); }
-.aa-task-content { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+/* O título nunca encolhe abaixo de ~140px: se faltar espaço, a categoria
+   quebra para a linha de baixo em vez de esmagar o texto. */
+.aa-task-row { flex-wrap: wrap; row-gap: 4px; }
+.aa-task-content { flex: 1 1 140px; min-width: 140px; display: flex; flex-direction: column; gap: 2px; }
 .aa-task-title { font-size: 14.5px; cursor: pointer; overflow-wrap: anywhere; }
 .aa-task-title:hover { text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
 .aa-task-title.done { text-decoration: line-through; color: var(--muted); }
 .aa-task-notes { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .aa-task-meta { display: flex; align-items: center; gap: 14px; flex: none; }
-.aa-task-late { color: var(--late); white-space: nowrap; }
+.aa-task-late { color: var(--late); white-space: nowrap; margin-top: 1px; }
 .aa-date-badge { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
 .aa-cat-tag { display: inline-flex; align-items: center; gap: 8px; min-width: 96px; max-width: 150px; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .aa-cat-tick { width: 3px; height: 14px; flex: none; border-radius: 1px; }
@@ -275,24 +278,109 @@ button.aa-kpi:hover .aa-kpi-label { color: var(--text); }
   flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
 }
 .aa-del-btn:hover { color: var(--late); background: var(--hover); }
-.aa-task-row .aa-del-btn, .aa-fin-row .aa-del-btn, .aa-tl-action { opacity: 0; transition: opacity 0.12s ease; }
+.aa-row-btn {
+  border: none; background: transparent; color: var(--muted); padding: 4px; border-radius: 4px;
+  flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+}
+.aa-row-btn:hover { color: var(--text); background: var(--hover); }
+.aa-task-row .aa-del-btn, .aa-task-row .aa-row-btn, .aa-fin-row .aa-del-btn, .aa-tl-action { opacity: 0; transition: opacity 0.12s ease; }
+.aa-task-row:hover .aa-row-btn, .aa-task-row:focus-within .aa-row-btn, .aa-postpone.open .aa-row-btn,
 .aa-task-row:hover .aa-del-btn, .aa-task-row:focus-within .aa-del-btn,
 .aa-fin-row:hover .aa-del-btn, .aa-fin-row:focus-within .aa-del-btn,
 .aa-tl-holiday:hover .aa-tl-action, .aa-tl-action:focus-visible, .aa-dismissed-holidays .aa-tl-action { opacity: 1; }
 @media (hover: none) {
-  .aa-task-row .aa-del-btn, .aa-fin-row .aa-del-btn, .aa-tl-action { opacity: 1; }
+  .aa-task-row .aa-del-btn, .aa-task-row .aa-row-btn, .aa-fin-row .aa-del-btn, .aa-tl-action { opacity: 1; }
 }
+
+/* Adiar em um clique */
+.aa-postpone { position: relative; flex: none; display: inline-flex; }
+.aa-postpone-menu {
+  position: absolute; right: 0; top: calc(100% + 4px); z-index: 35; min-width: 220px;
+  display: flex; flex-direction: column; padding: 4px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow-lg);
+  animation: aa-fade 0.14s ease both;
+}
+.aa-postpone-option {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 36px; padding: 0 10px;
+  border: none; border-radius: 5px; background: transparent; color: var(--text); font-size: 13.5px; text-align: left;
+}
+.aa-postpone-option:hover, .aa-postpone-option:focus-visible { background: var(--surface-2); outline: none; }
+
+/* Atalho do teclado */
+.aa-kbd {
+  font-family: var(--f-mono); font-size: 10.5px; line-height: 1.4; color: var(--muted);
+  border: 1px solid var(--line); border-radius: 3px; padding: 1px 5px; background: var(--bg); white-space: nowrap;
+}
+
+/* Barra de comando (Ctrl+K) */
+.aa-topbar-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.aa-cmd-trigger {
+  display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px 0 12px;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--muted); font-size: 13.5px;
+}
+.aa-cmd-trigger:hover { color: var(--text); border-color: var(--line-strong); }
+.aa-cmd-trigger-label { min-width: 120px; text-align: left; }
+.aa-cmd-overlay {
+  position: fixed; inset: 0; z-index: 70; display: flex; justify-content: center; align-items: flex-start;
+  padding: 12vh 16px 16px; background: rgba(10, 12, 14, 0.5);
+}
+.aa-cmd {
+  width: 100%; max-width: 640px; background: var(--surface); color: var(--text);
+  border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow-lg); overflow: hidden;
+  animation: aa-fade 0.16s ease both;
+}
+.aa-cmd-input-row { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; border-bottom: 1px solid var(--line); color: var(--muted); }
+.aa-cmd-input-row input { flex: 1; min-width: 0; height: 54px; border: none; outline: none; background: transparent; color: var(--text); font-size: 16px; }
+.aa-cmd-list { max-height: 60vh; overflow-y: auto; padding: 6px; overscroll-behavior: contain; }
+.aa-cmd-item { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-radius: 6px; cursor: pointer; }
+.aa-cmd-item.selected { background: var(--surface-2); }
+.aa-cmd-kind { width: 70px; flex: none; color: var(--muted); }
+.aa-cmd-item:first-child .aa-cmd-kind { color: var(--accent); }
+.aa-cmd-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.aa-cmd-title { font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aa-cmd-title.done { text-decoration: line-through; color: var(--muted); }
+.aa-cmd-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 12.5px; color: var(--muted); }
+.aa-cmd-meta .aa-cat-tag { min-width: 0; }
+.aa-cmd-warn { color: var(--late); }
+.aa-cmd-empty { padding: 14px 12px; }
+.aa-cmd-help { padding: 10px 12px 8px; }
+.aa-cmd-help p { margin: 0 0 8px; }
+.aa-cmd-example { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 12.5px; }
+.aa-cmd-example code { font-family: var(--f-mono); font-size: 12.5px; color: var(--text); }
+.aa-cmd-keys { margin: 12px 0 0 !important; font-size: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+
+/* Aviso curto (confirmações) */
+.aa-toast {
+  position: fixed; left: 50%; bottom: 24px; z-index: 80; max-width: calc(100vw - 32px);
+  padding: 10px 16px; border-radius: 6px; background: var(--text); color: var(--bg); font-size: 13.5px;
+  box-shadow: var(--shadow-lg); pointer-events: none;
+  opacity: 0; transform: translate(-50%, 12px); transition: opacity 0.18s ease, transform 0.18s ease;
+}
+.aa-toast.show { opacity: 1; transform: translate(-50%, 0); }
+.aa-flash { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 /* Em colunas estreitas (janelas médias), a categoria desce para baixo do
    título, em vez de espremer o texto. */
 .aa-board-col, .aa-col { container-type: inline-size; }
-@container (max-width: 380px) {
-  .aa-task-row { flex-wrap: wrap; row-gap: 2px; }
-  .aa-task-content { flex: 1 1 0; }
-  .aa-task-meta { order: 3; flex-basis: 100%; padding-left: 30px; gap: 10px; }
+@container (max-width: 420px) {
+  /* 1ª linha: caixa + título ocupando tudo. 2ª linha: categoria e, à direita, adiar/excluir. */
+  .aa-task-row { row-gap: 2px; }
+  .aa-task-content { flex: 1 1 calc(100% - 30px); min-width: 0; }
+  .aa-task-meta { order: 3; flex: 1 1 0; min-width: 0; padding-left: 30px; gap: 10px; }
+  /* Em colunas estreitas, adiar/excluir só ocupam espaço quando a linha está em uso. */
+  .aa-task-row > .aa-postpone, .aa-task-row > .aa-del-btn { order: 4; display: none; }
+  .aa-task-row:hover > .aa-postpone, .aa-task-row:focus-within > .aa-postpone, .aa-task-row > .aa-postpone.open,
+  .aa-task-row:hover > .aa-del-btn, .aa-task-row:focus-within > .aa-del-btn { display: inline-flex; }
   .aa-tl .aa-task-meta { padding-left: 30px; }
   .aa-cat-tag { min-width: 0; }
 }
+
+@media (hover: none) {
+  @container (max-width: 420px) {
+    .aa-task-row > .aa-postpone, .aa-task-row > .aa-del-btn { display: inline-flex; }
+  }
+}
+.aa-cat-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Adição rápida: uma linha em branco no fim da lista */
 .aa-quickadd { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 4px; border-bottom: 1px solid transparent; }
@@ -662,6 +750,12 @@ button.aa-kpi:hover .aa-kpi-label { color: var(--text); }
   .aa-add-btn { width: 44px; height: 44px; padding: 0; }
   .aa-add-btn .aa-icon { width: 18px; height: 18px; }
   .aa-add-btn-label { display: none; }
+  .aa-cmd-trigger { width: 44px; height: 44px; padding: 0; justify-content: center; }
+  .aa-cmd-trigger-label, .aa-cmd-trigger .aa-kbd { display: none; }
+  .aa-cmd-overlay { padding-top: 16px; }
+  .aa-cmd-kind { width: auto; }
+  .aa-cmd-example { flex-direction: column; gap: 2px; }
+  .aa-toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
   .aa-content { padding: 0 16px 24px; }
 
   .aa-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }

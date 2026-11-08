@@ -82,7 +82,10 @@ function renderShell(){
           '<p class="aa-mono">'+formatKickerDate(today)+'</p>' +
           '<h1>'+viewTitle()+'</h1>' +
         '</div>' +
+        '<div class="aa-topbar-actions">' +
+        '<button type="button" class="aa-cmd-trigger" data-action="open-command" aria-label="Buscar ou criar tarefa (Ctrl+K)">'+ICONS.search+'<span class="aa-cmd-trigger-label">Buscar ou criar</span><kbd class="aa-kbd">Ctrl K</kbd></button>' +
         (state.view === "notes" ? "" : '<button class="aa-add-btn" data-action="open-add" aria-label="'+(state.view==="finance"?"Nova transação":"Nova tarefa")+'">'+ICONS.plus+'<span class="aa-add-btn-label">'+(state.view==="finance"?"Nova transação":"Nova tarefa")+'</span></button>') +
+        '</div>' +
       '</header>' +
       '<div class="aa-content" id="content"></div>' +
     '</div>' +

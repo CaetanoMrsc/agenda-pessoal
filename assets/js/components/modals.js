@@ -2,9 +2,10 @@
 
 function modalHTML(){
   var editing = state.modal.editingId ? state.tasks.find(function(t){ return t.id === state.modal.editingId; }) : null;
-  var title = editing ? editing.title : "";
+  var prefill = state.modal.prefill || {};
+  var title = editing ? editing.title : (prefill.title || "");
   var notes = editing ? (editing.notes || "") : "";
-  var category = editing ? editing.category : state.categories[0].id;
+  var category = editing ? editing.category : (prefill.category || state.categories[0].id);
   var hasDate = editing ? !!editing.date : !!state.modal.defaultDate;
   var date = editing ? (editing.date || today) : (state.modal.defaultDate || today);
 
