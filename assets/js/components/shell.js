@@ -26,6 +26,12 @@ function renderShell(){
     return;
   }
 
+  // O conteúdo rola dentro de .aa-main, que é recriado aqui: guarda a posição
+  // para que salvar algo não jogue a tela de volta ao topo.
+  var previousMain = document.querySelector(".aa-main");
+  var keepScroll = previousMain && lastShellView === state.view ? previousMain.scrollTop : 0;
+  lastShellView = state.view;
+
   var statusLabel = syncStatus === "ok" ? "Sincronizado" : syncStatus === "connecting" ? "Conectando…" : syncStatus === "error" ? "Sem conexão com a nuvem" : "Modo local";
   var currentAccentHex = accentHex(state.accentColor);
   var accentSwatches = Object.keys(ACCENT_PRESETS).map(function(key){
@@ -48,7 +54,6 @@ function renderShell(){
         navBtn("notes","notes","Notas") +
         navBtn("tasks","tasks","Tarefas") +
       '</nav>' +
-      '<div class="aa-sync-line aa-mono'+(syncStatus==="error"?" error":"")+'"><span class="aa-sync-dot" aria-hidden="true"></span>'+statusLabel+'</div>' +
       '<div class="aa-settings">' +
         '<button class="aa-settings-trigger '+(settingsOpen?"open":"")+'" data-action="toggle-settings" aria-expanded="'+(settingsOpen?"true":"false")+'" aria-label="Abrir opções">' +
           '<span class="aa-settings-bars" aria-hidden="true"><span></span><span></span><span></span></span>' +
@@ -94,7 +99,9 @@ function renderShell(){
   document.documentElement.setAttribute("data-theme", state.theme);
   applyAccentColor();
   renderContent();
+  if (keepScroll) document.querySelector(".aa-main").scrollTop = keepScroll;
 }
+var lastShellView = null;
 
 function navCount(view){
   if (view === "tasks") return state.tasks.filter(function(t){ return !t.done; }).length;
