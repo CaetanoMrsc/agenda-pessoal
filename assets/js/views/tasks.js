@@ -4,7 +4,7 @@ function tasksViewHTML(){
   var f = state.taskFilter;
   var list = state.tasks
     .filter(function(t){ return f.cat === "all" || t.category === f.cat; })
-    .filter(function(t){ if (f.status === "all") return true; if (f.status === "pending") return !t.done; return t.done; })
+    .filter(function(t){ if (f.status === "all") return true; if (f.status === "pending") return isOpenOrLeaving(t); return t.done; })
     .sort(function(a,b){
       if (a.date && b.date) return a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
       if (a.date) return -1;

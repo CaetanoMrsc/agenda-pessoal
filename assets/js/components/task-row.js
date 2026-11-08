@@ -30,8 +30,9 @@ function taskRowHTML(t, opts){
     var displayDate = opts.contextualDate ? formatContextualDate(t.date) : formatShortDate(t.date);
     dateBadge = '<span class="aa-date-badge">'+displayDate+'</span>';
   }
+  var anim = rowAnimationAttrs(t.id);
   return (
-    '<div class="aa-task-row'+(opts.overdue?" overdue":"")+'" tabindex="0" data-task-id="'+t.id+'" aria-label="'+title+'">' +
+    '<div class="aa-task-row'+(opts.overdue?" overdue":"")+anim.cls+'" tabindex="0" data-task-id="'+t.id+'" aria-label="'+title+'"'+anim.style+'>' +
       '<button type="button" class="aa-check '+(t.done?"done":"")+'" data-action="toggle-done" data-id="'+t.id+'" aria-label="'+(t.done?"Desmarcar ":"Concluir ")+title+'" aria-pressed="'+(t.done?"true":"false")+'">'+(t.done?ICONS.check:"")+'</button>' +
       '<span class="aa-task-content">' +
         '<span class="aa-task-title '+(t.done?"done":"")+'" data-action="edit-task" data-id="'+t.id+'">'+title+'</span>' +

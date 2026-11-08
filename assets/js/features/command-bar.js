@@ -143,9 +143,14 @@ function runCommandItem(item, fullForm){
   if (item.type === "create") {
     var p = item.parsed, cat = commandCategory(p);
     if (fullForm) { openModal(null, p.date, { title: p.title, category: cat.id }); return; }
-    state.tasks.push({ id: makeId(), title: p.title, notes: "", category: cat.id, date: p.date, done: false, recurrenceGroupId: null, recurrenceIndex: null });
+    var newTask = { id: makeId(), title: p.title, notes: "", category: cat.id, date: p.date, done: false, recurrenceGroupId: null, recurrenceIndex: null };
+    state.tasks.push(newTask);
+    markRowAnimation(newTask.id, "new");
     saveTasks();
     renderContent();
+    // Leva até onde a tarefa apareceu, se ela estiver nesta tela.
+    var newRow = document.querySelector('.aa-task-row[data-task-id="'+newTask.id+'"]');
+    if (newRow && newRow.scrollIntoView) newRow.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
     showToast("Criada: “"+p.title+"” · "+describeCaptureDate(p.date)+" · "+cat.name);
   } else if (item.type === "task") {
     openModal(item.task.id, null);

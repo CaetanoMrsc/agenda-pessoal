@@ -121,13 +121,17 @@ function viewTitle(){
   return "Tarefas";
 }
 
+function contentHTMLForView(){
+  if (state.view === "dashboard") return dashboardHTML();
+  if (state.view === "calendar") return calendarHTML();
+  if (state.view === "finance") return financeHTML();
+  if (state.view === "notes") return notesHTML();
+  return tasksViewHTML();
+}
 function renderContent(){
   var el = document.getElementById("content");
-  if (state.view === "dashboard") el.innerHTML = dashboardHTML();
-  else if (state.view === "calendar") el.innerHTML = calendarHTML();
-  else if (state.view === "finance") el.innerHTML = financeHTML();
-  else if (state.view === "notes") { el.innerHTML = notesHTML(); }
-  else el.innerHTML = tasksViewHTML();
+  if (!el) return;
+  el.innerHTML = contentHTMLForView();
   updateNavCounts();
 }
 

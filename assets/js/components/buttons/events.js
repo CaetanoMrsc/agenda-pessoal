@@ -28,21 +28,25 @@ document.addEventListener("click", function(e){
       renderLogin();
     });
   } else if (action === "set-view" || action === "goto-view") {
-    state.view = el.getAttribute("data-view");
+    var nextView = el.getAttribute("data-view");
+    var changingView = nextView !== state.view;
+    state.view = nextView;
     accentPickerOpen = false;
     settingsOpen = false;
-    renderShell();
+    if (changingView) withViewTransition(renderShell); else renderShell();
   } else if (action === "toggle-theme") {
     state.theme = state.theme === "light" ? "dark" : "light";
     saveTheme();
     accentPickerOpen = false;
     renderShell();
   } else if (action === "toggle-done") {
-    var t = state.tasks.find(function(x){ return x.id === el.getAttribute("data-id"); });
-    if (t) { t.done = !t.done; saveTasks(); renderContent(); }
+    toggleTaskDone(el.getAttribute("data-id"));
   } else if (action === "delete-task") {
-    deleteTaskById(el.getAttribute("data-id"));
-    renderContent();
+    var deleteId = el.getAttribute("data-id");
+    var deleting = state.tasks.find(function(x){ return x.id === deleteId; });
+    // Tarefas de uma repetição perguntam antes (só essa ou as futuras): sem animação prévia.
+    if (deleting && deleting.recurrenceGroupId) { deleteTaskById(deleteId); renderContent(); }
+    else collapseTaskRows(deleteId, function(){ deleteTaskById(deleteId); renderContent(); });
   } else if (action === "edit-task") {
     openModal(el.getAttribute("data-id"), null);
   } else if (action === "open-add") {
@@ -116,16 +120,24 @@ document.addEventListener("click", function(e){
     var qi = document.getElementById("quickadd-input");
     var title = qi.value.trim();
     if (!title) return;
-    state.tasks.push({ id: makeId(), title: title, category: state.categories[0].id, date: today, done: false });
+    var quickTask = { id: makeId(), title: title, category: state.categories[0].id, date: today, done: false };
+    state.tasks.push(quickTask);
+    markRowAnimation(quickTask.id, "new");
     saveTasks();
     renderContent();
+    var nextQuick = document.getElementById("quickadd-input");
+    if (nextQuick) nextQuick.focus(); // permite adicionar várias seguidas
   } else if (action === "quick-add-nodate") {
     var qni = document.getElementById("quickadd-nodate-input");
     var ndTitle = qni.value.trim();
     if (!ndTitle) return;
-    state.tasks.push({ id: makeId(), title: ndTitle, category: state.categories[0].id, date: null, done: false });
+    var noDateTask = { id: makeId(), title: ndTitle, category: state.categories[0].id, date: null, done: false };
+    state.tasks.push(noDateTask);
+    markRowAnimation(noDateTask.id, "new");
     saveTasks();
     renderContent();
+    var nextNoDate = document.getElementById("quickadd-nodate-input");
+    if (nextNoDate) nextNoDate.focus();
   } else if (action === "quick-add-note") {
     var noteInput = document.getElementById("note-quickadd-input");
     var noteContent = noteInput.value.trim();
@@ -183,11 +195,11 @@ document.addEventListener("click", function(e){
   } else if (action === "prev-month") {
     var cm = state.calMonth;
     state.calMonth = cm.m === 0 ? { y: cm.y - 1, m: 11 } : { y: cm.y, m: cm.m - 1 };
-    renderContent();
+    withViewTransition(renderContent, "prev");
   } else if (action === "next-month") {
     var cm2 = state.calMonth;
     state.calMonth = cm2.m === 11 ? { y: cm2.y + 1, m: 0 } : { y: cm2.y, m: cm2.m + 1 };
-    renderContent();
+    withViewTransition(renderContent, "next");
   } else if (action === "open-command") {
     openCommandBar();
   } else if (action === "toggle-postpone") {
@@ -200,12 +212,16 @@ document.addEventListener("click", function(e){
     postponeTask(el.getAttribute("data-id"), el.getAttribute("data-when"));
   } else if (action === "this-month") {
     var nowCal = fromISO(today);
-    state.calMonth = { y: nowCal.getFullYear(), m: nowCal.getMonth() };
-    renderContent();
+    var calTarget = { y: nowCal.getFullYear(), m: nowCal.getMonth() };
+    var calDir = monthDirection(state.calMonth, calTarget);
+    state.calMonth = calTarget;
+    withViewTransition(renderContent, calDir);
   } else if (action === "this-fin-month") {
     var nowFin = fromISO(today);
-    state.finMonth = { y: nowFin.getFullYear(), m: nowFin.getMonth() };
-    renderContent();
+    var finTarget = { y: nowFin.getFullYear(), m: nowFin.getMonth() };
+    var finDir = monthDirection(state.finMonth, finTarget);
+    state.finMonth = finTarget;
+    withViewTransition(renderContent, finDir);
   } else if (action === "filter-status") {
     state.taskFilter.status = el.getAttribute("data-value");
     state.taskCatFilterOpen = false;
@@ -267,11 +283,11 @@ document.addEventListener("click", function(e){
   } else if (action === "prev-fin-month") {
     var fm = state.finMonth;
     state.finMonth = fm.m === 0 ? { y: fm.y - 1, m: 11 } : { y: fm.y, m: fm.m - 1 };
-    renderContent();
+    withViewTransition(renderContent, "prev");
   } else if (action === "next-fin-month") {
     var fm2 = state.finMonth;
     state.finMonth = fm2.m === 11 ? { y: fm2.y + 1, m: 0 } : { y: fm2.y, m: fm2.m + 1 };
-    renderContent();
+    withViewTransition(renderContent, "next");
   } else if (action === "filter-fin-type") {
     state.finFilter.type = el.getAttribute("data-value");
     renderContent();

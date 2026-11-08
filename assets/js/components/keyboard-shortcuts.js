@@ -15,8 +15,6 @@ document.addEventListener("keydown", function(e){
   if (!task) return;
 
   e.preventDefault();
-  task.done = !task.done;
-  saveTasks();
-  renderContent();
+  toggleTaskDone(taskId);
 });
 

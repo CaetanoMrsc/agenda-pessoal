@@ -292,6 +292,44 @@ button.aa-kpi:hover .aa-kpi-label { color: var(--text); }
   .aa-task-row .aa-del-btn, .aa-task-row .aa-row-btn, .aa-fin-row .aa-del-btn, .aa-tl-action { opacity: 1; }
 }
 
+/* ---------------- Animações de estado ----------------
+   --anim-delay vem negativo do JS quando a tela é redesenhada no meio da
+   animação, para ela continuar de onde estava em vez de recomeçar. */
+
+/* Tarefa nova (ou adiada/editada): brilho suave que mostra onde ela está */
+.aa-task-row.anim-new { animation: aa-row-new 1.4s ease-out both; animation-delay: var(--anim-delay, 0ms); }
+@keyframes aa-row-new {
+  0%, 45% { background-color: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
+  100% { background-color: transparent; box-shadow: inset 2px 0 0 transparent; }
+}
+
+/* Concluir: a caixa preenche, o ✓ se desenha e o risco aparece no título */
+.aa-task-row.anim-done .aa-check { animation: aa-check-fill 0.22s ease-out both; animation-delay: var(--anim-delay, 0ms); }
+.aa-task-row.anim-done .aa-check polyline { stroke-dasharray: 24; stroke-dashoffset: 24; animation: aa-check-draw 0.26s ease-out forwards; animation-delay: calc(var(--anim-delay, 0ms) + 90ms); }
+.aa-task-row.anim-done .aa-task-title.done { animation: aa-strike-in 0.35s ease-out both; animation-delay: calc(var(--anim-delay, 0ms) + 60ms); }
+@keyframes aa-check-fill { from { transform: scale(0.75); background-color: transparent; } to { transform: scale(1); } }
+@keyframes aa-check-draw { to { stroke-dashoffset: 0; } }
+@keyframes aa-strike-in { from { text-decoration-color: transparent; color: var(--text); } }
+
+/* Saída da lista (concluída, adiada ou excluída): a linha recolhe */
+.aa-task-row.anim-leave {
+  overflow: hidden; min-height: 0; height: 0 !important; padding-top: 0; padding-bottom: 0;
+  opacity: 0; border-bottom-color: transparent;
+  transition: height 0.22s ease, padding 0.22s ease, opacity 0.16s ease, border-color 0.22s ease;
+}
+
+/* Navegação (View Transitions API, onde houver suporte) */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 160ms; }
+html.vt-month .aa-content { view-transition-name: aa-content; }
+html.vt-next::view-transition-old(aa-content) { animation: aa-vt-out-left 160ms ease-in both; }
+html.vt-next::view-transition-new(aa-content) { animation: aa-vt-in-right 220ms cubic-bezier(.2,.7,.2,1) both; }
+html.vt-prev::view-transition-old(aa-content) { animation: aa-vt-out-right 160ms ease-in both; }
+html.vt-prev::view-transition-new(aa-content) { animation: aa-vt-in-left 220ms cubic-bezier(.2,.7,.2,1) both; }
+@keyframes aa-vt-out-left { to { opacity: 0; transform: translateX(-24px); } }
+@keyframes aa-vt-out-right { to { opacity: 0; transform: translateX(24px); } }
+@keyframes aa-vt-in-right { from { opacity: 0; transform: translateX(24px); } }
+@keyframes aa-vt-in-left { from { opacity: 0; transform: translateX(-24px); } }
+
 /* Adiar em um clique */
 .aa-postpone { position: relative; flex: none; display: inline-flex; }
 .aa-postpone-menu {

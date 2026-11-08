@@ -44,11 +44,17 @@ function postponeTask(id, when){
   if (!task) return;
   var option = postponeOptions(task).find(function(o){ return o.key === when; });
   if (!option) return;
-  task.date = option.date;
+  // Fecha o menu, recolhe a linha onde ela estava e destaca onde ela foi parar.
   postponeOpenId = null;
-  saveTasks();
-  renderContent();
-  showToast(option.date ? "“"+task.title+"” para "+describeCaptureDate(option.date) : "“"+task.title+"” ficou sem data");
+  var menu = document.querySelector(".aa-postpone-menu");
+  if (menu) menu.remove();
+  collapseTaskRows(id, function(){
+    task.date = option.date;
+    markRowAnimation(task.id, "new");
+    saveTasks();
+    renderContent();
+    showToast(option.date ? "“"+task.title+"” para "+describeCaptureDate(option.date) : "“"+task.title+"” ficou sem data");
+  });
 }
 
 function closePostponeMenu(){

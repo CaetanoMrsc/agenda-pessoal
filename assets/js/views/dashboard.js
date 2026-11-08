@@ -90,23 +90,30 @@ function upcomingTimelineHTML(tasks, holidays){
 }
 
 function dashboardHTML(){
-  var overdue = state.tasks.filter(function(t){ return t.date && t.date < today && !t.done; })
+  var overdue = state.tasks.filter(function(t){ return t.date && t.date < today && isOpenOrLeaving(t); })
     .sort(function(a,b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
-  var todays = state.tasks.filter(function(t){ return t.date === today && !t.done; });
-  var doneToday = state.tasks.filter(function(t){ return t.date === today && t.done; });
-  var noDate = state.tasks.filter(function(t){ return !t.date && !t.done; });
+  var todays = state.tasks.filter(function(t){ return t.date === today && isOpenOrLeaving(t); });
+  var doneToday = state.tasks.filter(function(t){ return t.date === today && t.done && !leavingTaskIds[t.id]; });
+  var noDate = state.tasks.filter(function(t){ return !t.date && isOpenOrLeaving(t); });
 
   var tomorrow = addDaysToISO(today, 1);
   var horizon = addDaysToISO(today, UPCOMING_DAYS);
   var upcomingTasks = state.tasks
-    .filter(function(t){ return t.date && t.date >= tomorrow && t.date <= horizon && !t.done; })
+    .filter(function(t){ return t.date && t.date >= tomorrow && t.date <= horizon && isOpenOrLeaving(t); })
     .sort(function(a,b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
   var allHolidays = getUpcomingHolidays(tomorrow, horizon);
   var activeHolidays = allHolidays.filter(function(h){ return state.dashboardDismissedHolidays.indexOf(h.dismissKey) === -1; });
   var dismissedHolidays = allHolidays.filter(function(h){ return state.dashboardDismissedHolidays.indexOf(h.dismissKey) !== -1; });
 
-  var openToday = overdue.length + todays.length;
-  var totalToday = todays.length + doneToday.length;
+  // Contagens ignoram as tarefas que acabaram de ser concluídas e ainda
+  // estão na tela por causa da animação: os números atualizam na hora.
+  function stillOpen(t){ return !t.done; }
+  var overdueCount = overdue.filter(stillOpen).length;
+  var openToday = overdueCount + todays.filter(stillOpen).length;
+  var doneTodayCount = state.tasks.filter(function(t){ return t.date === today && t.done; }).length;
+  var totalToday = state.tasks.filter(function(t){ return t.date === today; }).length;
+  var noDateCount = noDate.filter(stillOpen).length;
+  var upcomingCount = upcomingTasks.filter(stillOpen).length;
   var upcomingHolidayCount = activeHolidays.length;
 
   var todayRows = overdue.map(function(t){ return taskRowHTML(t, { overdue: true }); })
@@ -118,9 +125,9 @@ function dashboardHTML(){
     ? '<button type="button" class="aa-text-btn aa-mono" data-action="toggle-dismissed-holidays" aria-expanded="'+dashboardShowDismissedHolidays+'">'+(dashboardShowDismissedHolidays ? "Ocultar" : "Dispensados")+' ('+dismissedHolidays.length+')</button>'
     : '';
 
-  var todaySub = (overdue.length ? '<span class="aa-late-text">'+overdue.length+' '+(overdue.length === 1 ? "atrasada" : "atrasadas")+'</span> · ' : '') +
-    doneToday.length+'/'+totalToday+' '+(totalToday === 1 ? "concluída" : "concluídas");
-  var upcomingSub = (upcomingTasks.length === 1 ? "tarefa" : "tarefas") +
+  var todaySub = (overdueCount ? '<span class="aa-late-text">'+overdueCount+' '+(overdueCount === 1 ? "atrasada" : "atrasadas")+'</span> · ' : '') +
+    doneTodayCount+'/'+totalToday+' '+(totalToday === 1 ? "concluída" : "concluídas");
+  var upcomingSub = (upcomingCount === 1 ? "tarefa" : "tarefas") +
     (upcomingHolidayCount ? ' · '+upcomingHolidayCount+' '+(upcomingHolidayCount === 1 ? "feriado" : "feriados") : '');
 
   // Cada coluna tem o próprio número no topo: assim as divisórias verticais
@@ -128,7 +135,7 @@ function dashboardHTML(){
   return (
     '<div class="aa-board">' +
       '<section class="aa-board-col" aria-labelledby="col-semdata">' +
-        boardHeadHTML("col-semdata", "Sem data", noDate.length, noDate.length === 1 ? "tarefa sem prazo" : "tarefas sem prazo") +
+        boardHeadHTML("col-semdata", "Sem data", noDateCount, noDateCount === 1 ? "tarefa sem prazo" : "tarefas sem prazo") +
         '<div class="aa-board-body">' +
           (noDate.length ? noDateGroupedHTML(noDate) : '<div class="aa-empty">Nada por aqui.</div>') +
           '<div class="aa-quickadd">' +
@@ -139,7 +146,7 @@ function dashboardHTML(){
         '</div>' +
       '</section>' +
       '<section class="aa-board-col" aria-labelledby="col-prox">' +
-        boardHeadHTML("col-prox", "Próximos "+UPCOMING_DAYS+" dias", upcomingTasks.length, upcomingSub, dismissedToggle) +
+        boardHeadHTML("col-prox", "Próximos "+UPCOMING_DAYS+" dias", upcomingCount, upcomingSub, dismissedToggle) +
         '<div class="aa-board-body">' +
           upcomingTimelineHTML(upcomingTasks, activeHolidays) +
           (dashboardShowDismissedHolidays && dismissedHolidays.length ? '<div class="aa-dismissed-holidays">'+dismissedHolidays.map(function(h){ return timelineHolidayHTML(h, true); }).join("")+'</div>' : '') +
@@ -147,7 +154,7 @@ function dashboardHTML(){
         '</div>' +
       '</section>' +
       '<section class="aa-board-col" aria-labelledby="col-hoje">' +
-        boardHeadHTML("col-hoje", "Hoje", openToday, todaySub, null, overdue.length ? "late" : "") +
+        boardHeadHTML("col-hoje", "Hoje", openToday, todaySub, null, overdueCount ? "late" : "") +
         '<div class="aa-board-body">' +
           (todayRows || '<div class="aa-empty">Nada marcado para hoje.</div>') +
           '<div class="aa-quickadd">' +

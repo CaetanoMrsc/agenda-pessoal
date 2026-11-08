@@ -69,6 +69,7 @@ function saveTaskFromModal(){
   if (state.modal.editingId) {
     var t = state.tasks.find(function(x){ return x.id === state.modal.editingId; });
     t.title = title; t.notes = notes; t.category = category; t.date = noDate ? null : dateVal;
+    markRowAnimation(t.id, "new"); // mostra onde a tarefa editada foi parar
   } else {
     var repeatSelect = document.getElementById("modal-repeat");
     var repeat = (!noDate && repeatSelect) ? repeatSelect.value : "none";
@@ -77,13 +78,17 @@ function saveTaskFromModal(){
       var groupId = makeId();
       for (var i = 0; i < count; i++) {
         var occDate = repeat === "daily" ? addDaysToISO(dateVal, i) : repeat === "weekly" ? addDaysToISO(dateVal, i*7) : addMonthsToISO(dateVal, i);
-        state.tasks.push({
+        var occurrence = {
           id: makeId(), title: title, notes: notes, category: category, date: occDate, done: false,
           recurrenceGroupId: groupId, recurrenceIndex: i
-        });
+        };
+        state.tasks.push(occurrence);
+        markRowAnimation(occurrence.id, "new");
       }
     } else {
-      state.tasks.push({ id: makeId(), title: title, notes: notes, category: category, date: noDate ? null : dateVal, done: false, recurrenceGroupId: null, recurrenceIndex: null });
+      var created = { id: makeId(), title: title, notes: notes, category: category, date: noDate ? null : dateVal, done: false, recurrenceGroupId: null, recurrenceIndex: null };
+      state.tasks.push(created);
+      markRowAnimation(created.id, "new");
     }
   }
   saveTasks();
