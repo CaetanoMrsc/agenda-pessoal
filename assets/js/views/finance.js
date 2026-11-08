@@ -1,124 +1,171 @@
 /* Finance view */
 
-function getFinMonthTransactions(){
-  var prefix = state.finMonth.y + "-" + pad(state.finMonth.m + 1);
+// "1.288,75" (sem o prefixo R$; o contexto já indica a moeda)
+function formatAmount(n){ return formatBRL(n).replace("R$ ", ""); }
+function formatSignedAmount(n){
+  if (Math.abs(n) < 0.005) return "0,00";
+  return (n < 0 ? "−" : "+") + formatAmount(Math.abs(n));
+}
+function monthPrefix(y, m){
+  var d = new Date(y, m, 1);
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1);
+}
+function monthTransactions(y, m){
+  var prefix = monthPrefix(y, m);
   return state.finTransactions.filter(function(t){ return t.date && t.date.indexOf(prefix) === 0; });
+}
+function sumByType(list, type){
+  return list.filter(function(t){ return t.type === type; }).reduce(function(s,t){ return s + t.amount; }, 0);
+}
+function monthResult(y, m){
+  var tx = monthTransactions(y, m);
+  return sumByType(tx, "income") - sumByType(tx, "expense");
+}
+function getFinMonthTransactions(){
+  return monthTransactions(state.finMonth.y, state.finMonth.m);
 }
 
 function finRowHTML(t){
   var cat = finCatById(t.category);
-  var sign = t.type === "income" ? "+ " : "− ";
+  var desc = escapeHtml(t.description);
   return (
-    '<div class="aa-task-row">' +
-      '<span class="aa-dot" style="background:'+cat.color+'"></span>' +
-      '<span class="aa-task-title" data-action="edit-fin" data-id="'+t.id+'">'+escapeHtml(t.description)+'</span>' +
-      '<span class="aa-cat-chip" style="background:'+cat.color+'">'+escapeHtml(cat.name)+'</span>' +
-      '<span class="aa-date-badge">'+formatShortDate(t.date)+'</span>' +
-      '<span class="aa-fin-amount '+t.type+'">'+sign+formatBRL(t.amount)+'</span>' +
-      '<button class="aa-del-btn" data-action="delete-fin" data-id="'+t.id+'">'+ICONS.trash+'</button>' +
-    '</div>'
+    '<tr class="aa-fin-row">' +
+      '<td class="aa-fin-date">'+formatDayMonth(t.date)+'</td>' +
+      '<td class="aa-fin-desc"><button type="button" class="aa-cell-link" data-action="edit-fin" data-id="'+t.id+'">'+desc+'</button></td>' +
+      '<td class="aa-fin-cat"><span class="aa-cat-tag"><span class="aa-cat-tick" style="background:'+cat.color+'"></span>'+escapeHtml(cat.name)+'</span></td>' +
+      '<td class="aa-fin-amount '+t.type+'">'+(t.type === "income" ? "+" : "−")+formatAmount(t.amount)+'</td>' +
+      '<td class="aa-fin-actions"><button type="button" class="aa-del-btn" data-action="delete-fin" data-id="'+t.id+'" aria-label="Excluir '+desc+'">'+ICONS.trash+'</button></td>' +
+    '</tr>'
   );
 }
 
+/* Saldo dos últimos 6 meses: negativo à esquerda do eixo, positivo à direita. */
 function balanceHistoryHTML(){
-  var baseD = new Date();
-  var months = [];
-  for (var i = 5; i >= 0; i--) months.push(new Date(baseD.getFullYear(), baseD.getMonth() - i, 1));
-  var data = months.map(function(d){
-    var prefix = d.getFullYear() + "-" + pad(d.getMonth()+1);
-    var tx = state.finTransactions.filter(function(t){ return t.date && t.date.indexOf(prefix) === 0; });
-    var inc = tx.filter(function(t){ return t.type === "income"; }).reduce(function(s,t){ return s+t.amount; }, 0);
-    var exp = tx.filter(function(t){ return t.type === "expense"; }).reduce(function(s,t){ return s+t.amount; }, 0);
-    return { label: MONTHS[d.getMonth()].slice(0,3)+" "+d.getFullYear(), balance: inc - exp };
-  });
+  var base = fromISO(today);
+  var data = [];
+  for (var i = 5; i >= 0; i--) {
+    var d = new Date(base.getFullYear(), base.getMonth() - i, 1);
+    data.push({ label: MONTHS[d.getMonth()].slice(0,3).toLowerCase(), year: d.getFullYear(), balance: monthResult(d.getFullYear(), d.getMonth()) });
+  }
   var maxAbs = data.reduce(function(mx,d){ return Math.max(mx, Math.abs(d.balance)); }, 0);
-  return data.map(function(d){
-    var pct = maxAbs > 0 ? Math.max(3, Math.round((Math.abs(d.balance)/maxAbs)*100)) : 0;
-    var positive = d.balance >= 0;
+  return '<div class="aa-balance" role="list">' + data.map(function(d){
+    var zero = Math.abs(d.balance) < 0.005;
+    var pct = (!zero && maxAbs > 0) ? Math.max(2, Math.round(Math.abs(d.balance) / maxAbs * 100)) : 0;
+    var value = zero ? "—" : formatSignedAmount(d.balance);
     return (
-      '<div class="aa-bar-row">' +
-        '<div class="aa-bar-label">'+d.label+'</div>' +
-        '<div class="aa-bar-track"><div class="aa-bar-fill" style="width:'+pct+'%;background:'+(positive ? "var(--success)" : "var(--danger)")+'"></div></div>' +
-        '<div class="aa-bar-value">'+(positive?"+ ":"− ")+formatBRL(Math.abs(d.balance))+'</div>' +
+      '<div class="aa-balance-row" role="listitem" aria-label="'+d.label+' '+d.year+': '+(zero ? "sem movimento" : value)+'">' +
+        '<span class="aa-mono aa-balance-label" aria-hidden="true">'+d.label+'</span>' +
+        '<span class="aa-balance-neg" aria-hidden="true"><span style="width:'+(d.balance < 0 ? pct : 0)+'%"></span></span>' +
+        '<span class="aa-balance-pos" aria-hidden="true"><span style="width:'+(d.balance > 0 ? pct : 0)+'%"></span></span>' +
+        '<span class="aa-balance-value'+(zero ? " zero" : d.balance < 0 ? " negative" : "")+'" aria-hidden="true">'+value+'</span>' +
       '</div>'
     );
-  }).join("");
+  }).join("") + '</div>';
 }
 
-/* ---------------- Notas soltas ---------------- */
 function financeHTML(){
   var y = state.finMonth.y, m = state.finMonth.m;
   var monthTx = getFinMonthTransactions();
-  var income = monthTx.filter(function(t){ return t.type === "income"; }).reduce(function(s,t){ return s + t.amount; }, 0);
-  var expense = monthTx.filter(function(t){ return t.type === "expense"; }).reduce(function(s,t){ return s + t.amount; }, 0);
+  var incomeTx = monthTx.filter(function(t){ return t.type === "income"; });
+  var expenseTx = monthTx.filter(function(t){ return t.type === "expense"; });
+  var income = sumByType(monthTx, "income");
+  var expense = sumByType(monthTx, "expense");
   var balance = income - expense;
+  var diffPrev = balance - monthResult(y, m - 1);
 
   var spentByCat = {};
-  monthTx.filter(function(t){ return t.type === "expense"; }).forEach(function(t){
-    spentByCat[t.category] = (spentByCat[t.category] || 0) + t.amount;
-  });
+  expenseTx.forEach(function(t){ spentByCat[t.category] = (spentByCat[t.category] || 0) + t.amount; });
   var catIds = Object.keys(spentByCat).sort(function(a,b){ return spentByCat[b] - spentByCat[a]; });
   var maxSpend = catIds.reduce(function(mx,id){ return Math.max(mx, spentByCat[id], finCatById(id).budget || 0); }, 0);
+  var topCat = catIds.length ? finCatById(catIds[0]) : null;
+
+  var kpis =
+    kpiHTML("Entradas", formatAmount(income), incomeTx.length + (incomeTx.length === 1 ? " lançamento" : " lançamentos"), { tone: "gain" }) +
+    kpiHTML("Saídas", formatAmount(expense), expenseTx.length + (expenseTx.length === 1 ? " lançamento" : " lançamentos")) +
+    kpiHTML("Resultado", formatSignedAmount(balance), formatSignedAmount(diffPrev)+" vs. mês anterior", { tone: balance < 0 ? "late" : "" }) +
+    kpiHTML("Maior gasto", topCat ? escapeHtml(topCat.name) : "—", topCat ? Math.round(spentByCat[topCat.id] / expense * 100)+"% das saídas" : "sem saídas no mês");
 
   var barsHTML = catIds.length ? catIds.map(function(catId){
     var cat = finCatById(catId);
     var spent = spentByCat[catId];
-    var pct = maxSpend > 0 ? Math.max(3, Math.round((spent / maxSpend) * 100)) : 0;
+    var pct = maxSpend > 0 ? Math.max(1, Math.round((spent / maxSpend) * 100)) : 0;
     var overBudget = cat.budget != null && spent > cat.budget;
-    var budgetText = cat.budget != null ? (' / '+formatBRL(cat.budget)) : " · defina um orçamento";
+    var share = expense > 0 ? Math.round(spent / expense * 100) : 0;
     return (
-      '<div class="aa-bar-row" data-action="edit-budget" data-id="'+cat.id+'" title="Clique para definir o orçamento">' +
-        '<div class="aa-bar-label"><span class="aa-dot" style="background:'+cat.color+'"></span>'+escapeHtml(cat.name)+'</div>' +
-        '<div class="aa-bar-track"><div class="aa-bar-fill" style="width:'+pct+'%;background:'+(overBudget ? "var(--danger)" : cat.color)+'"></div></div>' +
-        '<div class="aa-bar-value">'+formatBRL(spent)+budgetText+'</div>' +
-      '</div>'
+      '<button type="button" class="aa-spend-row'+(overBudget ? " over" : "")+'" data-action="edit-budget" data-id="'+cat.id+'" title="Definir orçamento de '+escapeHtml(cat.name)+'">' +
+        '<span class="aa-spend-head">' +
+          '<span class="aa-spend-name">'+escapeHtml(cat.name)+'</span>' +
+          '<span class="aa-spend-value"><span class="aa-muted">'+share+'%</span>'+formatAmount(spent)+(cat.budget != null ? '<span class="aa-muted"> / '+formatAmount(cat.budget)+'</span>' : '')+'</span>' +
+        '</span>' +
+        '<span class="aa-spend-track"><span style="width:'+pct+'%;background:'+(overBudget ? "var(--late)" : cat.color)+'"></span></span>' +
+      '</button>'
     );
-  }).join("") : '<div class="empty">Nenhum gasto registrado nesse mês.</div>';
+  }).join("") : '<div class="aa-empty">Nenhum gasto registrado nesse mês.</div>';
 
-  var filters =
-    finFilterChip("all","Todas","filter-fin-type", state.finFilter.type === "all") +
-    finFilterChip("expense","Saídas","filter-fin-type", state.finFilter.type === "expense") +
-    finFilterChip("income","Entradas","filter-fin-type", state.finFilter.type === "income") +
-    '<span class="aa-filter-sep"></span>' +
-    finFilterChip("all","Todas categorias","filter-fin-cat", state.finFilter.cat === "all");
-  filters += categoriesAlpha(state.finCategories).map(function(c){
-    var active = state.finFilter.cat === c.id;
-    var style = active ? ' style="background:'+c.color+';border-color:'+c.color+';color:#fff"' : "";
-    return '<button class="aa-filter-chip '+(active?"active":"")+'"'+style+' data-action="filter-fin-cat" data-value="'+c.id+'">'+escapeHtml(c.name)+'</button>';
+  var typeFilter = [["all","Todas"],["expense","Saídas"],["income","Entradas"]].map(function(o){
+    var active = state.finFilter.type === o[0];
+    return '<button type="button" class="aa-seg-btn'+(active ? " active" : "")+'" data-action="filter-fin-type" data-value="'+o[0]+'" aria-pressed="'+active+'">'+o[1]+'</button>';
+  }).join("");
+  var catOptions = '<option value="all">Todas as categorias</option>' + categoriesAlpha(state.finCategories).map(function(c){
+    return '<option value="'+c.id+'"'+(state.finFilter.cat === c.id ? " selected" : "")+'>'+escapeHtml(c.name)+'</option>';
   }).join("");
 
   var listTx = monthTx
     .filter(function(t){ return state.finFilter.type === "all" || t.type === state.finFilter.type; })
     .filter(function(t){ return state.finFilter.cat === "all" || t.category === state.finFilter.cat; })
     .sort(function(a,b){ return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
-  var rows = listTx.length ? listTx.map(finRowHTML).join("") : '<div class="empty" style="padding:16px 0">Nenhuma transação aqui.</div>';
+  var rows = listTx.length
+    ? listTx.map(finRowHTML).join("")
+    : '<tr><td colspan="5" class="aa-empty">Nenhuma transação aqui.</td></tr>';
+
+  var isCurrentMonth = monthPrefix(y, m) === today.slice(0, 7);
 
   return (
-    '<div class="aa-cal-header">' +
-      '<h2>'+MONTHS[m].toLowerCase()+' '+y+'</h2>' +
-      '<div class="aa-cal-nav">' +
-        '<button data-action="prev-fin-month">'+ICONS.left+'</button>' +
-        '<button data-action="next-fin-month">'+ICONS.right+'</button>' +
+    '<div class="aa-view-head">' +
+      '<h2 class="aa-view-title">'+MONTHS[m]+' '+y+'</h2>' +
+      '<div class="aa-segmented">' +
+        '<button type="button" class="aa-seg-btn aa-seg-icon" data-action="prev-fin-month" aria-label="Mês anterior">'+ICONS.left+'</button>' +
+        '<button type="button" class="aa-seg-btn" data-action="this-fin-month"'+(isCurrentMonth ? " disabled" : "")+'>Este mês</button>' +
+        '<button type="button" class="aa-seg-btn aa-seg-icon" data-action="next-fin-month" aria-label="Próximo mês">'+ICONS.right+'</button>' +
       '</div>' +
     '</div>' +
-    '<div class="aa-stats-row">' +
-      statCard(formatBRL(income), "entradas") +
-      statCard(formatBRL(expense), "saídas") +
-      statCard(formatBRL(balance), "saldo") +
-    '</div>' +
-    '<div class="aa-panel" style="margin-bottom:18px">' +
-      '<h2>Saldo nos últimos 6 meses</h2>' +
-      balanceHistoryHTML() +
-    '</div>' +
-    '<div class="aa-panel" style="margin-bottom:18px">' +
-      '<h2>Gastos por categoria <span style="font-weight:400;color:var(--text-muted);font-size:11.5px">(clique numa barra para definir orçamento)</span></h2>' +
-      barsHTML +
-    '</div>' +
-    '<div class="aa-filters">'+filters+'<button type="button" class="aa-catmgr-link" data-action="open-cat-manager" data-kind="fin" style="margin-left:auto">Gerenciar categorias</button></div>' +
-    '<div class="aa-task-list">'+rows+'</div>'
+    '<div class="aa-kpis">' + kpis + '</div>' +
+    '<div class="aa-columns">' +
+      '<section class="aa-col aa-col-wide" aria-labelledby="fin-tx-h">' +
+        '<div class="aa-col-head aa-col-head-tools">' +
+          '<h2 class="aa-mono" id="fin-tx-h">Transações · '+listTx.length+'</h2>' +
+          '<div class="aa-segmented" role="group" aria-label="Tipo">'+typeFilter+'</div>' +
+          '<select id="fin-cat-filter" class="aa-select" aria-label="Filtrar por categoria">'+catOptions+'</select>' +
+        '</div>' +
+        '<div class="aa-table-wrap">' +
+          '<table class="aa-table">' +
+            '<thead><tr class="aa-mono">' +
+              '<th scope="col" class="aa-fin-date">Data</th>' +
+              '<th scope="col">Descrição</th>' +
+              '<th scope="col" class="aa-fin-cat">Categoria</th>' +
+              '<th scope="col" class="aa-fin-amount">Valor (R$)</th>' +
+              '<th scope="col" class="aa-fin-actions"><span class="aa-sr-only">Ações</span></th>' +
+            '</tr></thead>' +
+            '<tbody>'+rows+'</tbody>' +
+            '<tfoot><tr>' +
+              '<th scope="row" colspan="3" class="aa-mono">Resultado do mês</th>' +
+              '<td class="aa-fin-amount aa-fin-total">'+formatSignedAmount(balance)+'</td>' +
+              '<td></td>' +
+            '</tr></tfoot>' +
+          '</table>' +
+        '</div>' +
+      '</section>' +
+      '<div class="aa-col aa-col-side">' +
+        '<section aria-labelledby="fin-cat-h">' +
+          columnHeadHTML("fin-cat-h", "Saídas por categoria", '<button type="button" class="aa-text-btn aa-mono" data-action="open-cat-manager" data-kind="fin">Categorias</button>') +
+          '<div class="aa-spend">'+barsHTML+'</div>' +
+          (catIds.length ? '<p class="aa-hint">Clique numa categoria para definir o orçamento.</p>' : '') +
+        '</section>' +
+        '<section class="aa-col-block" aria-labelledby="fin-hist-h">' +
+          columnHeadHTML("fin-hist-h", "Saldo · 6 meses") +
+          balanceHistoryHTML() +
+        '</section>' +
+      '</div>' +
+    '</div>'
   );
 }
-function finFilterChip(value, label, action, active){
-  return '<button class="aa-filter-chip '+(active?"active":"")+'" data-action="'+action+'" data-value="'+value+'">'+label+'</button>';
-}
-

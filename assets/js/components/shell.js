@@ -27,22 +27,23 @@ function renderShell(){
   }
 
   var statusLabel = syncStatus === "ok" ? "Sincronizado" : syncStatus === "connecting" ? "Conectando…" : syncStatus === "error" ? "Sem conexão com a nuvem" : "Modo local";
-  var currentAccentHex = state.theme === "dark" ? (ACCENT_PRESETS[state.accentColor]||ACCENT_PRESETS.blue).dark : (ACCENT_PRESETS[state.accentColor]||ACCENT_PRESETS.blue).light;
+  var currentAccentHex = accentHex(state.accentColor);
   var accentSwatches = Object.keys(ACCENT_PRESETS).map(function(key){
-    var hex = state.theme === "dark" ? ACCENT_PRESETS[key].dark : ACCENT_PRESETS[key].light;
-    return '<button type="button" class="aa-accent-swatch '+(state.accentColor===key?"selected":"")+'" style="background:'+hex+'" data-action="set-accent" data-accent="'+key+'" title="'+key+'"></button>';
+    var label = ACCENT_LABELS[key] || key;
+    return '<button type="button" class="aa-accent-swatch '+(state.accentColor===key?"selected":"")+'" style="background:'+accentHex(key)+'" data-action="set-accent" data-accent="'+key+'" title="'+label+'" aria-label="'+label+'"></button>';
   }).join("");
 
   app.innerHTML =
     '<div class="aa-sidebar">' +
-      '<div class="aa-brand">Agenda</div>' +
-      '<nav class="aa-nav">' +
+      '<div class="aa-brand"><span class="aa-brand-mark" aria-hidden="true"></span>Agenda</div>' +
+      '<nav class="aa-nav" aria-label="Principal">' +
         navBtn("dashboard","dashboard","Painel") +
         navBtn("calendar","calendar","Calendário") +
         navBtn("finance","wallet","Finanças") +
         navBtn("notes","notes","Notas") +
         navBtn("tasks","tasks","Tarefas") +
       '</nav>' +
+      '<div class="aa-sync-line aa-mono'+(syncStatus==="error"?" error":"")+'"><span class="aa-sync-dot" aria-hidden="true"></span>'+statusLabel+'</div>' +
       '<div class="aa-settings">' +
         '<button class="aa-settings-trigger '+(settingsOpen?"open":"")+'" data-action="toggle-settings" aria-expanded="'+(settingsOpen?"true":"false")+'" aria-label="Abrir opções">' +
           '<span class="aa-settings-bars" aria-hidden="true"><span></span><span></span><span></span></span>' +
@@ -57,7 +58,7 @@ function renderShell(){
           '<button class="aa-settings-item" data-action="toggle-accent-picker">' +
             '<span class="aa-settings-color" style="background:'+currentAccentHex+'"></span>' +
             '<span class="aa-settings-item-label">Cor de destaque</span>' +
-            '<span class="aa-settings-item-value">'+state.accentColor+'</span>' +
+            '<span class="aa-settings-item-value">'+(ACCENT_LABELS[state.accentColor] || state.accentColor)+'</span>' +
           '</button>' +
           (accentPickerOpen ? '<div class="aa-accent-dropdown">'+accentSwatches+'</div>' : '') +
           '<div class="aa-settings-divider"></div>' +
@@ -72,11 +73,11 @@ function renderShell(){
     '<div class="aa-main">' +
       (syncStatus === "not-configured" ? '<div class="aa-banner">Sincronização com a nuvem não configurada — dados salvos só neste navegador.</div>' : "") +
       '<header class="aa-topbar">' +
-        '<div>' +
+        '<div class="aa-topbar-title">' +
+          '<p class="aa-mono">'+formatKickerDate(today)+'</p>' +
           '<h1>'+viewTitle()+'</h1>' +
-          '<p>'+formatLongDate(today)+'</p>' +
         '</div>' +
-        (state.view === "notes" ? "" : '<button class="aa-add-btn" data-action="open-add">'+ICONS.plus+' '+(state.view==="finance"?"Nova transação":"Nova tarefa")+'</button>') +
+        (state.view === "notes" ? "" : '<button class="aa-add-btn" data-action="open-add" aria-label="'+(state.view==="finance"?"Nova transação":"Nova tarefa")+'">'+ICONS.plus+'<span class="aa-add-btn-label">'+(state.view==="finance"?"Nova transação":"Nova tarefa")+'</span></button>') +
       '</header>' +
       '<div class="aa-content" id="content"></div>' +
     '</div>' +
@@ -87,8 +88,22 @@ function renderShell(){
   renderContent();
 }
 
+function navCount(view){
+  if (view === "tasks") return state.tasks.filter(function(t){ return !t.done; }).length;
+  if (view === "notes") return state.notes.length;
+  return "";
+}
 function navBtn(view, icon, label){
-  return '<button class="aa-nav-btn '+(state.view===view?"active":"")+'" data-action="set-view" data-view="'+view+'">'+ICONS[icon]+'<span class="aa-label">'+label+'</span></button>';
+  var active = state.view === view;
+  var count = navCount(view);
+  return '<button class="aa-nav-btn '+(active?"active":"")+'" data-action="set-view" data-view="'+view+'"'+(active?' aria-current="page"':'')+'>'+ICONS[icon]+'<span class="aa-label">'+label+'</span><span class="aa-nav-count" data-count-for="'+view+'">'+(count || "")+'</span></button>';
+}
+// Atualiza os contadores do menu sem recriar a interface inteira.
+function updateNavCounts(){
+  document.querySelectorAll(".aa-nav-count[data-count-for]").forEach(function(el){
+    var count = navCount(el.getAttribute("data-count-for"));
+    el.textContent = count || "";
+  });
 }
 function viewTitle(){
   if (state.view === "dashboard") return "Painel";
@@ -105,5 +120,6 @@ function renderContent(){
   else if (state.view === "finance") el.innerHTML = financeHTML();
   else if (state.view === "notes") { el.innerHTML = notesHTML(); }
   else el.innerHTML = tasksViewHTML();
+  updateNavCounts();
 }
 

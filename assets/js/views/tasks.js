@@ -45,7 +45,7 @@ function tasksViewHTML(){
     '</div>';
 
   var filters =
-    '<div class="aa-status-filters">'+statusFilters+'</div>' +
+    '<div class="aa-segmented" role="group" aria-label="Status">'+statusFilters+'</div>' +
     categoryFilter +
     '<button type="button" class="aa-catmgr-link aa-task-filter-manager" data-action="open-cat-manager" data-kind="task">Gerenciar categorias</button>';
 
@@ -55,11 +55,11 @@ function tasksViewHTML(){
   var withDateRows = withDateList.length ? withDateList.map(function(t){ return taskRowHTML(t, { showDate: true }); }).join("") : '<div class="empty" style="padding:16px 0">Nenhuma tarefa com data.</div>';
 
   return '<div class="aa-filters">'+filters+'</div>' +
-    '<h2 class="aa-section-title">Sem data</h2><div class="aa-task-list" style="margin-bottom:22px">'+noDateRows+'</div>' +
-    '<h2 class="aa-section-title">Com data</h2><div class="aa-task-list">'+withDateRows+'</div>';
+    '<h2 class="aa-section-title aa-mono">Sem data</h2><div class="aa-task-list">'+noDateRows+'</div>' +
+    '<h2 class="aa-section-title aa-mono">Com data</h2><div class="aa-task-list">'+withDateRows+'</div>';
 }
 function filterChip(value, label, active, kind){
   var action = kind === "status" ? "filter-status" : "filter-cat";
-  return '<button class="aa-filter-chip '+(active?"active":"")+'" data-action="'+action+'" data-value="'+value+'">'+label+'</button>';
+  return '<button type="button" class="aa-seg-btn '+(active?"active":"")+'" data-action="'+action+'" data-value="'+value+'" aria-pressed="'+active+'">'+label+'</button>';
 }
 

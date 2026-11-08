@@ -36,7 +36,7 @@ function loadJSON(key, fallback, userId){
 function save(key, value, userId){
   if (!storageOK) return false;
   try { localStorage.setItem(localCacheKey(key, userId), JSON.stringify(value)); return true; }
-  catch(e){ storageOK = false; console.error("NÃ£o foi possÃ­vel salvar no armazenamento local:", e); return false; }
+  catch(e){ storageOK = false; console.error("Não foi possível salvar no armazenamento local:", e); return false; }
 }
 function stableJson(value){
   if (Array.isArray(value)) return "["+value.map(stableJson).join(",")+"]";

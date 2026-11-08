@@ -1,10 +1,10 @@
 /* ---------------- Constantes ---------------- */
 var PALETTE = ["#E5484D","#E56B5D","#E87922","#C96A3D","#D49A00","#B89B16","#46A758","#3E7C59","#2AAFA3","#258F9C","#3478F6","#2997C8","#3158B7","#5750C9","#7E57C2","#9B51C7","#C23A9A","#D9468A","#C94F76","#9A6842","#59636E","#7A7F87","#52606D","#7A5C9E"];
 var DEFAULT_CATEGORIES = [
-  { id: "estudos", name: "Estudos", color: PALETTE[0] },
-  { id: "trabalho", name: "Trabalho", color: PALETTE[1] },
-  { id: "pessoal", name: "Pessoal", color: PALETTE[2] },
-  { id: "projetos", name: "Projetos", color: PALETTE[3] }
+  { id: "estudos", name: "Estudos", color: PALETTE[10] },
+  { id: "trabalho", name: "Trabalho", color: PALETTE[14] },
+  { id: "pessoal", name: "Pessoal", color: PALETTE[6] },
+  { id: "projetos", name: "Projetos", color: PALETTE[2] }
 ];
 var NOTE_COLORS = [
   "#FFF3A3", "#FFD1DC", "#C9E7FF", "#D4F5D4", "#FFDDB3", "#E3D7FF",
@@ -17,6 +17,8 @@ var NOTE_COLOR_NAMES = [
   "Areia", "Salmão", "Cinza azulado", "Cinza", "Sálvia", "Rosa antigo"
 ];
 var ACCENT_PRESETS = {
+  amber:  { light: "#9A5B00", dark: "#E3A13B" },
+  graphite: { light: "#16181B", dark: "#E7E9EC" },
   blue:   { light: "#007AFF", dark: "#0A84FF" },
   indigo: { light: "#5856D6", dark: "#5E5CE6" },
   purple: { light: "#AF52DE", dark: "#BF5AF2" },
@@ -31,11 +33,29 @@ function hexToRgba(hex, alpha){
   var r = parseInt(h.substring(0,2),16), g = parseInt(h.substring(2,4),16), b = parseInt(h.substring(4,6),16);
   return "rgba("+r+","+g+","+b+","+alpha+")";
 }
+var ACCENT_LABELS = {
+  amber: "Âmbar", graphite: "Grafite", blue: "Azul", indigo: "Índigo", purple: "Roxo",
+  pink: "Rosa", red: "Vermelho", orange: "Laranja", green: "Verde", teal: "Turquesa"
+};
+function accentHex(key){
+  var preset = ACCENT_PRESETS[key] || ACCENT_PRESETS.amber;
+  return state.theme === "dark" ? preset.dark : preset.light;
+}
+// Escolhe texto claro ou escuro sobre a cor de destaque (luminância relativa WCAG).
+function readableTextOn(hex){
+  var h = hex.replace("#","");
+  var lin = [0,2,4].map(function(i){
+    var c = parseInt(h.substring(i,i+2),16) / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  });
+  var lum = 0.2126*lin[0] + 0.7152*lin[1] + 0.0722*lin[2];
+  return (lum + 0.05) / 0.05 > 1.05 / (lum + 0.05) ? "#14110B" : "#FFFFFF";
+}
 function applyAccentColor(){
-  var preset = ACCENT_PRESETS[state.accentColor] || ACCENT_PRESETS.blue;
-  var hex = state.theme === "dark" ? preset.dark : preset.light;
+  var hex = accentHex(state.accentColor);
   document.documentElement.style.setProperty("--accent", hex);
-  document.documentElement.style.setProperty("--accent-soft", hexToRgba(hex, state.theme === "dark" ? 0.22 : 0.12));
+  document.documentElement.style.setProperty("--on-accent", readableTextOn(hex));
+  document.documentElement.style.setProperty("--accent-soft", hexToRgba(hex, state.theme === "dark" ? 0.16 : 0.10));
 }
 var FIN_DEFAULT_CATEGORIES = [
   { id: "alimentacao", name: "Alimentação", color: PALETTE[4], budget: null },
@@ -72,6 +92,19 @@ function toISO(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getD
 function todayISO(){ return toISO(new Date()); }
 function fromISO(iso){ var p = iso.split("-").map(Number); return new Date(p[0], p[1]-1, p[2]); }
 function formatLongDate(iso){ var d = fromISO(iso); return WEEKDAY_LONG[d.getDay()]+", "+d.getDate()+" de "+MONTHS[d.getMonth()].toLowerCase(); }
+function isoWeekNumber(iso){
+  var d = fromISO(iso);
+  var target = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 3 - ((d.getDay() + 6) % 7));
+  var firstThursday = new Date(target.getFullYear(), 0, 4);
+  return 1 + Math.round(((target - firstThursday) / 86400000 - 3 + ((firstThursday.getDay() + 6) % 7)) / 7);
+}
+// "Sáb · 07.11.2026 · Semana 45" (o CSS coloca em caixa alta)
+function formatKickerDate(iso){
+  var d = fromISO(iso);
+  return WEEKDAYS[d.getDay()]+" · "+pad(d.getDate())+"."+pad(d.getMonth()+1)+"."+d.getFullYear()+" · Semana "+isoWeekNumber(iso);
+}
+// "08.11"
+function formatDayMonth(iso){ var d = fromISO(iso); return pad(d.getDate())+"."+pad(d.getMonth()+1); }
 function formatShortDate(iso){ var d = fromISO(iso); return pad(d.getDate())+" "+MONTHS[d.getMonth()].slice(0,3).toLowerCase(); }
 function formatContextualDate(iso){
   var target = fromISO(iso);

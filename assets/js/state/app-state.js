@@ -28,7 +28,7 @@ var state = {
   userHolidays: [],
   dashboardDismissedHolidays: [],
   holidayModal: null, // { editingId: string|null }
-  accentColor: "blue"
+  accentColor: "amber"
 };
 
 function catById(id){ return state.categories.find(function(c){ return c.id === id; }) || state.categories[0]; }
@@ -69,7 +69,7 @@ function resetAccountState(){
   state.notes = [];
   state.userHolidays = [];
   state.dashboardDismissedHolidays = [];
-  state.accentColor = "blue";
+  state.accentColor = "amber";
   state.modal = null;
   state.finModal = null;
   state.holidayModal = null;
@@ -147,7 +147,7 @@ async function initApp(){
       loadData("agenda-fin-transactions", []),
       loadData("agenda-fin-categories", FIN_DEFAULT_CATEGORIES),
       loadData("agenda-notes", []),
-      loadData("agenda-accent-color", "blue"),
+      loadData("agenda-accent-color", "amber"),
       loadData("agenda-holidays", []),
       loadData("agenda-dashboard-holiday-dismissals", [])
     ]);
@@ -158,7 +158,7 @@ async function initApp(){
     state.finTransactions = validRecords(r[3]);
     state.finCategories = cloneCategories(r[4], FIN_DEFAULT_CATEGORIES);
     state.notes = validRecords(r[5]);
-    state.accentColor = ACCENT_PRESETS[r[6]] ? r[6] : "blue";
+    state.accentColor = ACCENT_PRESETS[r[6]] ? r[6] : "amber";
     state.userHolidays = validRecords(r[7]);
     state.dashboardDismissedHolidays = Array.isArray(r[8]) ? r[8].filter(function(key){ return typeof key === "string"; }) : [];
     var migrated = false;
@@ -254,7 +254,7 @@ function subscribeRealtime(userId){
           notesDirtyFromRemote = true;
         }
       }
-      else if (key === "agenda-accent-color" && value != null) { state.accentColor = ACCENT_PRESETS[value] ? value : "blue"; save(key, state.accentColor); }
+      else if (key === "agenda-accent-color" && value != null) { state.accentColor = ACCENT_PRESETS[value] ? value : "amber"; save(key, state.accentColor); }
       else if (key === "agenda-holidays") { state.userHolidays = validRecords(value); save(key, state.userHolidays); }
       else if (key === "agenda-dashboard-holiday-dismissals") { state.dashboardDismissedHolidays = Array.isArray(value) ? value.filter(function(item){ return typeof item === "string"; }) : []; save(key, state.dashboardDismissedHolidays); }
       // Só evita o re-render se o usuário estiver de fato editando/arrastando uma nota.

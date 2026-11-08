@@ -43,7 +43,7 @@ function calendarHTML(){
     var extra = dayTasks.length - visible.length;
     var chips = visible.map(function(t){
       var cat = catById(t.category);
-      return '<span class="aa-cal-chip '+(t.done?"done":"")+'" style="background:'+cat.color+'" data-action="edit-task" data-id="'+t.id+'" data-stop="1" title="'+escapeHtml(t.title)+'">'+escapeHtml(t.title)+'</span>';
+      return '<span class="aa-cal-chip '+(t.done?"done":"")+'" style="--cat:'+cat.color+'" data-action="edit-task" data-id="'+t.id+'" data-stop="1" title="'+escapeHtml(t.title)+'">'+escapeHtml(t.title)+'</span>';
     }).join("");
     var holidayChips = dayHolidays.map(function(holiday){
       return '<span class="aa-cal-holiday '+(holiday.id?'custom':'')+'" '+(holiday.id?'data-action="edit-user-holiday" data-id="'+escapeHtml(holiday.id)+'"':'')+' data-stop="1" title="Feriado — '+escapeHtml(holiday.scope)+(holiday.id?' · clique para editar':'')+'">'+escapeHtml(holiday.name)+'</span>';
@@ -57,13 +57,15 @@ function calendarHTML(){
     );
   }).join("");
 
+  var isCurrentMonth = y+"-"+pad(m+1) === today.slice(0, 7);
   return (
-    '<div class="aa-cal-header">' +
-      '<h2>'+MONTHS[m].toLowerCase()+' '+y+'</h2>' +
-      '<div class="aa-cal-nav">' +
-        '<button type="button" class="aa-cal-add-holiday" data-action="open-holiday-modal" title="Adicionar feriado pessoal">+ Feriado</button>' +
-        '<button data-action="prev-month">'+ICONS.left+'</button>' +
-        '<button data-action="next-month">'+ICONS.right+'</button>' +
+    '<div class="aa-view-head">' +
+      '<h2 class="aa-view-title">'+MONTHS[m]+' '+y+'</h2>' +
+      '<button type="button" class="aa-text-btn aa-mono" data-action="open-holiday-modal">+ Feriado pessoal</button>' +
+      '<div class="aa-segmented">' +
+        '<button type="button" class="aa-seg-btn aa-seg-icon" data-action="prev-month" aria-label="Mês anterior">'+ICONS.left+'</button>' +
+        '<button type="button" class="aa-seg-btn" data-action="this-month"'+(isCurrentMonth ? " disabled" : "")+'>Hoje</button>' +
+        '<button type="button" class="aa-seg-btn aa-seg-icon" data-action="next-month" aria-label="Próximo mês">'+ICONS.right+'</button>' +
       '</div>' +
     '</div>' +
     '<div class="aa-cal-grid">'+grid+'</div>'

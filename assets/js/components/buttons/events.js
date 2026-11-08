@@ -23,8 +23,8 @@ document.addEventListener("click", function(e){
       resetAccountState();
       renderLogin();
     }).catch(function(error){
-      console.error("NÃ£o foi possÃ­vel encerrar a sessÃ£o:", error);
-      authError = "NÃ£o foi possÃ­vel sair. Tente novamente.";
+      console.error("Não foi possível encerrar a sessão:", error);
+      authError = "Não foi possível sair. Tente novamente.";
       renderLogin();
     });
   } else if (action === "set-view" || action === "goto-view") {
@@ -71,9 +71,6 @@ document.addEventListener("click", function(e){
     }
   } else if (action === "toggle-dismissed-holidays") {
     dashboardShowDismissedHolidays = !dashboardShowDismissedHolidays;
-    renderContent();
-  } else if (action === "toggle-dismissed-this-week-holidays") {
-    dashboardShowDismissedThisWeekHolidays = !dashboardShowDismissedThisWeekHolidays;
     renderContent();
   } else if (action === "close-holiday-modal") {
     closeHolidayModal();
@@ -190,6 +187,14 @@ document.addEventListener("click", function(e){
   } else if (action === "next-month") {
     var cm2 = state.calMonth;
     state.calMonth = cm2.m === 11 ? { y: cm2.y + 1, m: 0 } : { y: cm2.y, m: cm2.m + 1 };
+    renderContent();
+  } else if (action === "this-month") {
+    var nowCal = fromISO(today);
+    state.calMonth = { y: nowCal.getFullYear(), m: nowCal.getMonth() };
+    renderContent();
+  } else if (action === "this-fin-month") {
+    var nowFin = fromISO(today);
+    state.finMonth = { y: nowFin.getFullYear(), m: nowFin.getMonth() };
     renderContent();
   } else if (action === "filter-status") {
     state.taskFilter.status = el.getAttribute("data-value");
@@ -379,6 +384,13 @@ document.addEventListener("input", function(e){
   colorPickerH=hsv.h; colorPickerS=hsv.s; colorPickerV=hsv.v; colorPickerDraft=hsvToHex(colorPickerH,colorPickerS,colorPickerV);
   colorPickerHexEnterApplied=false;
   updateColorPickerUI();
+});
+
+document.addEventListener("change", function(e){
+  if (e.target.id === "fin-cat-filter") {
+    state.finFilter.cat = e.target.value;
+    renderContent();
+  }
 });
 
 function saveCatManagerName(input){

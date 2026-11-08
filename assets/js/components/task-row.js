@@ -22,24 +22,26 @@ function noDateGroupedHTML(taskList, opts){
 function taskRowHTML(t, opts){
   opts = opts || {};
   var cat = catById(t.category);
+  var title = escapeHtml(t.title);
   var dateBadge = "";
-  if (opts.showDate && t.date) {
+  if (opts.overdue && t.date) {
+    dateBadge = '<span class="aa-task-late aa-mono">Atrasada · '+formatDayMonth(t.date)+'</span>';
+  } else if (opts.showDate && t.date) {
     var displayDate = opts.contextualDate ? formatContextualDate(t.date) : formatShortDate(t.date);
-    dateBadge = '<span class="aa-date-badge '+(opts.overdue?"overdue":"")+'">'+displayDate+'</span>';
+    dateBadge = '<span class="aa-date-badge">'+displayDate+'</span>';
   }
   return (
-    '<div class="aa-task-row" tabindex="0" data-task-id="'+t.id+'" aria-label="'+escapeHtml(t.title)+'">' +
-      '<button class="aa-check '+(t.done?"done":"")+'" data-action="toggle-done" data-id="'+t.id+'">'+(t.done?ICONS.check:"")+'</button>' +
-      (opts.compactCategory ? '' : '<span class="aa-dot" style="background:'+cat.color+'"></span>') +
+    '<div class="aa-task-row'+(opts.overdue?" overdue":"")+'" tabindex="0" data-task-id="'+t.id+'" aria-label="'+title+'">' +
+      '<button type="button" class="aa-check '+(t.done?"done":"")+'" data-action="toggle-done" data-id="'+t.id+'" aria-label="'+(t.done?"Desmarcar ":"Concluir ")+title+'" aria-pressed="'+(t.done?"true":"false")+'">'+(t.done?ICONS.check:"")+'</button>' +
       '<span class="aa-task-content">' +
-        '<span class="aa-task-title '+(t.done?"done":"")+'" data-action="edit-task" data-id="'+t.id+'">'+escapeHtml(t.title)+'</span>' +
+        '<span class="aa-task-title '+(t.done?"done":"")+'" data-action="edit-task" data-id="'+t.id+'">'+title+'</span>' +
         (t.notes ? '<span class="aa-task-notes">'+escapeHtml(t.notes)+'</span>' : '') +
       '</span>' +
       '<span class="aa-task-meta">' +
-        '<span class="aa-cat-chip" style="background:'+cat.color+'">'+escapeHtml(cat.name)+'</span>' +
         dateBadge +
+        '<span class="aa-cat-tag"><span class="aa-cat-tick" style="background:'+cat.color+'"></span>'+escapeHtml(cat.name)+'</span>' +
       '</span>' +
-      '<button class="aa-del-btn" data-action="delete-task" data-id="'+t.id+'">'+ICONS.trash+'</button>' +
+      '<button type="button" class="aa-del-btn" data-action="delete-task" data-id="'+t.id+'" aria-label="Excluir '+title+'">'+ICONS.trash+'</button>' +
     '</div>'
   );
 }
