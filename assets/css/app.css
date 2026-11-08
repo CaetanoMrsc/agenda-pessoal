@@ -94,7 +94,19 @@ button:disabled { cursor: default; }
   border-right: 1px solid var(--line); background: var(--bg);
 }
 .aa-brand { display: flex; align-items: center; gap: 10px; padding: 0 24px 22px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
-.aa-brand-mark { width: 10px; height: 10px; background: var(--accent); flex-shrink: 0; }
+/* Monograma que vira o dia de hoje ao passar o mouse */
+.aa-brand { cursor: default; }
+.aa-brand-mark {
+  display: grid; place-items: center; width: 30px; height: 30px; flex-shrink: 0;
+  border: 1px solid var(--line-strong); border-radius: 4px;
+  font-family: var(--f-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.02em; line-height: 1;
+  overflow: hidden; transition: border-color 0.18s ease;
+}
+.aa-brand-initials, .aa-brand-day { grid-area: 1 / 1; transition: opacity 0.18s ease, transform 0.18s ease; }
+.aa-brand-day { font-size: 13px; font-weight: 600; color: var(--accent); opacity: 0; transform: translateY(6px); }
+.aa-brand:hover .aa-brand-mark { border-color: var(--accent); }
+.aa-brand:hover .aa-brand-initials { opacity: 0; transform: translateY(-6px); }
+.aa-brand:hover .aa-brand-day { opacity: 1; transform: none; }
 .aa-nav { display: flex; flex-direction: column; }
 .aa-nav-btn {
   display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 24px 0 22px;
@@ -271,6 +283,17 @@ button.aa-kpi:hover .aa-kpi-label { color: var(--text); }
   .aa-task-row .aa-del-btn, .aa-fin-row .aa-del-btn, .aa-tl-action { opacity: 1; }
 }
 
+/* Em colunas estreitas (janelas médias), a categoria desce para baixo do
+   título, em vez de espremer o texto. */
+.aa-board-col, .aa-col { container-type: inline-size; }
+@container (max-width: 380px) {
+  .aa-task-row { flex-wrap: wrap; row-gap: 2px; }
+  .aa-task-content { flex: 1 1 0; }
+  .aa-task-meta { order: 3; flex-basis: 100%; padding-left: 30px; gap: 10px; }
+  .aa-tl .aa-task-meta { padding-left: 30px; }
+  .aa-cat-tag { min-width: 0; }
+}
+
 /* Adição rápida: uma linha em branco no fim da lista */
 .aa-quickadd { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 4px; border-bottom: 1px solid transparent; }
 .aa-quickadd:focus-within { border-bottom-color: var(--accent); }
@@ -281,7 +304,7 @@ button.aa-kpi:hover .aa-kpi-label { color: var(--text); }
   color: var(--muted); font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;
 }
 .aa-quickadd button:hover { color: var(--text); border-color: var(--line-strong); }
-.aa-quickadd input:placeholder-shown + button { visibility: hidden; }
+.aa-quickadd input:placeholder-shown + button { display: none; }
 
 /* ---------------- Linha do tempo (próximos dias) ---------------- */
 .aa-tl { position: relative; padding-left: 22px; }

@@ -66,7 +66,9 @@ var FIN_DEFAULT_CATEGORIES = [
   { id: "salario", name: "Salário", color: PALETTE[2], budget: null },
   { id: "outros", name: "Outros", color: PALETTE[6], budget: null }
 ];
-var WEEKDAYS = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
+// Monograma do menu lateral; ao passar o mouse, dá lugar ao dia de hoje.
+var BRAND_INITIALS = "CM";
+var WEEKDAYS =["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
 var MONTHS = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 var WEEKDAY_LONG = ["domingo","segunda-feira","terça-feira","quarta-feira","quinta-feira","sexta-feira","sábado"];
 

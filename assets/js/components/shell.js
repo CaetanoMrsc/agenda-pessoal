@@ -35,7 +35,12 @@ function renderShell(){
 
   app.innerHTML =
     '<div class="aa-sidebar">' +
-      '<div class="aa-brand"><span class="aa-brand-mark" aria-hidden="true"></span>Agenda</div>' +
+      '<div class="aa-brand" title="'+formatLongDate(today)+'">' +
+        '<span class="aa-brand-mark" aria-hidden="true">' +
+          '<span class="aa-brand-initials">'+BRAND_INITIALS+'</span>' +
+          '<span class="aa-brand-day">'+pad(fromISO(today).getDate())+'</span>' +
+        '</span>Agenda' +
+      '</div>' +
       '<nav class="aa-nav" aria-label="Principal">' +
         navBtn("dashboard","dashboard","Painel") +
         navBtn("calendar","calendar","Calendário") +
