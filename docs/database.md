@@ -6,8 +6,8 @@
 > alterações no código possam ser feitas sem precisar reconstruir o
 > contexto do projeto.
 
-**Última atualização:** 2026-10-15\
-**Fonte:** estrutura documentada anteriormente, código atual em `assets/js/` e confirmação do usuário de que a migração foi executada no SQL Editor do Supabase em 2026-10-15. O banco remoto não foi consultado diretamente nesta atualização.
+**Última atualização:** 2026-11-08\
+**Fonte:** estrutura documentada anteriormente, código atual em `assets/js/` e confirmação do usuário de que a migração foi executada no SQL Editor do Supabase em 2026-10-15. O banco remoto não foi consultado diretamente nas atualizações deste documento.
 
 ------------------------------------------------------------------------
 
@@ -20,6 +20,8 @@ Cada conta autenticada possui sua própria agenda privada. Os registros são iso
 Segundo confirmação do usuário, a migração da chave primária já foi executada no projeto Supabase usado pela agenda. As definições abaixo descrevem o esquema após a migração; não foram verificadas por consulta direta ao banco.
 
 O código foi dividido por responsabilidade em `assets/js/core`, `services`, `state`, `views`, `components` (incluindo `components/buttons`) e `features`. Os scripts continuam sendo carregados em ordem pelo `index.html`; essa reorganização não alterou o esquema SQL nem o formato geral de armazenamento.
+
+Na prática, a agenda é usada por uma única pessoa; o suporte a várias contas permanece no código e no esquema. O redesenho visual e as funcionalidades de novembro de 2026 (captura rápida com Ctrl+K, adiar em um clique, animações) **não criaram chaves nem campos novos**: todas operam sobre os formatos descritos abaixo.
 
 A Agenda Pessoal utiliza o **Supabase** como camada de persistência em
 nuvem.
@@ -294,27 +296,31 @@ light
 Armazena uma string identificando o preset de cor:
 
 ``` json
-"blue"
+"amber"
 ```
 
 O valor inicial/fallback é:
 
 ``` text
-blue
+amber
 ```
 
-Presets atualmente definidos no código incluem:
+Presets definidos em `ACCENT_PRESETS` (`assets/js/core/constants-and-helpers.js`), cada um com uma cor para o tema claro e outra para o escuro:
 
 ``` text
+amber      (padrão desde 2026-11-07; antes era blue)
+graphite
 blue
 indigo
 purple
 pink
 red
+orange
+green
+teal
 ```
 
-A lista completa de presets deve ser considerada a existente no
-`index.html` atual.
+Um valor salvo que não exista mais na lista volta para `amber`. Contas que já tinham uma cor salva (por exemplo `"blue"`) continuam com ela. A cor do texto sobre o destaque (`--on-accent`) não é armazenada: é calculada pelo contraste.
 
 ------------------------------------------------------------------------
 
@@ -332,11 +338,18 @@ Feriados criados pela pessoa usuária são salvos como uma lista de objetos:
 
 ## 7.4 Dispensas de feriados no painel --- `agenda-dashboard-holiday-dismissals`
 
-Esta chave guarda uma lista de identificadores de ocorrencias de feriados dispensadas nas secoes "Essa semana" e "A seguir" do painel inicial. Cada identificador inclui a origem e a data da ocorrencia, para que dispensar um feriado em um ano nao o esconda nos anos seguintes.
+Esta chave guarda uma lista de identificadores de ocorrencias de feriados dispensadas na coluna "Próximos 14 dias" do painel inicial (até 2026-11-07, as seções "Essa semana" e "A seguir"; o formato dos identificadores não mudou). Cada identificador inclui a origem e a data da ocorrencia, para que dispensar um feriado em um ano nao o esconda nos anos seguintes.
+
+Formato do identificador:
+
+``` text
+calendar:<âmbito>:<nome>@AAAA-MM-DD    feriado calculado (ex.: calendar:Nacional:Natal@2026-12-25)
+personal:<id>@AAAA-MM-DD               feriado pessoal de agenda-holidays
+```
 
 A dispensa afeta somente o painel: nao marca o feriado como concluido, nao o remove de `agenda-holidays` e nao altera sua exibicao no calendario. Essa colecao e sincronizada como uma preferencia separada.
 
-O painel permite listar separadamente as dispensas de cada periodo e restaurar cada ocorrencia. Restaurar remove seu identificador desta lista, fazendo o feriado voltar a aparecer no painel. Feriados da semana atual aparecem junto com as tarefas em ordem cronologica.
+O painel mostra as dispensas do período pelo botão "Dispensados (n)" e permite restaurar cada ocorrencia. Restaurar remove seu identificador desta lista, fazendo o feriado voltar a aparecer no painel. Feriados aparecem junto com as tarefas na linha do tempo, em ordem cronologica.
 
 ---
 
@@ -448,9 +461,28 @@ weekly   → 12 ocorrências
 monthly  → 12 ocorrências
 ```
 
-### Observação sobre tarefas criadas pelo Quick Add
+### Origens de uma tarefa e campos preenchidos
 
-O recurso de adição rápida cria objetos menores, sem preencher
+  -----------------------------------------------------------------------
+  Origem                              Campos gravados
+  ----------------------------------- -----------------------------------
+  Formulário ("Nova tarefa")          Todos, incluindo `notes`,
+                                      `recurrenceGroupId` e
+                                      `recurrenceIndex`.
+  Captura rápida (Ctrl+K)             Todos; `notes` vazio e campos de
+                                      repetição `null`. Título, `date` e
+                                      `category` vêm da frase digitada.
+  Adição rápida do Painel             Só `id`, `title`, `category`,
+                                      `date` e `done` (ver abaixo).
+  -----------------------------------------------------------------------
+
+**Adiar** (menu da linha da tarefa) altera apenas `date`: hoje,
+amanhã, próxima segunda ou `null` (sem data). Não há registro de
+histórico do adiamento.
+
+### Observação sobre tarefas criadas pela adição rápida do Painel
+
+Os campos "Adicionar…" do Painel criam objetos menores, sem preencher
 explicitamente `notes`, `recurrenceGroupId` e `recurrenceIndex`.
 
 Exemplo:
@@ -1017,6 +1049,14 @@ no Supabase antes de atualizar esta documentação.
   -----------------------------------------------------------------------
   Data                                Alteração
   ----------------------------------- -----------------------------------
+  2026-11-08                          Documentação atualizada após o
+                                      redesenho: cor de destaque padrão
+                                      `amber` e novos presets; painel com
+                                      "Próximos 14 dias"; captura rápida
+                                      (Ctrl+K) e adiar registrados como
+                                      origens/alterações de tarefas. Sem
+                                      chaves, campos ou mudança no
+                                      esquema SQL.
   2026-10-15                          Migração executada no Supabase para
                                       agendas privadas por conta, cache local
                                       isolado e chave composta no `kv_store`;
@@ -1060,7 +1100,7 @@ Supabase
     ├── updated_at  TIMESTAMPTZ DEFAULT now()
 ```
 
-O formulário oferece cadastro público pelo Supabase Auth. Configure o provedor e as URLs de redirecionamento no painel; RLS limita os registros de cada sessão ao próprio `user_id`.
+O formulário oferece cadastro pelo Supabase Auth e RLS limita os registros de cada sessão ao próprio `user_id`. Como a agenda é de uso pessoal, recomenda-se desligar novos cadastros nas configurações de Authentication do Supabase; o formulário continua servindo para entrar.
 
 Dados da aplicação:
 
