@@ -45,6 +45,10 @@
   --ok: #5BB98B;
   --hover: rgba(255, 255, 255, 0.03);
   --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.55), 0 1px 3px rgba(0, 0, 0, 0.4);
+  /* destaque inicial no escuro (login e carregamento) */
+  --accent: #E3A13B;
+  --on-accent: #14110B;
+  --accent-soft: rgba(227, 161, 59, 0.16);
   color-scheme: dark;
 }
 
@@ -147,17 +151,21 @@ button:disabled { cursor: default; }
 .aa-settings-item-icon { width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; color: var(--muted); flex-shrink: 0; }
 .aa-settings-item-label { flex: 1; min-width: 0; }
 .aa-settings-item-value { color: var(--muted); font-size: 12px; }
+.aa-settings-item-icon .aa-icon { width: 15px; height: 15px; }
 .aa-settings-divider { height: 1px; background: var(--line); margin: 4px 6px; }
-.aa-settings-color { width: 14px; height: 14px; flex-shrink: 0; }
 .aa-settings-sync { pointer-events: none; color: var(--muted); }
+.aa-settings-sync.error, .aa-settings-sync.error .aa-settings-item-icon { color: var(--late); }
 .aa-settings-logout, .aa-settings-logout .aa-settings-item-icon { color: var(--late); }
-.aa-accent-dropdown {
-  position: absolute; top: calc(100% + 6px); right: 4px; z-index: 60; width: 168px;
-  display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; padding: 10px;
-  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow-lg);
-}
-.aa-accent-swatch { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--surface); padding: 0; box-shadow: 0 0 0 1px var(--line); }
+/* Cor de destaque: as amostras ficam dentro do próprio painel */
+.aa-settings-group { padding: 8px 9px 10px; }
+.aa-settings-group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; font-size: 13px; }
+.aa-accent-grid { display: grid; grid-template-columns: repeat(5, 22px); justify-content: space-between; row-gap: 10px; }
+.aa-accent-swatch { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--surface); padding: 0; box-shadow: 0 0 0 1px var(--line); transition: transform 0.12s ease; }
+.aa-accent-swatch:hover { transform: scale(1.12); }
 .aa-accent-swatch.selected { box-shadow: 0 0 0 2px var(--text); }
+/* Ponto de aviso no botão Opções quando a nuvem não responde */
+.aa-sync-dot { display: none; width: 7px; height: 7px; border-radius: 50%; background: var(--late); flex-shrink: 0; }
+.aa-sync-dot.show { display: block; }
 
 .aa-main { flex: 1; min-width: 0; height: 100%; overflow-y: auto; display: flex; flex-direction: column; }
 .aa-banner { background: var(--accent-soft); color: var(--text); font-size: 12.5px; padding: 8px 16px; text-align: center; border-bottom: 1px solid var(--line); }
@@ -246,7 +254,7 @@ button.aa-kpi:hover .aa-kpi-label { color: var(--text); }
   transition: background-color 0.12s ease;
 }
 .aa-task-row:hover { background: var(--hover); }
-.aa-task-row:focus-visible { box-shadow: inset 0 0 0 2px var(--accent-soft); }
+.aa-task-row:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); border-radius: 4px; }
 .aa-check {
   width: 16px; height: 16px; flex: none; padding: 0; border: 1.5px solid var(--muted); border-radius: 3px;
   background: transparent; color: var(--on-accent); display: flex; align-items: center; justify-content: center;
@@ -267,6 +275,7 @@ button.aa-kpi:hover .aa-kpi-label { color: var(--text); }
 .aa-task-meta { display: flex; align-items: center; gap: 14px; flex: none; }
 .aa-task-late { color: var(--late); white-space: nowrap; margin-top: 1px; }
 .aa-date-badge { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.aa-date-badge.late { color: var(--late); font-weight: 500; }
 .aa-cat-tag { display: inline-flex; align-items: center; gap: 8px; min-width: 96px; max-width: 150px; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .aa-cat-tick { width: 3px; height: 14px; flex: none; border-radius: 1px; }
 .aa-del-btn {
@@ -328,6 +337,7 @@ html.vt-prev::view-transition-new(aa-content) { animation: aa-vt-in-left 220ms c
 
 /* Adiar em um clique */
 .aa-postpone { position: relative; flex: none; display: inline-flex; }
+.aa-postpone-spacer { width: 24px; } /* tarefa concluída: mantém as colunas alinhadas */
 .aa-postpone-menu {
   position: absolute; right: 0; top: calc(100% + 4px); z-index: 35; min-width: 220px;
   display: flex; flex-direction: column; padding: 4px;
@@ -385,27 +395,39 @@ html.vt-prev::view-transition-new(aa-content) { animation: aa-vt-in-left 220ms c
 
 /* Aviso curto (confirmações) */
 .aa-toast {
-  position: fixed; left: 50%; bottom: 24px; z-index: 80; max-width: calc(100vw - 32px);
+  position: fixed; left: 50%; bottom: 24px; z-index: 95; max-width: calc(100vw - 32px);
+  display: flex; align-items: center; gap: 12px;
   padding: 10px 16px; border-radius: 6px; background: var(--text); color: var(--bg); font-size: 13.5px;
   box-shadow: var(--shadow-lg); pointer-events: none;
   opacity: 0; transform: translate(-50%, 12px); transition: opacity 0.18s ease, transform 0.18s ease;
 }
 .aa-toast.show { opacity: 1; transform: translate(-50%, 0); }
+.aa-toast-text { min-width: 0; }
+.aa-toast-action {
+  display: none; flex: none; min-height: 28px; padding: 0 10px; border: 1px solid transparent; border-radius: 4px;
+  background: transparent; color: inherit; font-size: 13px; font-weight: 600;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.aa-toast.show.has-action { pointer-events: auto; padding-right: 8px; }
+.aa-toast.has-action .aa-toast-action { display: inline-flex; align-items: center; }
+.aa-toast-action:hover { background: rgba(128, 128, 128, 0.28); }
+.aa-toast-action:focus-visible { outline: 2px solid var(--bg); outline-offset: 1px; }
 .aa-flash { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 /* Em colunas estreitas (janelas médias), a categoria desce para baixo do
    título, em vez de espremer o texto. */
 .aa-board-col, .aa-col { container-type: inline-size; }
 @container (max-width: 420px) {
-  /* 1ª linha: caixa + título ocupando tudo. 2ª linha: categoria e, à direita, adiar/excluir. */
+  /* 1ª linha: caixa + título ocupando tudo. 2ª linha: categoria e, à direita, adiar/excluir.
+     --row-indent = largura da caixa + espaço até o título (muda no celular). */
   .aa-task-row { row-gap: 2px; }
-  .aa-task-content { flex: 1 1 calc(100% - 30px); min-width: 0; }
-  .aa-task-meta { order: 3; flex: 1 1 0; min-width: 0; padding-left: 30px; gap: 10px; }
+  .aa-task-content { flex: 1 1 calc(100% - var(--row-indent, 30px)); min-width: 0; }
+  .aa-task-meta { order: 3; flex: 1 1 0; min-width: 0; padding-left: var(--row-indent, 30px); gap: 10px; }
   /* Em colunas estreitas, adiar/excluir só ocupam espaço quando a linha está em uso. */
   .aa-task-row > .aa-postpone, .aa-task-row > .aa-del-btn { order: 4; display: none; }
   .aa-task-row:hover > .aa-postpone, .aa-task-row:focus-within > .aa-postpone, .aa-task-row > .aa-postpone.open,
   .aa-task-row:hover > .aa-del-btn, .aa-task-row:focus-within > .aa-del-btn { display: inline-flex; }
-  .aa-tl .aa-task-meta { padding-left: 30px; }
+  .aa-tl .aa-task-meta { padding-left: var(--row-indent, 30px); }
   .aa-cat-tag { min-width: 0; }
 }
 
@@ -517,6 +539,7 @@ html.vt-prev::view-transition-new(aa-content) { animation: aa-vt-in-left 220ms c
 .aa-catmgr-link { border: none; background: none; color: var(--muted); font-size: 13px; padding: 6px 2px; }
 .aa-catmgr-link:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
 .aa-section-title { margin: 26px 0 4px; color: var(--text); padding-bottom: 8px; border-bottom: 1px solid var(--line-strong); }
+.aa-section-count { margin-left: 10px; color: var(--muted); font-weight: 400; }
 .aa-filters + .aa-section-title { margin-top: 8px; }
 
 /* ---------------- Calendário ---------------- */
@@ -570,6 +593,7 @@ html.vt-prev::view-transition-new(aa-content) { animation: aa-vt-in-left 220ms c
   color: rgba(22,24,27,0.68); display: flex; align-items: center; justify-content: center;
 }
 .aa-note-format-btn { font: 600 13px/1 var(--f-sans); }
+.aa-note-format-btn .aa-icon, .aa-note-tool .aa-icon, .aa-note-handle .aa-del-btn .aa-icon { width: 14px; height: 14px; }
 .aa-note-format-btn:hover, .aa-note-tool:hover, .aa-note-handle .aa-del-btn:hover { background: rgba(0,0,0,0.08); color: rgba(22,24,27,0.95); }
 .aa-note-handle .aa-del-btn:hover { color: #A3301A; }
 .aa-note-tool { position: relative; }
@@ -621,7 +645,26 @@ html.vt-prev::view-transition-new(aa-content) { animation: aa-vt-in-left 220ms c
 #content > .aa-quickadd:focus-within { border-color: var(--accent); }
 
 /* ---------------- Modais ---------------- */
-.aa-modal-overlay { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(10, 12, 14, 0.5); }
+.aa-modal-overlay { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(10, 12, 14, 0.5); animation: aa-overlay-in 0.16s ease both; }
+@keyframes aa-overlay-in { from { opacity: 0; } }
+.aa-catmgr-overlay { z-index: 55; } /* abre por cima do modal de tarefa/transação */
+
+/* Diálogo de confirmação (components/dialog.js) */
+.aa-dialog-overlay { z-index: 90; }
+.aa-modal.aa-dialog { max-width: 420px; }
+.aa-modal.aa-dialog h3 { margin-bottom: 8px; }
+.aa-dialog-message { margin: 0 0 16px; color: var(--muted); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.aa-dialog .aa-field { margin: 4px 0 0; }
+.aa-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.aa-dialog-btn {
+  min-height: 38px; padding: 0 14px; border: 1px solid var(--line); border-radius: 6px;
+  background: transparent; color: var(--text); font-size: 14px; font-weight: 500;
+}
+.aa-dialog-btn:hover { background: var(--hover); border-color: var(--line-strong); }
+.aa-dialog-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.aa-dialog-btn.danger { background: var(--late); border-color: var(--late); color: #FFFFFF; font-weight: 600; }
+[data-theme="dark"] .aa-dialog-btn.danger { color: #14110B; }
+.aa-dialog-btn.primary:hover, .aa-dialog-btn.danger:hover { filter: brightness(1.06); }
 .aa-modal {
   width: 100%; max-width: 400px; padding: 22px; background: var(--surface); color: var(--text);
   border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow-lg);
@@ -780,6 +823,7 @@ html.vt-prev::view-transition-new(aa-content) { animation: aa-vt-in-left 220ms c
   .aa-settings-trigger { height: 100%; min-height: 56px; padding: 6px 0 4px; flex-direction: column; justify-content: center; gap: 4px; font-size: 11px; border-radius: 0; }
   .aa-settings-chevron { display: none; }
   .aa-settings-panel { left: auto; right: 4px; width: 240px; bottom: calc(100% + 8px); }
+  .aa-sync-dot { position: absolute; top: 8px; right: 12px; }
 
   .aa-topbar { padding: 20px 16px 14px; align-items: center; }
   .aa-topbar h1 { font-size: 24px; }
@@ -804,7 +848,7 @@ html.vt-prev::view-transition-new(aa-content) { animation: aa-vt-in-left 220ms c
   .aa-board-col, .aa-board-col:first-child, .aa-board-col:last-child { padding: 0; border-right: none; border-top: 1px solid var(--line-strong); margin-bottom: 18px; }
   .aa-col-block { margin-top: 28px; }
 
-  .aa-task-row { gap: 12px; align-items: flex-start; padding: 10px 0; }
+  .aa-task-row { --row-indent: 32px; gap: 12px; align-items: flex-start; padding: 10px 0; }
   .aa-check { width: 20px; height: 20px; margin-top: 1px; }
   .aa-task-meta { flex-direction: column; align-items: flex-end; gap: 4px; }
   .aa-cat-tag { min-width: 0; max-width: 110px; font-size: 12px; }
@@ -828,7 +872,14 @@ html.vt-prev::view-transition-new(aa-content) { animation: aa-vt-in-left 220ms c
   .aa-cal-chip, .aa-cal-holiday { font-size: 9.5px; padding: 1px 3px; }
 
   .aa-modal-overlay { padding: 12px; align-items: flex-start; overflow-y: auto; }
+  .aa-dialog-overlay { align-items: center; }
+  .aa-dialog-btn { min-height: 42px; }
   .aa-modal { max-width: none; max-height: calc(100dvh - 24px); overflow-y: auto; padding: 18px; }
   .aa-cat-row { max-height: min(224px, 34vh); }
   .aa-cat-pick { height: 42px; }
+
+  /* Colunas estreitas no celular: a categoria fica na 2ª linha, alinhada ao título. */
+  @container (max-width: 420px) {
+    .aa-task-meta { flex-direction: row; align-items: center; justify-content: flex-start; }
+  }
 }

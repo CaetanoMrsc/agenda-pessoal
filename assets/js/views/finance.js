@@ -32,7 +32,7 @@ function finRowHTML(t){
     '<tr class="aa-fin-row">' +
       '<td class="aa-fin-date">'+formatDayMonth(t.date)+'</td>' +
       '<td class="aa-fin-desc"><button type="button" class="aa-cell-link" data-action="edit-fin" data-id="'+t.id+'">'+desc+'</button></td>' +
-      '<td class="aa-fin-cat"><span class="aa-cat-tag"><span class="aa-cat-tick" style="background:'+cat.color+'"></span>'+escapeHtml(cat.name)+'</span></td>' +
+      '<td class="aa-fin-cat"><span class="aa-cat-tag" title="'+escapeHtml(cat.name)+'"><span class="aa-cat-tick" style="background:'+cat.color+'"></span><span class="aa-cat-name">'+escapeHtml(cat.name)+'</span></span></td>' +
       '<td class="aa-fin-amount '+t.type+'">'+(t.type === "income" ? "+" : "−")+formatAmount(t.amount)+'</td>' +
       '<td class="aa-fin-actions"><button type="button" class="aa-del-btn" data-action="delete-fin" data-id="'+t.id+'" aria-label="Excluir '+desc+'">'+ICONS.trash+'</button></td>' +
     '</tr>'
@@ -74,7 +74,9 @@ function financeHTML(){
   var diffPrev = balance - monthResult(y, m - 1);
 
   var spentByCat = {};
-  expenseTx.forEach(function(t){ spentByCat[t.category] = (spentByCat[t.category] || 0) + t.amount; });
+  // Agrupa pela categoria resolvida: transações de uma categoria que não existe mais
+  // caem na categoria padrão, em vez de virar uma linha repetida.
+  expenseTx.forEach(function(t){ var catId = finCatById(t.category).id; spentByCat[catId] = (spentByCat[catId] || 0) + t.amount; });
   var catIds = Object.keys(spentByCat).sort(function(a,b){ return spentByCat[b] - spentByCat[a]; });
   var maxSpend = catIds.reduce(function(mx,id){ return Math.max(mx, spentByCat[id], finCatById(id).budget || 0); }, 0);
   var topCat = catIds.length ? finCatById(catIds[0]) : null;
@@ -148,7 +150,8 @@ function financeHTML(){
             '</tr></thead>' +
             '<tbody>'+rows+'</tbody>' +
             '<tfoot><tr>' +
-              '<th scope="row" colspan="3" class="aa-mono">Resultado do mês</th>' +
+              '<th scope="row" colspan="2" class="aa-mono">Resultado do mês</th>' +
+              '<td class="aa-fin-cat"></td>' +
               '<td class="aa-fin-amount aa-fin-total">'+formatSignedAmount(balance)+'</td>' +
               '<td></td>' +
             '</tr></tfoot>' +

@@ -31,8 +31,10 @@ function taskRowHTML(t, opts){
     dateBadge = '<span class="aa-date-badge">'+displayDate+'</span>';
   }
   var anim = rowAnimationAttrs(t.id);
+  var isLate = !t.done && !!t.date && t.date < today;
+  if (dateBadge && isLate) dateBadge = dateBadge.replace('class="aa-date-badge"', 'class="aa-date-badge late" title="Atrasada"');
   return (
-    '<div class="aa-task-row'+(opts.overdue?" overdue":"")+anim.cls+'" tabindex="0" data-task-id="'+t.id+'" aria-label="'+title+'"'+anim.style+'>' +
+    '<div class="aa-task-row'+(opts.overdue || isLate?" overdue":"")+anim.cls+'" tabindex="0" data-task-id="'+t.id+'" aria-label="'+title+'"'+anim.style+'>' +
       '<button type="button" class="aa-check '+(t.done?"done":"")+'" data-action="toggle-done" data-id="'+t.id+'" aria-label="'+(t.done?"Desmarcar ":"Concluir ")+title+'" aria-pressed="'+(t.done?"true":"false")+'">'+(t.done?ICONS.check:"")+'</button>' +
       '<span class="aa-task-content">' +
         '<span class="aa-task-title '+(t.done?"done":"")+'" data-action="edit-task" data-id="'+t.id+'">'+title+'</span>' +

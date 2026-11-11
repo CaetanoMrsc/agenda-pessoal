@@ -1,5 +1,87 @@
 /* Modals and category manager */
 
+/* Cada modal tem a própria classe de overlay, para que abrir/fechar um não
+   remova outro por engano (ex.: o gerenciador de categorias por cima do
+   modal de tarefa). Os overlays ficam no fim do #app: o último fica por cima. */
+function removeOverlay(cls){
+  var overlay = document.querySelector("#app ."+cls);
+  if (overlay) overlay.remove();
+}
+function mountOverlay(html){
+  document.getElementById("app").insertAdjacentHTML("beforeend", html);
+}
+function closeAllModals(){
+  state.modal = null;
+  state.finModal = null;
+  state.holidayModal = null;
+  state.catManager = null;
+  colorPickerFor = null;
+  ["aa-task-overlay", "aa-fin-overlay", "aa-holiday-overlay", "aa-catmgr-overlay"].forEach(removeOverlay);
+}
+
+// Botões de escolha de categoria dos modais de tarefa ("task") e transação ("fin").
+function catPickChipsHTML(kind, selectedId){
+  var list = kind === "fin" ? state.finCategories : state.categories;
+  var pickAction = kind === "fin" ? "pick-fin-category" : "pick-category";
+  var newAction = kind === "fin" ? "toggle-new-fin-cat" : "toggle-new-cat";
+  return categoriesAlpha(list).map(function(c){
+    return '<button type="button" class="aa-cat-pick '+(c.id===selectedId?"selected":"")+'" data-cat="'+c.id+'" data-action="'+pickAction+'" title="'+escapeHtml(c.name)+'" aria-pressed="'+(c.id===selectedId)+'"><span class="aa-dot" style="background:'+c.color+';width:7px;height:7px"></span>'+escapeHtml(c.name)+'</button>';
+  }).join("") + '<button type="button" class="aa-cat-pick aa-cat-pick-new" data-action="'+newAction+'">+ Nova</button>';
+}
+// Refaz a lista de categorias de um modal aberto (depois de criar, renomear ou excluir).
+function refreshCategoryPickers(){
+  [["modal-cat-row", "task"], ["fin-cat-row", "fin"]].forEach(function(pair){
+    var row = document.getElementById(pair[0]);
+    if (!row) return;
+    var list = pair[1] === "fin" ? state.finCategories : state.categories;
+    var selected = row.getAttribute("data-selected");
+    if (!list.some(function(c){ return c.id === selected; })) selected = list[0].id;
+    row.setAttribute("data-selected", selected);
+    row.innerHTML = catPickChipsHTML(pair[1], selected);
+  });
+}
+
+/* Cada modal tem a própria classe de overlay, para que abrir/fechar um não
+   remova outro por engano (ex.: o gerenciador de categorias por cima do
+   modal de tarefa). Os overlays ficam no fim do #app: o último fica por cima. */
+function removeOverlay(cls){
+  var overlay = document.querySelector("#app ."+cls);
+  if (overlay) overlay.remove();
+}
+function mountOverlay(html){
+  document.getElementById("app").insertAdjacentHTML("beforeend", html);
+}
+function closeAllModals(){
+  state.modal = null;
+  state.finModal = null;
+  state.holidayModal = null;
+  state.catManager = null;
+  colorPickerFor = null;
+  ["aa-task-overlay", "aa-fin-overlay", "aa-holiday-overlay", "aa-catmgr-overlay"].forEach(removeOverlay);
+}
+
+// Botões de escolha de categoria dos modais de tarefa ("task") e transação ("fin").
+function catPickChipsHTML(kind, selectedId){
+  var list = kind === "fin" ? state.finCategories : state.categories;
+  var pickAction = kind === "fin" ? "pick-fin-category" : "pick-category";
+  var newAction = kind === "fin" ? "toggle-new-fin-cat" : "toggle-new-cat";
+  return categoriesAlpha(list).map(function(c){
+    return '<button type="button" class="aa-cat-pick '+(c.id===selectedId?"selected":"")+'" data-cat="'+c.id+'" data-action="'+pickAction+'" title="'+escapeHtml(c.name)+'" aria-pressed="'+(c.id===selectedId)+'"><span class="aa-dot" style="background:'+c.color+';width:7px;height:7px"></span>'+escapeHtml(c.name)+'</button>';
+  }).join("") + '<button type="button" class="aa-cat-pick aa-cat-pick-new" data-action="'+newAction+'">+ Nova</button>';
+}
+// Refaz a lista de categorias de um modal aberto (depois de criar, renomear ou excluir).
+function refreshCategoryPickers(){
+  [["modal-cat-row", "task"], ["fin-cat-row", "fin"]].forEach(function(pair){
+    var row = document.getElementById(pair[0]);
+    if (!row) return;
+    var list = pair[1] === "fin" ? state.finCategories : state.categories;
+    var selected = row.getAttribute("data-selected");
+    if (!list.some(function(c){ return c.id === selected; })) selected = list[0].id;
+    row.setAttribute("data-selected", selected);
+    row.innerHTML = catPickChipsHTML(pair[1], selected);
+  });
+}
+
 function modalHTML(){
   var editing = state.modal.editingId ? state.tasks.find(function(t){ return t.id === state.modal.editingId; }) : null;
   var prefill = state.modal.prefill || {};
@@ -9,17 +91,16 @@ function modalHTML(){
   var hasDate = editing ? !!editing.date : !!state.modal.defaultDate;
   var date = editing ? (editing.date || today) : (state.modal.defaultDate || today);
 
-  var catChips = categoriesAlpha(state.categories).map(function(c){
-    return '<button type="button" class="aa-cat-pick '+(c.id===category?"selected":"")+'" data-cat="'+c.id+'" data-action="pick-category" title="'+escapeHtml(c.name)+'"><span class="aa-dot" style="background:'+c.color+';width:7px;height:7px"></span>'+escapeHtml(c.name)+'</button>';
-  }).join("") + '<button type="button" class="aa-cat-pick aa-cat-pick-new" data-action="toggle-new-cat">+ Nova</button>';
+  if (!state.categories.some(function(c){ return c.id === category; })) category = state.categories[0].id;
+  var catChips = catPickChipsHTML("task", category);
 
   return (
-    '<div class="aa-modal-overlay" data-action="close-modal">' +
-      '<div class="aa-modal aa-task-modal" data-action="noop">' +
-        '<h3>'+(editing?"Editar tarefa":"Nova tarefa")+'<button class="aa-modal-close" data-action="close-modal">'+ICONS.x+'</button></h3>' +
-        '<div class="aa-field"><label>Título</label>' +
+    '<div class="aa-modal-overlay aa-task-overlay" data-action="close-modal">' +
+      '<div class="aa-modal aa-task-modal" data-action="noop" role="dialog" aria-modal="true" aria-label="'+(editing?"Editar tarefa":"Nova tarefa")+'">' +
+        '<h3>'+(editing?"Editar tarefa":"Nova tarefa")+'<button type="button" class="aa-modal-close" data-action="close-modal" aria-label="Fechar">'+ICONS.x+'</button></h3>' +
+        '<div class="aa-field"><label for="modal-title">Título</label>' +
           '<input type="text" id="modal-title" value="'+escapeHtml(title)+'" placeholder="O que precisa ser feito?"></div>' +
-        '<div class="aa-field"><label>Notas (opcional)</label>' +
+        '<div class="aa-field"><label for="modal-notes">Notas (opcional)</label>' +
           '<textarea id="modal-notes" rows="2" placeholder="Detalhes, links, lembretes…">'+escapeHtml(notes)+'</textarea></div>' +
         '<div class="aa-field"><label>Categoria</label>' +
           '<div class="aa-cat-row" id="modal-cat-row" data-selected="'+category+'">'+catChips+'</div>' +
@@ -29,7 +110,7 @@ function modalHTML(){
           '</div>' +
           '<button type="button" class="aa-catmgr-link" data-action="open-cat-manager" data-kind="task">Gerenciar categorias</button>' +
         '</div>' +
-        '<div class="aa-field"><label>Data</label>' +
+        '<div class="aa-field"><label for="modal-date">Data</label>' +
           '<input type="date" id="modal-date" value="'+date+'" '+(hasDate?"":"disabled")+'>' +
           '<label class="aa-switch-row" for="modal-nodate"><span>Sem data definida</span>' +
             '<span class="aa-switch"><input type="checkbox" id="modal-nodate" '+(hasDate?"":"checked")+'><span class="aa-switch-track"><span class="aa-switch-thumb"></span></span></span>' +
@@ -37,7 +118,7 @@ function modalHTML(){
         '</div>' +
         (editing ? "" :
         '<div class="aa-field" id="modal-repeat-field" style="'+(hasDate?"":"display:none")+'">' +
-          '<label>Repetir</label>' +
+          '<label for="modal-repeat">Repetir</label>' +
           '<select id="modal-repeat">' +
             '<option value="none">Não repete</option>' +
             '<option value="daily">Diariamente (30 dias)</option>' +
@@ -46,8 +127,8 @@ function modalHTML(){
           '</select>' +
         '</div>') +
         '<div class="aa-modal-actions">' +
-          (editing ? '<button class="aa-cancel-btn" data-action="delete-task-modal" data-id="'+editing.id+'">'+ICONS.trash+' Excluir</button>' : '<span></span>') +
-          '<button class="aa-save-btn" data-action="save-task">Salvar</button>' +
+          (editing ? '<button type="button" class="aa-cancel-btn" data-action="delete-task-modal" data-id="'+editing.id+'">'+ICONS.trash+' Excluir</button>' : '<span></span>') +
+          '<button type="button" class="aa-save-btn" data-action="save-task">Salvar</button>' +
         '</div>' +
       '</div>' +
     '</div>'
@@ -60,8 +141,8 @@ function holidayModalHTML(){
     : null;
   var defaultDate = toISO(new Date(state.calMonth.y, state.calMonth.m, 1));
   return (
-    '<div class="aa-modal-overlay" data-action="close-holiday-modal">' +
-      '<div class="aa-modal aa-holiday-modal" data-action="noop">' +
+    '<div class="aa-modal-overlay aa-holiday-overlay" data-action="close-holiday-modal">' +
+      '<div class="aa-modal aa-holiday-modal" data-action="noop" role="dialog" aria-modal="true" aria-label="Feriado pessoal">' +
         '<h3>'+(editing?'Editar feriado pessoal':'Novo feriado pessoal')+'<button type="button" class="aa-modal-close" data-action="close-holiday-modal" aria-label="Fechar">'+ICONS.x+'</button></h3>' +
         '<div class="aa-field"><label for="holiday-name">Nome</label><input id="holiday-name" type="text" maxlength="80" value="'+escapeHtml(editing?editing.name:'')+'" placeholder="Ex.: Aniversário da família"></div>' +
         '<div class="aa-field"><label for="holiday-date">Data</label><input id="holiday-date" type="date" value="'+(editing?escapeHtml(editing.date):defaultDate)+'"></div>' +
@@ -87,7 +168,6 @@ var colorPickerH = 210;
 var colorPickerS = 0.78;
 var colorPickerV = 0.96;
 var colorPickerDrag = null;
-var accentPickerOpen = false;
 var settingsOpen = false;
 
 function clamp01(n){ return Math.max(0, Math.min(1, n)); }
@@ -169,21 +249,21 @@ function manageCatModalHTML(kind){
     ) : "";
     return (
       '<div class="aa-catmgr-row">' +
-        '<button type="button" class="aa-catmgr-swatch" style="background:'+c.color+'" data-action="toggle-cat-color-picker" data-kind="'+kind+'" data-id="'+c.id+'" title="Clique para escolher a cor"></button>' +
-        '<input type="text" class="aa-catmgr-name" value="'+escapeHtml(c.name)+'" data-kind="'+kind+'" data-id="'+c.id+'">' +
+        '<button type="button" class="aa-catmgr-swatch" style="background:'+c.color+'" data-action="toggle-cat-color-picker" data-kind="'+kind+'" data-id="'+c.id+'" title="Clique para escolher a cor" aria-label="Cor de '+escapeHtml(c.name)+'"></button>' +
+        '<input type="text" class="aa-catmgr-name" value="'+escapeHtml(c.name)+'" data-kind="'+kind+'" data-id="'+c.id+'" aria-label="Nome da categoria">' +
         (kind === "fin" ? '<span class="aa-catmgr-budget">'+(c.budget != null ? formatBRL(c.budget) : "—")+'</span>' : '') +
-        '<button class="aa-del-btn" data-action="delete-cat" data-kind="'+kind+'" data-id="'+c.id+'">'+ICONS.trash+'</button>' +
+        '<button type="button" class="aa-del-btn" data-action="delete-cat" data-kind="'+kind+'" data-id="'+c.id+'" aria-label="Excluir '+escapeHtml(c.name)+'" title="Excluir">'+ICONS.trash+'</button>' +
       '</div>' + picker
     );
   }).join("");
 
   return (
     '<div class="aa-modal-overlay aa-catmgr-overlay" data-action="close-cat-manager">' +
-      '<div class="aa-modal aa-catmgr-modal" data-action="noop">' +
-        '<h3>Categorias<button class="aa-modal-close" data-action="close-cat-manager">'+ICONS.x+'</button></h3>' +
+      '<div class="aa-modal aa-catmgr-modal" data-action="noop" role="dialog" aria-modal="true" aria-label="Categorias">' +
+        '<h3>Categorias<button type="button" class="aa-modal-close" data-action="close-cat-manager" aria-label="Fechar">'+ICONS.x+'</button></h3>' +
         '<div class="aa-catmgr-list">' + rows + '</div>' +
         '<div class="aa-catmgr-add">' +
-          '<input type="text" id="catmgr-new-name" placeholder="Nova categoria">' +
+          '<input type="text" id="catmgr-new-name" placeholder="Nova categoria" aria-label="Nova categoria">' +
           '<button type="button" data-action="add-cat-manager" data-kind="'+kind+'">Adicionar</button>' +
         '</div>' +
       '</div>' +
@@ -197,7 +277,7 @@ function openCatManager(kind, preserveScrollTop){
 
   state.catManager = kind;
   if (old) old.remove();
-  document.querySelector(".aa-main").insertAdjacentHTML("afterend", manageCatModalHTML(kind));
+  mountOverlay(manageCatModalHTML(kind));
 
   var newList = document.querySelector(".aa-catmgr-overlay .aa-catmgr-list");
   if (newList) {
@@ -206,10 +286,13 @@ function openCatManager(kind, preserveScrollTop){
   }
 }
 function closeCatManager(){
+  if (!state.catManager) return;
   state.catManager = null;
   colorPickerFor = null;
-  var old = document.querySelector(".aa-catmgr-overlay");
-  if (old) old.remove();
+  removeOverlay("aa-catmgr-overlay");
+  // Nomes e cores podem ter mudado: atualiza o modal de baixo e a tela.
+  refreshCategoryPickers();
+  if (loaded) renderContent();
 }
 
 /* ---------------- Modal de transação ---------------- */
@@ -220,16 +303,14 @@ function finModalHTML(){
   var type = editing ? editing.type : "expense";
   var category = editing ? editing.category : state.finCategories[0].id;
   var date = editing ? editing.date : today;
-
-  var catChips = categoriesAlpha(state.finCategories).map(function(c){
-    return '<button type="button" class="aa-cat-pick '+(c.id===category?"selected":"")+'" data-cat="'+c.id+'" data-action="pick-fin-category" title="'+escapeHtml(c.name)+'"><span class="aa-dot" style="background:'+c.color+';width:7px;height:7px"></span>'+escapeHtml(c.name)+'</button>';
-  }).join("") + '<button type="button" class="aa-cat-pick aa-cat-pick-new" data-action="toggle-new-fin-cat">+ Nova</button>';
+  if (!state.finCategories.some(function(c){ return c.id === category; })) category = state.finCategories[0].id;
+  var catChips = catPickChipsHTML("fin", category);
 
   return (
-    '<div class="aa-modal-overlay" data-action="close-fin-modal">' +
-      '<div class="aa-modal aa-fin-modal" data-action="noop">' +
-        '<h3>'+(editing?"Editar transação":"Nova transação")+'<button class="aa-modal-close" data-action="close-fin-modal">'+ICONS.x+'</button></h3>' +
-        '<div class="aa-field"><label>Descrição</label>' +
+    '<div class="aa-modal-overlay aa-fin-overlay" data-action="close-fin-modal">' +
+      '<div class="aa-modal aa-fin-modal" data-action="noop" role="dialog" aria-modal="true" aria-label="'+(editing?"Editar transação":"Nova transação")+'">' +
+        '<h3>'+(editing?"Editar transação":"Nova transação")+'<button type="button" class="aa-modal-close" data-action="close-fin-modal" aria-label="Fechar">'+ICONS.x+'</button></h3>' +
+        '<div class="aa-field"><label for="fin-desc">Descrição</label>' +
           '<input type="text" id="fin-desc" value="'+escapeHtml(desc)+'" placeholder="Ex: Mercado, salário…"></div>' +
         '<div class="aa-field"><label>Tipo</label>' +
           '<div class="aa-type-toggle" id="fin-type-toggle" data-selected="'+type+'">' +
@@ -237,7 +318,7 @@ function finModalHTML(){
             '<button type="button" class="aa-type-btn '+(type==="income"?"selected":"")+'" data-type="income" data-action="toggle-fin-type">Entrada</button>' +
           '</div>' +
         '</div>' +
-        '<div class="aa-field"><label>Valor (R$)</label>' +
+        '<div class="aa-field"><label for="fin-amount">Valor (R$)</label>' +
           '<input type="number" id="fin-amount" step="0.01" min="0" value="'+(amount!==""?amount:"")+'" placeholder="0,00"></div>' +
         '<div class="aa-field"><label>Categoria</label>' +
           '<div class="aa-cat-row" id="fin-cat-row" data-selected="'+category+'">'+catChips+'</div>' +
@@ -248,7 +329,7 @@ function finModalHTML(){
           '</div>' +
           '<button type="button" class="aa-catmgr-link" data-action="open-cat-manager" data-kind="fin">Gerenciar categorias</button>' +
         '</div>' +
-        '<div class="aa-field"><label>Data</label><input type="date" id="fin-date" value="'+date+'"></div>' +
+        '<div class="aa-field"><label for="fin-date">Data</label><input type="date" id="fin-date" value="'+date+'"></div>' +
         (editing ? "" :
         '<div class="aa-field aa-installment-field">' +
           '<label class="aa-switch-row aa-installment-toggle" for="fin-parcel-check">' +
@@ -261,8 +342,8 @@ function finModalHTML(){
           '</div>' +
         '</div>') +
         '<div class="aa-modal-actions">' +
-          (editing ? '<button class="aa-cancel-btn" data-action="delete-fin-modal" data-id="'+editing.id+'">'+ICONS.trash+' Excluir</button>' : '<span></span>') +
-          '<button class="aa-save-btn" data-action="save-fin">Salvar</button>' +
+          (editing ? '<button type="button" class="aa-cancel-btn" data-action="delete-fin-modal" data-id="'+editing.id+'">'+ICONS.trash+' Excluir</button>' : '<span></span>') +
+          '<button type="button" class="aa-save-btn" data-action="save-fin">Salvar</button>' +
         '</div>' +
       '</div>' +
     '</div>'
@@ -270,19 +351,18 @@ function finModalHTML(){
 }
 
 function openFinModal(editingId){
+  closeAllModals();
   state.finModal = { editingId: editingId || null };
-  var overlay = document.querySelector(".aa-modal-overlay");
-  if (overlay) overlay.remove();
-  document.querySelector(".aa-main").insertAdjacentHTML("afterend", finModalHTML());
+  mountOverlay(finModalHTML());
   var descInput = document.getElementById("fin-desc");
   if (descInput) descInput.focus();
 }
 function closeFinModal(){
   state.finModal = null;
-  var overlay = document.querySelector(".aa-modal-overlay");
-  if (overlay) overlay.remove();
+  removeOverlay("aa-fin-overlay");
 }
 function saveFinFromModal(){
+  if (!state.finModal) return;
   var descInput = document.getElementById("fin-desc");
   var desc = descInput.value.trim();
   if (!desc) { descInput.focus(); return; }
@@ -293,9 +373,10 @@ function saveFinFromModal(){
   var category = document.getElementById("fin-cat-row").getAttribute("data-selected");
   var dateVal = document.getElementById("fin-date").value || today;
 
-  if (state.finModal.editingId) {
-    var t = state.finTransactions.find(function(x){ return x.id === state.finModal.editingId; });
-    t.description = desc; t.amount = amount; t.type = type; t.category = category; t.date = dateVal;
+  // Se a transação em edição sumiu (excluída em outro aparelho), salva como nova.
+  var editing = state.finModal.editingId ? state.finTransactions.find(function(x){ return x.id === state.finModal.editingId; }) : null;
+  if (editing) {
+    editing.description = desc; editing.amount = amount; editing.type = type; editing.category = category; editing.date = dateVal;
   } else {
     var parcelCheck = document.getElementById("fin-parcel-check");
     var isParcel = parcelCheck && parcelCheck.checked;
@@ -321,20 +402,42 @@ function saveFinFromModal(){
   closeFinModal();
   renderContent();
 }
-function deleteFinById(id){
+/* Excluir transação: parcelas perguntam antes (só esta, todas ou cancelar);
+   a exclusão pode ser desfeita pelo aviso no rodapé. */
+function requestDeleteFin(id){
   var t = state.finTransactions.find(function(x){ return x.id === id; });
   if (!t) return;
-  if (t.installmentGroupId) {
-    var all = window.confirm("Essa é a parcela "+t.installmentIndex+"/"+t.installmentTotal+" de uma compra parcelada.\n\nOK = excluir TODAS as parcelas dessa compra\nCancelar = excluir só essa parcela");
-    if (all) {
-      state.finTransactions = state.finTransactions.filter(function(x){ return x.installmentGroupId !== t.installmentGroupId; });
-    } else {
-      state.finTransactions = state.finTransactions.filter(function(x){ return x.id !== id; });
-    }
-  } else {
-    state.finTransactions = state.finTransactions.filter(function(x){ return x.id !== id; });
-  }
+  var group = t.installmentGroupId
+    ? state.finTransactions.filter(function(x){ return x.installmentGroupId === t.installmentGroupId; })
+    : [t];
+  if (group.length <= 1) { removeFinTransactions([t]); return; }
+  showDialog({
+    title: "Excluir parcela",
+    message: "“"+t.description+"” é a parcela "+t.installmentIndex+" de "+t.installmentTotal+" de uma compra parcelada.",
+    actions: [
+      { label: "Cancelar", value: null },
+      { label: "Só esta", value: "one" },
+      { label: "Todas as "+group.length+" parcelas", value: "all", kind: "danger" }
+    ]
+  }).then(function(choice){
+    if (choice) removeFinTransactions(choice === "all" ? group : [t]);
+  });
+}
+function removeFinTransactions(list){
+  var ids = {};
+  list.forEach(function(x){ ids[x.id] = true; });
+  state.finTransactions = state.finTransactions.filter(function(x){ return !ids[x.id]; });
   saveFinTransactions();
+  if (state.finModal) closeFinModal();
+  renderContent();
+  showToast(list.length === 1 ? "Transação excluída" : list.length+" transações excluídas", { label: "Desfazer", run: function(){
+    if (!loaded) return;
+    var present = {};
+    state.finTransactions.forEach(function(x){ present[x.id] = true; });
+    list.forEach(function(x){ if (!present[x.id]) state.finTransactions.push(x); });
+    saveFinTransactions();
+    renderContent();
+  }});
 }
 
 /* ---------------- Ações ---------------- */

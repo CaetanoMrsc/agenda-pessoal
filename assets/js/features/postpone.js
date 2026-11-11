@@ -30,7 +30,8 @@ function postponeMenuHTML(task){
 
 // Botão + menu que entram em cada linha de tarefa aberta.
 function postponeControlHTML(task){
-  if (task.done) return "";
+  // Concluída: só reserva o espaço, para as colunas continuarem alinhadas.
+  if (task.done) return '<span class="aa-postpone aa-postpone-spacer" aria-hidden="true"></span>';
   var open = postponeOpenId === task.id;
   var title = escapeHtml(task.title);
   return '<span class="aa-postpone'+(open ? " open" : "")+'">' +

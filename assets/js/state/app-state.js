@@ -10,7 +10,7 @@ var noteDragState = null;
 var noteResizeState = null;
 var syncStatus = supabaseClient ? "connecting" : "not-configured"; // connecting | ok | error | not-configured
 var state = {
-  theme: "light",
+  theme: deviceTheme(),
   view: "dashboard",
   tasks: [],
   categories: DEFAULT_CATEGORIES,
@@ -57,7 +57,7 @@ function validRecords(value){
 }
 
 function resetAccountState(){
-  state.theme = "light";
+  state.theme = deviceTheme();
   state.view = "dashboard";
   state.tasks = [];
   state.categories = cloneCategories(DEFAULT_CATEGORIES);
@@ -78,6 +78,8 @@ function resetAccountState(){
   pendingRemoteNotes = null;
   noteDragState = null;
   noteResizeState = null;
+  // Um "Desfazer" pendente não pode ser aplicado em outra conta.
+  if (typeof hideToast === "function") hideToast();
 }
 
 async function initApp(){
@@ -141,7 +143,7 @@ async function initApp(){
   if (supabaseClient) renderShell(); // mostra tela de carregamento enquanto busca na nuvem
   try {
     var r = await Promise.all([
-      loadData("agenda-theme", "light"),
+      loadData("agenda-theme", null),
       loadData("agenda-tasks", []),
       loadData("agenda-categories", DEFAULT_CATEGORIES),
       loadData("agenda-fin-transactions", []),
@@ -152,7 +154,7 @@ async function initApp(){
       loadData("agenda-dashboard-holiday-dismissals", [])
     ]);
     if (generation !== appLoadGeneration || (supabaseClient && (!currentUser || currentUser.id !== ownerId))) return;
-    state.theme = r[0] === "dark" ? "dark" : "light";
+    state.theme = (r[0] === "dark" || r[0] === "light") ? r[0] : deviceTheme();
     state.tasks = validRecords(r[1]);
     state.categories = cloneCategories(r[2], DEFAULT_CATEGORIES);
     state.finTransactions = validRecords(r[3]);

@@ -115,9 +115,9 @@ function persist(key, value){
       } else {
         syncStatus = "error";
       }
-      // Não recria a interface durante edição de notas: o contenteditable
-      // precisa permanecer no DOM para não perder foco/cursor.
-      if (key !== "agenda-notes" && !state.catManager && !state.modal && !state.finModal && !state.holidayModal) renderShell();
+      // Só o indicador de sincronização muda: redesenhar a tela inteira aqui
+      // apagava o que estivesse sendo digitado (adição rápida, notas, modais).
+      updateSyncStatusUI();
     });
   }
 }

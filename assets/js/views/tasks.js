@@ -55,8 +55,8 @@ function tasksViewHTML(){
   var withDateRows = withDateList.length ? withDateList.map(function(t){ return taskRowHTML(t, { showDate: true }); }).join("") : '<div class="empty" style="padding:16px 0">Nenhuma tarefa com data.</div>';
 
   return '<div class="aa-filters">'+filters+'</div>' +
-    '<h2 class="aa-section-title aa-mono">Sem data</h2><div class="aa-task-list">'+noDateRows+'</div>' +
-    '<h2 class="aa-section-title aa-mono">Com data</h2><div class="aa-task-list">'+withDateRows+'</div>';
+    '<h2 class="aa-section-title aa-mono">Sem data<span class="aa-section-count">'+noDateList.length+'</span></h2><div class="aa-task-list">'+noDateRows+'</div>' +
+    '<h2 class="aa-section-title aa-mono">Com data<span class="aa-section-count">'+withDateList.length+'</span></h2><div class="aa-task-list">'+withDateRows+'</div>';
 }
 function filterChip(value, label, active, kind){
   var action = kind === "status" ? "filter-status" : "filter-cat";

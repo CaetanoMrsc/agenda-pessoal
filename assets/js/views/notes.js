@@ -1,5 +1,6 @@
 function formatNoteDate(ts){
   var d = new Date(ts);
+  if (!ts || isNaN(d.getTime())) return "";
   return pad(d.getDate())+" "+MONTHS[d.getMonth()].slice(0,3).toLowerCase()+", "+pad(d.getHours())+":"+pad(d.getMinutes());
 }
 function nextNoteZIndex(){
@@ -56,14 +57,14 @@ function notesHTML(){
             '<button type="button" class="aa-note-format-btn" data-action="format-note" data-id="'+n.id+'" data-format="bold" aria-label="Negrito" title="Negrito"><strong>B</strong></button>' +
             '<button type="button" class="aa-note-format-btn" data-action="format-note" data-id="'+n.id+'" data-format="italic" aria-label="Itálico" title="Itálico"><em>I</em></button>' +
             '<button type="button" class="aa-note-format-btn" data-action="format-note" data-id="'+n.id+'" data-format="underline" aria-label="Sublinhado" title="Sublinhado"><u>U</u></button>' +
-            '<button type="button" class="aa-note-format-btn" data-action="format-note" data-id="'+n.id+'" data-format="justifyFull" aria-label="Justificar texto" title="Justificar texto">☷</button>' +
-            '<button type="button" class="aa-note-format-btn" data-action="format-note" data-id="'+n.id+'" data-format="insertUnorderedList" aria-label="Lista com marcadores" title="Lista com marcadores">•≡</button>' +
-            '<button type="button" class="aa-note-tool" data-action="add-note-checkbox" data-id="'+n.id+'" title="Adicionar checkbox"><span style="font-size:16px;line-height:1">☑</span></button>' +
+            '<button type="button" class="aa-note-format-btn" data-action="format-note" data-id="'+n.id+'" data-format="justifyFull" aria-label="Justificar texto" title="Justificar texto">'+ICONS.justify+'</button>' +
+            '<button type="button" class="aa-note-format-btn" data-action="format-note" data-id="'+n.id+'" data-format="insertUnorderedList" aria-label="Lista com marcadores" title="Lista com marcadores">'+ICONS.bullets+'</button>' +
+            '<button type="button" class="aa-note-tool" data-action="add-note-checkbox" data-id="'+n.id+'" title="Adicionar checkbox" aria-label="Adicionar checkbox">'+ICONS.checkbox+'</button>' +
             '<div class="aa-note-color-wrap">' +
-              '<button type="button" class="aa-note-tool" data-action="toggle-note-color" data-id="'+n.id+'" title="Escolher cor"><span class="aa-note-color-dot" style="background:'+color+'"></span></button>' +
+              '<button type="button" class="aa-note-tool" data-action="toggle-note-color" data-id="'+n.id+'" title="Escolher cor" aria-label="Escolher cor"><span class="aa-note-color-dot" style="background:'+color+'"></span></button>' +
               (noteColorOpenId === n.id ? '<div class="aa-note-color-menu">'+colorOptions+'</div>' : '') +
             '</div>' +
-            '<button class="aa-del-btn" data-action="delete-note" data-id="'+n.id+'" title="Excluir nota">'+ICONS.trash+'</button>' +
+            '<button type="button" class="aa-del-btn" data-action="delete-note" data-id="'+n.id+'" title="Excluir nota" aria-label="Excluir nota">'+ICONS.trash+'</button>' +
           '</div>' +
         '</div>' +
         '<div class="aa-note-body" contenteditable="true" data-id="'+n.id+'" data-placeholder="Escreva algo…">'+contentHtml+'</div>' +
@@ -73,8 +74,8 @@ function notesHTML(){
   }).join("");
   return (
     '<div class="aa-quickadd" style="margin-bottom:16px;max-width:520px">' +
-      '<input type="text" id="note-quickadd-input" placeholder="Nova nota rápida…">' +
-      '<button data-action="quick-add-note">Adicionar</button>' +
+      '<input type="text" id="note-quickadd-input" aria-label="Nova nota" placeholder="Nova nota rápida…">' +
+      '<button type="button" data-action="quick-add-note">Adicionar</button>' +
     '</div>' +
     (state.notes.length ? "" : '<div class="empty">Nenhuma nota ainda.</div>') +
     '<div class="aa-notes-canvas" style="height:'+canvasHeight+'px">' + cards + '</div>'

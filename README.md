@@ -29,9 +29,11 @@ Abre com **Ctrl+K** em qualquer tela, ou pelo botão "Buscar ou criar" no topo. 
 
 ### Outras ações
 - **Adiar**: o ícone de relógio na linha da tarefa oferece Hoje, Amanhã, Próxima segunda ou Sem data.
+- **Excluir**: tarefas, transações e notas somem na hora, e um aviso no rodapé oferece **Desfazer** por alguns segundos. Tarefas repetidas e compras parceladas perguntam antes (só esta, todas ou cancelar).
+- **Modais**: **Ctrl+Enter** salva de qualquer campo; **Esc** fecha uma camada por vez (primeiro o gerenciador de categorias, depois o modal).
 - **Concluir**: clique na caixa ou aperte Enter com a linha selecionada. Nas listas de pendentes, a tarefa some depois de um instante, o que dá tempo de desmarcar.
 - **Adição rápida**: os campos "Adicionar…" no fim das colunas do Painel criam a tarefa com Enter e mantêm o cursor no campo para a próxima.
-- **Opções** (rodapé do menu): tema claro ou escuro, cor de destaque, status da sincronização e sair.
+- **Opções** (rodapé do menu): tema claro ou escuro, cor de destaque, status da sincronização e sair. Um ponto vermelho no botão avisa quando a nuvem não responde. O tema escolhido fica lembrado no aparelho e já vale na tela de login.
 
 ## Organização do projeto
 
@@ -42,7 +44,7 @@ Abre com **Ctrl+K** em qualquer tela, ou pelo botão "Buscar ou criar" no topo. 
 - `assets/js/services/`: cache local e sincronização com o Supabase.
 - `assets/js/state/`: estado da aplicação, carregamento dos dados e atualizações em tempo real.
 - `assets/js/views/`: conteúdo das telas (painel, calendário, tarefas, finanças e notas).
-- `assets/js/components/`: estrutura da interface (`shell.js`), linha de tarefa, modais, atalhos de teclado e avisos curtos (`toast.js`).
+- `assets/js/components/`: estrutura da interface (`shell.js`), linha de tarefa, modais, atalhos de teclado, avisos curtos com "Desfazer" (`toast.js`) e diálogos de confirmação (`dialog.js`, no lugar de `confirm`/`prompt`).
 - `assets/js/components/buttons/`: ações dos botões e eventos da interface.
 - `assets/js/features/`:
   - `auth.js`: login.

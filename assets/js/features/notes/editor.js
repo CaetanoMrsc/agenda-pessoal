@@ -465,17 +465,29 @@ document.addEventListener("keydown", function(e){
     if (e.target.id === "quickadd-input") document.querySelector('[data-action="quick-add"]').click();
     if (e.target.id === "quickadd-nodate-input") document.querySelector('[data-action="quick-add-nodate"]').click();
     if (e.target.id === "note-quickadd-input") document.querySelector('[data-action="quick-add-note"]').click();
-    if (e.target.id === "modal-title") document.querySelector('[data-action="save-task"]').click();
+    if (e.target.id === "modal-title" && !e.ctrlKey && !e.metaKey) document.querySelector('[data-action="save-task"]').click();
     if (e.target.id === "modal-new-cat-name") document.querySelector('[data-action="create-category"]').click();
-    if (e.target.id === "fin-desc" || e.target.id === "fin-amount") document.querySelector('[data-action="save-fin"]').click();
+    if ((e.target.id === "fin-desc" || e.target.id === "fin-amount") && !e.ctrlKey && !e.metaKey) document.querySelector('[data-action="save-fin"]').click();
     if (e.target.id === "fin-new-cat-name") document.querySelector('[data-action="create-fin-category"]').click();
   }
   if (e.key === "Enter" && state.holidayModal && (e.target.id === "holiday-name" || e.target.id === "holiday-date")) {
     e.preventDefault();
     saveUserHolidayFromModal();
   }
-  if (e.key === "Escape" && state.modal) closeModal();
-  if (e.key === "Escape" && state.finModal) closeFinModal();
-  if (e.key === "Escape" && state.holidayModal) closeHolidayModal();
+  // Ctrl+Enter salva o modal aberto, de qualquer campo.
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !state.catManager && e.target.closest) {
+    if (state.modal && e.target.closest(".aa-task-overlay")) { e.preventDefault(); saveTaskFromModal(); }
+    else if (state.finModal && e.target.closest(".aa-fin-overlay")) { e.preventDefault(); saveFinFromModal(); }
+  }
+  // Esc fecha uma coisa por vez, começando pelo que está por cima.
+  if (e.key === "Escape" && !commandBarOpen && !postponeOpenId) {
+    if (state.catManager) closeCatManager();
+    else if (state.modal) closeModal();
+    else if (state.finModal) closeFinModal();
+    else if (state.holidayModal) closeHolidayModal();
+    else if (settingsOpen) closeSettingsPanel();
+    else if (state.taskCatFilterOpen) closeTaskCatFilterMenu();
+    else if (noteColorOpenId) closeNoteColorMenu();
+  }
 });
 

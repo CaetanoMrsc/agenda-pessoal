@@ -1,28 +1,29 @@
 // prefill (opcional): { title, category } vindo da captura rápida
 function openModal(editingId, defaultDate, prefill){
+  closeAllModals();
   state.modal = { editingId: editingId || null, defaultDate: defaultDate || null, prefill: prefill || null };
-  renderModalOnly();
+  mountOverlay(modalHTML());
+  var titleInput = document.getElementById("modal-title");
+  if (titleInput) titleInput.focus();
 }
 function closeModal(){
   state.modal = null;
-  var overlay = document.querySelector(".aa-modal-overlay");
-  if (overlay) overlay.remove();
+  removeOverlay("aa-task-overlay");
 }
 function openHolidayModal(editingId){
+  closeAllModals();
   state.holidayModal = { editingId: editingId || null };
-  var overlay = document.querySelector(".aa-modal-overlay");
-  if (overlay) overlay.remove();
-  document.querySelector(".aa-main").insertAdjacentHTML("afterend", holidayModalHTML());
+  mountOverlay(holidayModalHTML());
   var nameInput = document.getElementById("holiday-name");
   if (nameInput) nameInput.focus();
 }
 function closeHolidayModal(){
   state.holidayModal = null;
-  var overlay = document.querySelector(".aa-modal-overlay");
-  if (overlay) overlay.remove();
+  removeOverlay("aa-holiday-overlay");
   if (loaded) renderContent();
 }
 function saveUserHolidayFromModal(){
+  if (!state.holidayModal) return;
   var nameInput = document.getElementById("holiday-name");
   var dateInput = document.getElementById("holiday-date");
   var name = nameInput.value.trim();
@@ -30,33 +31,31 @@ function saveUserHolidayFromModal(){
   if (!name) { nameInput.focus(); return; }
   if (!date) { dateInput.focus(); return; }
   var yearly = document.getElementById("holiday-yearly").checked;
-  if (state.holidayModal.editingId) {
-    var existing = state.userHolidays.find(function(h){ return h.id === state.holidayModal.editingId; });
-    if (existing) { existing.name = name; existing.date = date; existing.yearly = yearly; }
-  } else {
-    state.userHolidays.push({ id: makeId(), name: name, date: date, yearly: yearly });
-  }
-  closeHolidayModal();
+  var existing = state.holidayModal.editingId
+    ? state.userHolidays.find(function(h){ return h.id === state.holidayModal.editingId; })
+    : null;
+  if (existing) { existing.name = name; existing.date = date; existing.yearly = yearly; }
+  else state.userHolidays.push({ id: makeId(), name: name, date: date, yearly: yearly });
   saveUserHolidays();
-  renderContent();
+  closeHolidayModal();
 }
 function deleteUserHoliday(id){
   var holiday = state.userHolidays.find(function(h){ return h.id === id; });
-  if (!holiday || !window.confirm('Excluir o feriado pessoal “'+holiday.name+'”?')) return;
-  state.userHolidays = state.userHolidays.filter(function(h){ return h.id !== id; });
-  closeHolidayModal();
-  saveUserHolidays();
-  renderContent();
-}
-function renderModalOnly(){
-  var overlay = document.querySelector(".aa-modal-overlay");
-  if (overlay) overlay.remove();
-  document.querySelector(".aa-main").insertAdjacentHTML("afterend", modalHTML());
-  var titleInput = document.getElementById("modal-title");
-  if (titleInput) titleInput.focus();
+  if (!holiday) return;
+  showDialog({
+    title: "Excluir feriado pessoal",
+    message: "“"+holiday.name+"” será removido do calendário.",
+    actions: [{ label: "Cancelar", value: null }, { label: "Excluir", value: true, kind: "danger" }]
+  }).then(function(ok){
+    if (!ok) return;
+    state.userHolidays = state.userHolidays.filter(function(h){ return h.id !== id; });
+    saveUserHolidays();
+    closeHolidayModal();
+  });
 }
 
 function saveTaskFromModal(){
+  if (!state.modal) return;
   var titleInput = document.getElementById("modal-title");
   var title = titleInput.value.trim();
   if (!title) { titleInput.focus(); return; }
@@ -66,10 +65,11 @@ function saveTaskFromModal(){
   var noDate = document.getElementById("modal-nodate").checked;
   var dateVal = document.getElementById("modal-date").value || today;
 
-  if (state.modal.editingId) {
-    var t = state.tasks.find(function(x){ return x.id === state.modal.editingId; });
-    t.title = title; t.notes = notes; t.category = category; t.date = noDate ? null : dateVal;
-    markRowAnimation(t.id, "new"); // mostra onde a tarefa editada foi parar
+  // Se a tarefa em edição sumiu (excluída em outro aparelho), salva como nova.
+  var editing = state.modal.editingId ? state.tasks.find(function(x){ return x.id === state.modal.editingId; }) : null;
+  if (editing) {
+    editing.title = title; editing.notes = notes; editing.category = category; editing.date = noDate ? null : dateVal;
+    markRowAnimation(editing.id, "new"); // mostra onde a tarefa editada foi parar
   } else {
     var repeatSelect = document.getElementById("modal-repeat");
     var repeat = (!noDate && repeatSelect) ? repeatSelect.value : "none";
@@ -96,19 +96,43 @@ function saveTaskFromModal(){
   renderContent();
 }
 
-function deleteTaskById(id){
+/* Excluir tarefa: as de uma repetição perguntam antes (só esta, as próximas ou
+   cancelar); todas podem ser desfeitas pelo aviso no rodapé. */
+function requestDeleteTask(id){
   var t = state.tasks.find(function(x){ return x.id === id; });
   if (!t) return;
-  if (t.recurrenceGroupId) {
-    var all = window.confirm("Essa tarefa faz parte de uma repetição.\n\nOK = excluir essa e todas as futuras dessa série\nCancelar = excluir só essa");
-    if (all) {
-      state.tasks = state.tasks.filter(function(x){ return !(x.recurrenceGroupId === t.recurrenceGroupId && x.recurrenceIndex >= t.recurrenceIndex); });
-    } else {
-      state.tasks = state.tasks.filter(function(x){ return x.id !== id; });
-    }
-  } else {
-    state.tasks = state.tasks.filter(function(x){ return x.id !== id; });
-  }
-  saveTasks();
+  var series = t.recurrenceGroupId
+    ? state.tasks.filter(function(x){ return x.recurrenceGroupId === t.recurrenceGroupId && x.recurrenceIndex >= t.recurrenceIndex; })
+    : [t];
+  if (series.length <= 1) { removeTasks([t], id); return; }
+  var following = series.length - 1;
+  showDialog({
+    title: "Excluir tarefa repetida",
+    message: "“"+t.title+"” faz parte de uma repetição.",
+    actions: [
+      { label: "Cancelar", value: null },
+      { label: "Só esta", value: "one" },
+      { label: "Esta e "+(following === 1 ? "a próxima" : "as próximas "+following), value: "all", kind: "danger" }
+    ]
+  }).then(function(choice){
+    if (choice) removeTasks(choice === "all" ? series : [t], id);
+  });
 }
-
+function removeTasks(list, primaryId){
+  if (state.modal) closeModal();
+  collapseTaskRows(primaryId, function(){
+    var ids = {};
+    list.forEach(function(x){ ids[x.id] = true; });
+    state.tasks = state.tasks.filter(function(x){ return !ids[x.id]; });
+    saveTasks();
+    renderContent();
+    showToast(list.length === 1 ? "Tarefa excluída" : list.length+" tarefas excluídas", { label: "Desfazer", run: function(){
+      if (!loaded) return;
+      var present = {};
+      state.tasks.forEach(function(x){ present[x.id] = true; });
+      list.forEach(function(x){ if (!present[x.id]) { state.tasks.push(x); markRowAnimation(x.id, "new"); } });
+      saveTasks();
+      renderContent();
+    }});
+  });
+}

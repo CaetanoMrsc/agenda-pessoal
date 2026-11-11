@@ -7,7 +7,6 @@ document.addEventListener("click", function(e){
 
   if (action === "toggle-settings") {
     settingsOpen = !settingsOpen;
-    accentPickerOpen = false;
     renderShell();
   } else if (action === "logout") {
     settingsOpen = false;
@@ -23,30 +22,24 @@ document.addEventListener("click", function(e){
       resetAccountState();
       renderLogin();
     }).catch(function(error){
+      // A sessão continua ativa: fica na agenda e avisa, em vez de mostrar o login.
       console.error("Não foi possível encerrar a sessão:", error);
-      authError = "Não foi possível sair. Tente novamente.";
-      renderLogin();
+      showToast("Não foi possível sair. Tente novamente.");
     });
   } else if (action === "set-view" || action === "goto-view") {
     var nextView = el.getAttribute("data-view");
     var changingView = nextView !== state.view;
     state.view = nextView;
-    accentPickerOpen = false;
     settingsOpen = false;
     if (changingView) withViewTransition(renderShell); else renderShell();
   } else if (action === "toggle-theme") {
     state.theme = state.theme === "light" ? "dark" : "light";
     saveTheme();
-    accentPickerOpen = false;
     renderShell();
   } else if (action === "toggle-done") {
     toggleTaskDone(el.getAttribute("data-id"));
   } else if (action === "delete-task") {
-    var deleteId = el.getAttribute("data-id");
-    var deleting = state.tasks.find(function(x){ return x.id === deleteId; });
-    // Tarefas de uma repetição perguntam antes (só essa ou as futuras): sem animação prévia.
-    if (deleting && deleting.recurrenceGroupId) { deleteTaskById(deleteId); renderContent(); }
-    else collapseTaskRows(deleteId, function(){ deleteTaskById(deleteId); renderContent(); });
+    requestDeleteTask(el.getAttribute("data-id"));
   } else if (action === "edit-task") {
     openModal(el.getAttribute("data-id"), null);
   } else if (action === "open-add") {
@@ -87,14 +80,14 @@ document.addEventListener("click", function(e){
   } else if (action === "save-task") {
     saveTaskFromModal();
   } else if (action === "delete-task-modal") {
-    deleteTaskById(el.getAttribute("data-id"));
-    closeModal();
-    renderContent();
+    requestDeleteTask(el.getAttribute("data-id"));
   } else if (action === "pick-category") {
     var row = document.getElementById("modal-cat-row");
     row.setAttribute("data-selected", el.getAttribute("data-cat"));
     row.querySelectorAll(".aa-cat-pick[data-cat]").forEach(function(btn){
-      btn.classList.toggle("selected", btn.getAttribute("data-cat") === el.getAttribute("data-cat"));
+      var picked = btn.getAttribute("data-cat") === el.getAttribute("data-cat");
+      btn.classList.toggle("selected", picked);
+      btn.setAttribute("aria-pressed", picked);
     });
   } else if (action === "toggle-new-cat") {
     document.getElementById("modal-new-cat-row").classList.toggle("show");
@@ -109,11 +102,8 @@ document.addEventListener("click", function(e){
     var cat = { id: makeId(), name: name, color: color };
     state.categories.push(cat);
     saveCategories();
-    var row = document.getElementById("modal-cat-row");
-    row.setAttribute("data-selected", cat.id);
-    var newChip = '<button type="button" class="aa-cat-pick selected" data-cat="'+cat.id+'" data-action="pick-category"><span class="aa-dot" style="background:'+cat.color+';width:7px;height:7px"></span>'+escapeHtml(cat.name)+'</button>';
-    row.querySelectorAll(".aa-cat-pick[data-cat]").forEach(function(btn){ btn.classList.remove("selected"); });
-    document.querySelector('[data-action="toggle-new-cat"]').insertAdjacentHTML("beforebegin", newChip);
+    document.getElementById("modal-cat-row").setAttribute("data-selected", cat.id);
+    refreshCategoryPickers();
     nameInput.value = "";
     document.getElementById("modal-new-cat-row").classList.remove("show");
   } else if (action === "quick-add") {
@@ -124,6 +114,7 @@ document.addEventListener("click", function(e){
     state.tasks.push(quickTask);
     markRowAnimation(quickTask.id, "new");
     saveTasks();
+    qi.value = "";
     renderContent();
     var nextQuick = document.getElementById("quickadd-input");
     if (nextQuick) nextQuick.focus(); // permite adicionar várias seguidas
@@ -135,6 +126,7 @@ document.addEventListener("click", function(e){
     state.tasks.push(noDateTask);
     markRowAnimation(noDateTask.id, "new");
     saveTasks();
+    qni.value = "";
     renderContent();
     var nextNoDate = document.getElementById("quickadd-nodate-input");
     if (nextNoDate) nextNoDate.focus();
@@ -154,6 +146,7 @@ document.addEventListener("click", function(e){
       w: qaW, h: 220, color: NOTE_COLORS[nidx % NOTE_COLORS.length], zIndex: newNoteZIndex
     });
     saveNotes();
+    noteInput.value = "";
     renderContent();
   } else if (action === "toggle-note-color") {
     noteColorOpenId = noteColorOpenId === el.getAttribute("data-id") ? null : el.getAttribute("data-id");
@@ -181,16 +174,20 @@ document.addEventListener("click", function(e){
   } else if (action === "format-note") {
     formatNoteSelection(el.getAttribute("data-id"), el.getAttribute("data-format"));
   } else if (action === "delete-note") {
-    state.notes = state.notes.filter(function(n){ return n.id !== el.getAttribute("data-id"); });
+    var noteIndex = state.notes.findIndex(function(n){ return n.id === el.getAttribute("data-id"); });
+    if (noteIndex < 0) return;
+    var removedNote = state.notes.splice(noteIndex, 1)[0];
     saveNotes();
     renderContent();
-  } else if (action === "toggle-accent-picker") {
-    accentPickerOpen = !accentPickerOpen;
-    renderShell();
+    showToast("Nota excluída", { label: "Desfazer", run: function(){
+      if (!loaded || state.notes.some(function(n){ return n.id === removedNote.id; })) return;
+      state.notes.splice(Math.min(noteIndex, state.notes.length), 0, removedNote);
+      saveNotes();
+      if (state.view === "notes") renderContent();
+    }});
   } else if (action === "set-accent") {
     state.accentColor = el.getAttribute("data-accent");
     saveAccentColor();
-    accentPickerOpen = false;
     renderShell();
   } else if (action === "prev-month") {
     var cm = state.calMonth;
@@ -236,16 +233,13 @@ document.addEventListener("click", function(e){
   } else if (action === "edit-fin") {
     openFinModal(el.getAttribute("data-id"));
   } else if (action === "delete-fin") {
-    deleteFinById(el.getAttribute("data-id"));
-    renderContent();
+    requestDeleteFin(el.getAttribute("data-id"));
   } else if (action === "close-fin-modal") {
     closeFinModal();
   } else if (action === "save-fin") {
     saveFinFromModal();
   } else if (action === "delete-fin-modal") {
-    deleteFinById(el.getAttribute("data-id"));
-    closeFinModal();
-    renderContent();
+    requestDeleteFin(el.getAttribute("data-id"));
   } else if (action === "toggle-fin-type") {
     var toggle = document.getElementById("fin-type-toggle");
     toggle.setAttribute("data-selected", el.getAttribute("data-type"));
@@ -256,7 +250,9 @@ document.addEventListener("click", function(e){
     var frow = document.getElementById("fin-cat-row");
     frow.setAttribute("data-selected", el.getAttribute("data-cat"));
     frow.querySelectorAll(".aa-cat-pick[data-cat]").forEach(function(btn){
-      btn.classList.toggle("selected", btn.getAttribute("data-cat") === el.getAttribute("data-cat"));
+      var fPicked = btn.getAttribute("data-cat") === el.getAttribute("data-cat");
+      btn.classList.toggle("selected", fPicked);
+      btn.setAttribute("aria-pressed", fPicked);
     });
   } else if (action === "toggle-new-fin-cat") {
     document.getElementById("fin-new-cat-row").classList.toggle("show");
@@ -267,17 +263,14 @@ document.addEventListener("click", function(e){
     var fName = fNameInput.value.trim();
     if (!fName) return;
     var fBudgetInput = document.getElementById("fin-new-cat-budget");
-    var fBudgetVal = parseFloat(fBudgetInput.value);
+    var fBudgetVal = parseBRNumber(fBudgetInput.value);
     var fUsed = state.finCategories.map(function(c){ return c.color; });
     var fColor = PALETTE.find(function(p){ return fUsed.indexOf(p) === -1; }) || PALETTE[state.finCategories.length % PALETTE.length];
     var fCat = { id: makeId(), name: fName, color: fColor, budget: (fBudgetVal && fBudgetVal > 0) ? fBudgetVal : null };
     state.finCategories.push(fCat);
     saveFinCategories();
-    var frow2 = document.getElementById("fin-cat-row");
-    frow2.setAttribute("data-selected", fCat.id);
-    var fChip = '<button type="button" class="aa-cat-pick selected" data-cat="'+fCat.id+'" data-action="pick-fin-category"><span class="aa-dot" style="background:'+fCat.color+';width:7px;height:7px"></span>'+escapeHtml(fCat.name)+'</button>';
-    frow2.querySelectorAll(".aa-cat-pick[data-cat]").forEach(function(btn){ btn.classList.remove("selected"); });
-    document.querySelector('[data-action="toggle-new-fin-cat"]').insertAdjacentHTML("beforebegin", fChip);
+    document.getElementById("fin-cat-row").setAttribute("data-selected", fCat.id);
+    refreshCategoryPickers();
     fNameInput.value = ""; fBudgetInput.value = "";
     document.getElementById("fin-new-cat-row").classList.remove("show");
   } else if (action === "prev-fin-month") {
@@ -295,13 +288,23 @@ document.addEventListener("click", function(e){
     state.finFilter.cat = el.getAttribute("data-value");
     renderContent();
   } else if (action === "edit-budget") {
-    var bCat = finCatById(el.getAttribute("data-id"));
-    var bInput = window.prompt("Orçamento mensal para "+bCat.name+" (R$). Deixe vazio para remover:", bCat.budget != null ? String(bCat.budget) : "");
-    if (bInput === null) return;
-    var bVal = parseFloat(bInput.replace(",", "."));
-    bCat.budget = (bInput.trim() !== "" && !isNaN(bVal) && bVal > 0) ? bVal : null;
-    saveFinCategories();
-    renderContent();
+    var budgetCatId = el.getAttribute("data-id");
+    var bCat = finCatById(budgetCatId);
+    showDialog({
+      title: "Orçamento de "+bCat.name,
+      message: "Limite mensal de gastos nesta categoria. Deixe vazio para remover.",
+      input: { label: "Orçamento (R$)", value: bCat.budget != null ? formatAmount(bCat.budget) : "", placeholder: "0,00", inputmode: "decimal" },
+      actions: [{ label: "Cancelar", value: null }, { label: "Salvar", value: true, kind: "primary" }]
+    }).then(function(text){
+      if (text === null || !loaded) return;
+      var target = state.finCategories.find(function(c){ return c.id === budgetCatId; });
+      if (!target) return;
+      var bVal = parseBRNumber(text);
+      if (text.trim() !== "" && !(bVal > 0)) { showToast("Valor inválido. Use um número, como 1.500,00."); return; }
+      target.budget = text.trim() === "" ? null : bVal;
+      saveFinCategories();
+      renderContent();
+    });
   } else if (action === "open-cat-manager") {
     colorPickerFor = null;
     openCatManager(el.getAttribute("data-kind"));
@@ -358,21 +361,33 @@ document.addEventListener("click", function(e){
   } else if (action === "delete-cat") {
     var dkind = el.getAttribute("data-kind"), did = el.getAttribute("data-id");
     var darr = dkind === "fin" ? state.finCategories : state.categories;
-    if (darr.length <= 1) { window.alert("Precisa manter pelo menos uma categoria."); return; }
-    var used = dkind === "fin" ? state.finTransactions.some(function(t){ return t.category === did; }) : state.tasks.some(function(t){ return t.category === did; });
-    if (used) {
-      var okDel = window.confirm("Essa categoria está em uso. Os itens dela serão movidos para a primeira categoria da lista. Continuar?");
-      if (!okDel) return;
-      var fallback = darr.find(function(c){ return c.id !== did; }).id;
-      if (dkind === "fin") { state.finTransactions.forEach(function(t){ if (t.category === did) t.category = fallback; }); saveFinTransactions(); }
-      else { state.tasks.forEach(function(t){ if (t.category === did) t.category = fallback; }); saveTasks(); }
-    }
-    var deleteList = document.querySelector(".aa-catmgr-overlay .aa-catmgr-list");
-    var deleteScrollTop = deleteList ? deleteList.scrollTop : 0;
-    if (dkind === "fin") { state.finCategories = darr.filter(function(c){ return c.id !== did; }); saveFinCategories(); }
-    else { state.categories = darr.filter(function(c){ return c.id !== did; }); saveCategories(); }
-    openCatManager(dkind, deleteScrollTop);
-    renderContent();
+    var dcat = darr.find(function(c){ return c.id === did; });
+    if (!dcat) return;
+    if (darr.length <= 1) { showToast("É preciso manter pelo menos uma categoria."); return; }
+    var dItems = dkind === "fin" ? state.finTransactions : state.tasks;
+    var usedCount = dItems.filter(function(t){ return t.category === did; }).length;
+    var dFallback = darr.find(function(c){ return c.id !== did; });
+    var deleteCategory = function(){
+      var list = dkind === "fin" ? state.finCategories : state.categories;
+      var fallback = list.find(function(c){ return c.id !== did; });
+      if (!fallback) return;
+      var items = dkind === "fin" ? state.finTransactions : state.tasks;
+      var moved = false;
+      items.forEach(function(t){ if (t.category === did) { t.category = fallback.id; moved = true; } });
+      if (moved) { if (dkind === "fin") saveFinTransactions(); else saveTasks(); }
+      if (dkind === "fin") { state.finCategories = list.filter(function(c){ return c.id !== did; }); saveFinCategories(); }
+      else { state.categories = list.filter(function(c){ return c.id !== did; }); saveCategories(); }
+      if (dkind === "task" && state.taskFilter.cat === did) state.taskFilter.cat = "all";
+      if (dkind === "fin" && state.finFilter.cat === did) state.finFilter.cat = "all";
+      if (state.catManager) openCatManager(dkind);
+      renderContent();
+    };
+    if (!usedCount) { deleteCategory(); return; }
+    showDialog({
+      title: "Excluir categoria em uso",
+      message: "“"+dcat.name+"” tem "+usedCount+(usedCount === 1 ? " item, que será movido" : " itens, que serão movidos")+" para “"+dFallback.name+"”.",
+      actions: [{ label: "Cancelar", value: null }, { label: "Excluir e mover", value: true, kind: "danger" }]
+    }).then(function(ok){ if (ok && loaded) deleteCategory(); });
   } else if (action === "add-cat-manager") {
     var akind = el.getAttribute("data-kind");
     var nameInput = document.getElementById("catmgr-new-name");
@@ -388,6 +403,32 @@ document.addEventListener("click", function(e){
     var addScrollTop = addList ? addList.scrollTop : 0;
     openCatManager(akind, addScrollTop);
   }
+});
+
+/* Menus abertos (opções, filtro de categoria, cor da nota) fecham ao clicar fora.
+   Fecham direto no DOM, sem redesenhar a tela, para não tirar o cursor de
+   uma nota ou de um campo em que a pessoa acabou de clicar. */
+function closeTaskCatFilterMenu(){
+  if (!state.taskCatFilterOpen) return;
+  state.taskCatFilterOpen = false;
+  var menu = document.querySelector(".aa-category-filter-menu");
+  if (menu) menu.remove();
+  var btn = document.querySelector(".aa-category-filter-btn");
+  if (btn) { btn.classList.remove("open"); btn.setAttribute("aria-expanded", "false"); }
+}
+function closeNoteColorMenu(){
+  if (!noteColorOpenId) return;
+  noteColorOpenId = null;
+  var menu = document.querySelector(".aa-note-color-menu");
+  if (menu) menu.remove();
+  var card = document.querySelector(".aa-note-card.color-open");
+  if (card) card.classList.remove("color-open");
+}
+document.addEventListener("click", function(e){
+  if (!e.target.closest) return;
+  if (!e.target.closest(".aa-settings")) closeSettingsPanel();
+  if (!e.target.closest(".aa-category-filter")) closeTaskCatFilterMenu();
+  if (!e.target.closest(".aa-note-color-wrap")) closeNoteColorMenu();
 });
 
 document.addEventListener("pointerdown", function(e){

@@ -1,7 +1,7 @@
 function renderLogin(){
   var app = document.getElementById("app");
   var signingUp = authMode === "signup";
-  document.documentElement.setAttribute("data-theme", "light");
+  document.documentElement.setAttribute("data-theme", deviceTheme());
   app.innerHTML =
     '<div class="aa-auth-page">' +
       '<form class="aa-auth-card" id="auth-login-form">' +
@@ -32,14 +32,20 @@ function renderShell(){
   var keepScroll = previousMain && lastShellView === state.view ? previousMain.scrollTop : 0;
   lastShellView = state.view;
 
-  var statusLabel = syncStatus === "ok" ? "Sincronizado" : syncStatus === "connecting" ? "Conectando…" : syncStatus === "error" ? "Sem conexão com a nuvem" : "Modo local";
-  var currentAccentHex = accentHex(state.accentColor);
+  var restoreFocus = captureFocus();
+
+  var statusLabel = syncStatusLabel();
   var accentSwatches = Object.keys(ACCENT_PRESETS).map(function(key){
     var label = ACCENT_LABELS[key] || key;
     return '<button type="button" class="aa-accent-swatch '+(state.accentColor===key?"selected":"")+'" style="background:'+accentHex(key)+'" data-action="set-accent" data-accent="'+key+'" title="'+label+'" aria-label="'+label+'"></button>';
   }).join("");
 
-  app.innerHTML =
+  // Modais abertos ficam onde estão (não são recriados), para que uma
+  // atualização vinda da nuvem não apague o que está sendo preenchido.
+  Array.prototype.slice.call(app.children).forEach(function(child){
+    if (!child.classList.contains("aa-modal-overlay")) child.remove();
+  });
+  app.insertAdjacentHTML("afterbegin",
     '<div class="aa-sidebar">' +
       '<div class="aa-brand" title="'+formatLongDate(today)+'">' +
         '<span class="aa-brand-mark" aria-hidden="true">' +
@@ -58,6 +64,7 @@ function renderShell(){
         '<button class="aa-settings-trigger '+(settingsOpen?"open":"")+'" data-action="toggle-settings" aria-expanded="'+(settingsOpen?"true":"false")+'" aria-label="Abrir opções">' +
           '<span class="aa-settings-bars" aria-hidden="true"><span></span><span></span><span></span></span>' +
           '<span class="aa-settings-label">Opções</span>' +
+          '<span class="aa-sync-dot'+(syncStatus==="error"?" show":"")+'" title="Sem conexão com a nuvem"></span>' +
           '<svg class="aa-settings-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>' +
         '</button>' +
         (settingsOpen ? '<div class="aa-settings-panel">' +
@@ -65,18 +72,17 @@ function renderShell(){
             '<span class="aa-settings-item-icon">'+(state.theme==="light" ? ICONS.moon : ICONS.sun)+'</span>' +
             '<span class="aa-settings-item-label">'+(state.theme==="light" ? "Modo escuro" : "Modo claro")+'</span>' +
           '</button>' +
-          '<button class="aa-settings-item" data-action="toggle-accent-picker">' +
-            '<span class="aa-settings-color" style="background:'+currentAccentHex+'"></span>' +
-            '<span class="aa-settings-item-label">Cor de destaque</span>' +
-            '<span class="aa-settings-item-value">'+(ACCENT_LABELS[state.accentColor] || state.accentColor)+'</span>' +
-          '</button>' +
-          (accentPickerOpen ? '<div class="aa-accent-dropdown">'+accentSwatches+'</div>' : '') +
           '<div class="aa-settings-divider"></div>' +
-          '<div class="aa-settings-item aa-settings-sync">' +
-            '<span class="aa-settings-item-icon">'+(syncStatus==="error"?'!':'☁')+'</span>' +
+          '<div class="aa-settings-group">' +
+            '<div class="aa-settings-group-head"><span>Cor de destaque</span><span class="aa-settings-item-value">'+(ACCENT_LABELS[state.accentColor] || state.accentColor)+'</span></div>' +
+            '<div class="aa-accent-grid" role="group" aria-label="Cor de destaque">'+accentSwatches+'</div>' +
+          '</div>' +
+          '<div class="aa-settings-divider"></div>' +
+          '<div class="aa-settings-item aa-settings-sync'+(syncStatus==="error"?" error":"")+'" role="status">' +
+            '<span class="aa-settings-item-icon">'+(syncStatus==="error"?ICONS.alert:ICONS.cloud)+'</span>' +
             '<span class="aa-settings-item-label">'+statusLabel+'</span>' +
           '</div>' +
-          (currentUser ? '<div class="aa-settings-divider"></div><button class="aa-settings-item aa-settings-logout" data-action="logout"><span class="aa-settings-item-icon">↪</span><span class="aa-settings-item-label">Sair</span></button>' : '') +
+          (currentUser ? '<div class="aa-settings-divider"></div><button class="aa-settings-item aa-settings-logout" data-action="logout"><span class="aa-settings-item-icon">'+ICONS.logout+'</span><span class="aa-settings-item-label">Sair</span></button>' : '') +
         '</div>' : '') +
       '</div>' +
     '</div>' +
@@ -93,15 +99,79 @@ function renderShell(){
         '</div>' +
       '</header>' +
       '<div class="aa-content" id="content"></div>' +
-    '</div>' +
-    (state.modal ? modalHTML() : (state.finModal ? finModalHTML() : (state.holidayModal ? holidayModalHTML() : "")));
+    '</div>');
+  // Estado e tela sempre de acordo: sem o modal na tela, o estado é limpo.
+  if (!app.querySelector(".aa-task-overlay")) state.modal = null;
+  if (!app.querySelector(".aa-fin-overlay")) state.finModal = null;
+  if (!app.querySelector(".aa-holiday-overlay")) state.holidayModal = null;
+  if (!app.querySelector(".aa-catmgr-overlay")) state.catManager = null;
 
   document.documentElement.setAttribute("data-theme", state.theme);
+  rememberDeviceTheme(state.theme);
   applyAccentColor();
   renderContent();
+  refreshCategoryPickers();
   if (keepScroll) document.querySelector(".aa-main").scrollTop = keepScroll;
+  restoreFocus();
 }
 var lastShellView = null;
+
+/* Guarda o que está em foco antes de redesenhar e devolve uma função que
+   restaura o foco (e o texto digitado, nos campos de adição rápida). */
+function captureFocus(){
+  var noop = function(){};
+  var el = document.activeElement;
+  var app = document.getElementById("app");
+  if (!el || el === document.body || !app.contains(el) || !el.matches) return noop;
+  if (el.closest(".aa-modal-overlay")) return noop; // modais não são recriados
+  var selector = null;
+  if (el.id) selector = "#" + el.id;
+  else if (el.matches(".aa-task-row[data-task-id]")) selector = '.aa-task-row[data-task-id="'+el.getAttribute("data-task-id")+'"]';
+  else if (el.matches(".aa-nav-btn[data-view]")) selector = '.aa-nav-btn[data-view="'+el.getAttribute("data-view")+'"]';
+  else if (el.matches("[data-action][data-id]")) selector = '[data-action="'+el.getAttribute("data-action")+'"][data-id="'+el.getAttribute("data-id")+'"]';
+  else if (el.matches("[data-action][data-value]")) selector = '[data-action="'+el.getAttribute("data-action")+'"][data-value="'+el.getAttribute("data-value")+'"]';
+  else if (el.matches("[data-action]")) selector = '[data-action="'+el.getAttribute("data-action")+'"]';
+  if (!selector) return noop;
+  var isText = el.tagName === "INPUT" && el.type === "text";
+  var value = isText ? el.value : "";
+  var start = isText ? el.selectionStart : 0, end = isText ? el.selectionEnd : 0;
+  return function(){
+    if (el.isConnected) return;
+    var active = document.activeElement;
+    if (active && active !== document.body && active.isConnected) return; // outra coisa já recebeu o foco
+    var next;
+    try { next = document.querySelector(selector); } catch(e){ return; }
+    if (!next) return;
+    if (isText && value) next.value = value;
+    next.focus({ preventScroll: true });
+    if (isText) { try { next.setSelectionRange(start, end); } catch(e){} }
+  };
+}
+
+// Atualiza só o indicador de sincronização (sem redesenhar a tela).
+function updateSyncStatusUI(){
+  if (!loaded) return;
+  var failing = syncStatus === "error";
+  var dot = document.querySelector(".aa-sync-dot");
+  if (dot) dot.classList.toggle("show", failing);
+  var item = document.querySelector(".aa-settings-sync");
+  if (!item) return;
+  item.classList.toggle("error", failing);
+  item.querySelector(".aa-settings-item-icon").innerHTML = failing ? ICONS.alert : ICONS.cloud;
+  item.querySelector(".aa-settings-item-label").textContent = syncStatusLabel();
+}
+function syncStatusLabel(){
+  return syncStatus === "ok" ? "Sincronizado" : syncStatus === "connecting" ? "Conectando…" : syncStatus === "error" ? "Sem conexão com a nuvem" : "Modo local";
+}
+// Fecha o painel de opções sem redesenhar a tela.
+function closeSettingsPanel(){
+  if (!settingsOpen) return;
+  settingsOpen = false;
+  var panel = document.querySelector(".aa-settings-panel");
+  if (panel) panel.remove();
+  var trigger = document.querySelector(".aa-settings-trigger");
+  if (trigger) { trigger.classList.remove("open"); trigger.setAttribute("aria-expanded", "false"); }
+}
 
 function navCount(view){
   if (view === "tasks") return state.tasks.filter(function(t){ return !t.done; }).length;
@@ -138,7 +208,9 @@ function contentHTMLForView(){
 function renderContent(){
   var el = document.getElementById("content");
   if (!el) return;
+  var restoreFocus = captureFocus();
   el.innerHTML = contentHTMLForView();
   updateNavCounts();
+  restoreFocus();
 }
 
