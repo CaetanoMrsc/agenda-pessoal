@@ -28,6 +28,7 @@ Abre com **Ctrl+K** em qualquer tela, ou pelo botão "Buscar ou criar" no topo. 
 - **Busca**: a mesma barra busca tarefas, notas e transações. Escolher um resultado abre o item.
 
 ### Outras ações
+- **Arrastar no calendário**: segure uma tarefa e arraste até outro dia para mudar a data (no celular, segure o dedo por um instante antes de arrastar). **Esc** cancela e o aviso no rodapé oferece **Desfazer**.
 - **Adiar**: o ícone de relógio na linha da tarefa oferece Hoje, Amanhã, Próxima segunda ou Sem data.
 - **Excluir**: tarefas, transações e notas somem na hora, e um aviso no rodapé oferece **Desfazer** por alguns segundos. Tarefas repetidas e compras parceladas perguntam antes (só esta, todas ou cancelar).
 - **Modais**: **Ctrl+Enter** salva de qualquer campo; **Esc** fecha uma camada por vez (primeiro o gerenciador de categorias, depois o modal).

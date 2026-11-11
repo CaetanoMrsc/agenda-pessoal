@@ -562,6 +562,17 @@ html.vt-prev::view-transition-new(aa-content) { animation: aa-vt-in-left 220ms c
   background: var(--surface-2); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; cursor: pointer;
 }
 .aa-cal-chip.done { text-decoration: line-through; color: var(--muted); }
+/* Arrastar tarefa para outro dia (features/calendar-drag.js) */
+.aa-cal-chip { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.aa-cal-chip.drag-source { opacity: 0.35; }
+.aa-cal-cell.drop-target { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
+.aa-cal-ghost {
+  position: fixed; left: 0; top: 0; z-index: 100; margin: 0; pointer-events: none;
+  box-shadow: var(--shadow-lg); transform: rotate(-2deg) scale(1.05); transform-origin: top left; opacity: 0.96;
+}
+html.aa-cal-dragging, html.aa-cal-dragging * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+.aa-cal-chip.dropped { animation: aa-chip-drop 1s ease-out both; }
+@keyframes aa-chip-drop { 0%, 40% { background-color: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); } }
 .aa-cal-holiday {
   font-size: 11px; padding: 2px 6px; border-left: 2px solid var(--line-strong); color: var(--muted);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
