@@ -44,6 +44,7 @@ document.addEventListener("click", function(e){
     openModal(el.getAttribute("data-id"), null);
   } else if (action === "open-add") {
     if (state.view === "finance") openFinModal(null);
+    else if (state.view === "notes") { var newNoteInput = document.getElementById("note-quickadd-input"); if (newNoteInput) newNoteInput.focus(); }
     else openModal(null, state.view === "calendar" ? null : today);
   } else if (action === "add-on-day") {
     if (e.target.closest('[data-stop="1"]')) return;

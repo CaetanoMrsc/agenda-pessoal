@@ -27,7 +27,9 @@ function taskRowHTML(t, opts){
   // O aviso de atraso fica embaixo do título (não disputa largura com ele).
   var lateLine = (opts.overdue && t.date) ? '<span class="aa-task-late aa-mono">Atrasada · '+formatDayMonth(t.date)+'</span>' : '';
   if (!lateLine && opts.showDate && t.date) {
-    var displayDate = opts.contextualDate ? formatContextualDate(t.date) : formatShortDate(t.date);
+    // "13.11", como no Painel e em Finanças; o ano aparece só quando não é o atual.
+    var displayDate = opts.contextualDate ? formatContextualDate(t.date)
+      : formatDayMonth(t.date) + (t.date.slice(0, 4) !== today.slice(0, 4) ? "."+t.date.slice(2, 4) : "");
     dateBadge = '<span class="aa-date-badge">'+displayDate+'</span>';
   }
   var anim = rowAnimationAttrs(t.id);

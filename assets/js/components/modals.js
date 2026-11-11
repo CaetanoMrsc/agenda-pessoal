@@ -25,48 +25,7 @@ function catPickChipsHTML(kind, selectedId){
   var pickAction = kind === "fin" ? "pick-fin-category" : "pick-category";
   var newAction = kind === "fin" ? "toggle-new-fin-cat" : "toggle-new-cat";
   return categoriesAlpha(list).map(function(c){
-    return '<button type="button" class="aa-cat-pick '+(c.id===selectedId?"selected":"")+'" data-cat="'+c.id+'" data-action="'+pickAction+'" title="'+escapeHtml(c.name)+'" aria-pressed="'+(c.id===selectedId)+'"><span class="aa-dot" style="background:'+c.color+';width:7px;height:7px"></span>'+escapeHtml(c.name)+'</button>';
-  }).join("") + '<button type="button" class="aa-cat-pick aa-cat-pick-new" data-action="'+newAction+'">+ Nova</button>';
-}
-// Refaz a lista de categorias de um modal aberto (depois de criar, renomear ou excluir).
-function refreshCategoryPickers(){
-  [["modal-cat-row", "task"], ["fin-cat-row", "fin"]].forEach(function(pair){
-    var row = document.getElementById(pair[0]);
-    if (!row) return;
-    var list = pair[1] === "fin" ? state.finCategories : state.categories;
-    var selected = row.getAttribute("data-selected");
-    if (!list.some(function(c){ return c.id === selected; })) selected = list[0].id;
-    row.setAttribute("data-selected", selected);
-    row.innerHTML = catPickChipsHTML(pair[1], selected);
-  });
-}
-
-/* Cada modal tem a própria classe de overlay, para que abrir/fechar um não
-   remova outro por engano (ex.: o gerenciador de categorias por cima do
-   modal de tarefa). Os overlays ficam no fim do #app: o último fica por cima. */
-function removeOverlay(cls){
-  var overlay = document.querySelector("#app ."+cls);
-  if (overlay) overlay.remove();
-}
-function mountOverlay(html){
-  document.getElementById("app").insertAdjacentHTML("beforeend", html);
-}
-function closeAllModals(){
-  state.modal = null;
-  state.finModal = null;
-  state.holidayModal = null;
-  state.catManager = null;
-  colorPickerFor = null;
-  ["aa-task-overlay", "aa-fin-overlay", "aa-holiday-overlay", "aa-catmgr-overlay"].forEach(removeOverlay);
-}
-
-// Botões de escolha de categoria dos modais de tarefa ("task") e transação ("fin").
-function catPickChipsHTML(kind, selectedId){
-  var list = kind === "fin" ? state.finCategories : state.categories;
-  var pickAction = kind === "fin" ? "pick-fin-category" : "pick-category";
-  var newAction = kind === "fin" ? "toggle-new-fin-cat" : "toggle-new-cat";
-  return categoriesAlpha(list).map(function(c){
-    return '<button type="button" class="aa-cat-pick '+(c.id===selectedId?"selected":"")+'" data-cat="'+c.id+'" data-action="'+pickAction+'" title="'+escapeHtml(c.name)+'" aria-pressed="'+(c.id===selectedId)+'"><span class="aa-dot" style="background:'+c.color+';width:7px;height:7px"></span>'+escapeHtml(c.name)+'</button>';
+    return '<button type="button" class="aa-cat-pick '+(c.id===selectedId?"selected":"")+'" data-cat="'+c.id+'" data-action="'+pickAction+'" title="'+escapeHtml(c.name)+'" aria-pressed="'+(c.id===selectedId)+'"><span class="aa-dot" style="background:'+c.color+';width:7px;height:7px"></span><span class="aa-cat-name">'+escapeHtml(c.name)+'</span></button>';
   }).join("") + '<button type="button" class="aa-cat-pick aa-cat-pick-new" data-action="'+newAction+'">+ Nova</button>';
 }
 // Refaz a lista de categorias de um modal aberto (depois de criar, renomear ou excluir).

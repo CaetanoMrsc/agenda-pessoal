@@ -35,6 +35,7 @@ function renderShell(){
   var restoreFocus = captureFocus();
 
   var statusLabel = syncStatusLabel();
+  var addLabel = state.view === "finance" ? "Nova transação" : state.view === "notes" ? "Nova nota" : "Nova tarefa";
   var accentSwatches = Object.keys(ACCENT_PRESETS).map(function(key){
     var label = ACCENT_LABELS[key] || key;
     return '<button type="button" class="aa-accent-swatch '+(state.accentColor===key?"selected":"")+'" style="background:'+accentHex(key)+'" data-action="set-accent" data-accent="'+key+'" title="'+label+'" aria-label="'+label+'"></button>';
@@ -95,7 +96,7 @@ function renderShell(){
         '</div>' +
         '<div class="aa-topbar-actions">' +
         '<button type="button" class="aa-cmd-trigger" data-action="open-command" aria-label="Buscar ou criar tarefa (Ctrl+K)">'+ICONS.search+'<span class="aa-cmd-trigger-label">Buscar ou criar</span><kbd class="aa-kbd">Ctrl K</kbd></button>' +
-        (state.view === "notes" ? "" : '<button class="aa-add-btn" data-action="open-add" aria-label="'+(state.view==="finance"?"Nova transação":"Nova tarefa")+'">'+ICONS.plus+'<span class="aa-add-btn-label">'+(state.view==="finance"?"Nova transação":"Nova tarefa")+'</span></button>') +
+        '<button type="button" class="aa-add-btn" data-action="open-add" aria-label="'+addLabel+'">'+ICONS.plus+'<span class="aa-add-btn-label">'+addLabel+'</span></button>' +
         '</div>' +
       '</header>' +
       '<div class="aa-content" id="content"></div>' +
