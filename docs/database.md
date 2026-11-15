@@ -261,9 +261,12 @@ O código atualmente utiliza estas chaves:
   `agenda-accent-color`       Cor de destaque         string
   `agenda-holidays`           Feriados pessoais      array de objetos
   `agenda-dashboard-holiday-dismissals` Dispensas no painel    array de strings
+  `agenda-courses`            Disciplinas (faculdade) array de objetos
+  `agenda-focus-sessions`     Sessões de foco         array de objetos
+  `agenda-habits`             Hábitos                 array de objetos
   ---------------------------------------------------------------------------
 
-O código carrega esses nove conjuntos de dados na inicialização.
+O código carrega esses doze conjuntos de dados na inicialização.
 
 ------------------------------------------------------------------------
 
@@ -350,6 +353,94 @@ personal:<id>@AAAA-MM-DD               feriado pessoal de agenda-holidays
 A dispensa afeta somente o painel: nao marca o feriado como concluido, nao o remove de `agenda-holidays` e nao altera sua exibicao no calendario. Essa colecao e sincronizada como uma preferencia separada.
 
 O painel mostra as dispensas do período pelo botão "Dispensados (n)" e permite restaurar cada ocorrencia. Restaurar remove seu identificador desta lista, fazendo o feriado voltar a aparecer no painel. Feriados aparecem junto com as tarefas na linha do tempo, em ordem cronologica.
+
+---
+
+## 7.5 Disciplinas da faculdade --- `agenda-courses`
+
+Array de disciplinas, com a grade de aulas, as faltas e as notas de cada uma.
+
+``` json
+[
+  {
+    "id": "uuid",
+    "name": "Fundamentos de Redes",
+    "color": "#3478F6",
+    "slots": [
+      { "day": 2, "start": "08:30", "end": "10:10", "room": "Sala 104" }
+    ],
+    "start": "2026-08-10",
+    "end": "2026-12-19",
+    "maxAbsences": 8,
+    "absences": ["2026-09-01", "2026-10-13"],
+    "target": 6,
+    "grades": [
+      { "id": "uuid", "name": "Prova 1", "weight": 1, "score": 7.5 },
+      { "id": "uuid", "name": "Prova 2", "weight": 1, "score": null }
+    ]
+  }
+]
+```
+
+-   `slots[].day`: dia da semana, de 0 (domingo) a 6 (sábado); `start` e
+    `end` no formato `HH:MM` (`end` e `room` podem ser vazios).
+-   `start` / `end`: período letivo opcional (`AAAA-MM-DD` ou `null`). Fora
+    dele a disciplina não gera aulas.
+-   `maxAbsences`: limite de faltas, ou `null` quando não definido.
+-   `absences`: datas (`AAAA-MM-DD`) com falta, uma por dia, em ordem.
+-   `target`: média para aprovação (padrão 6).
+-   `grades[].score`: nota de 0 a 10, ou `null` enquanto não lançada; a
+    média é ponderada por `weight`.
+
+As aulas não são gravadas: são calculadas a partir de `slots` para cada
+data, e não aparecem em feriados oficiais. A leitura passa por
+`validCourses()` (`features/courses.js`), que descarta registros e campos
+malformados.
+
+---
+
+## 7.6 Sessões de foco --- `agenda-focus-sessions`
+
+Uma entrada por Pomodoro concluído (ou encerrado antes da hora, a partir
+de 1 minuto).
+
+``` json
+[
+  {
+    "id": "uuid",
+    "taskId": "uuid da tarefa ou null (foco livre)",
+    "title": "Título da tarefa no momento do foco",
+    "category": "id da categoria da tarefa ou null",
+    "date": "2026-11-15",
+    "start": 1794700000000,
+    "minutes": 25
+  }
+]
+```
+
+`title` e `category` são cópias: o relatório continua funcionando se a
+tarefa for renomeada ou excluída. O cronômetro em andamento não é
+sincronizado; fica no `localStorage` do aparelho
+(`agenda-device-focus-timer`).
+
+## 7.7 Hábitos --- `agenda-habits`
+
+``` json
+[
+  { "id": "uuid", "name": "Academia", "color": "#46A758", "days": ["2026-11-13", "2026-11-14"] }
+]
+```
+
+`days` lista as datas (`AAAA-MM-DD`) em que o hábito foi feito. A
+sequência de dias é calculada na tela, não é gravada.
+
+## 7.8 Campo `importBatchId` em transações
+
+Transações criadas por "Importar CSV" levam `importBatchId` (um uuid por
+importação), usado para desfazer a importação inteira. Não há chave nova:
+elas ficam em `agenda-fin-transactions`. O saldo que passa de um mês para
+o seguinte também não é gravado; é a soma de todas as transações
+anteriores ao mês.
 
 ---
 
@@ -1049,6 +1140,15 @@ no Supabase antes de atualizar esta documentação.
   -----------------------------------------------------------------------
   Data                                Alteração
   ----------------------------------- -----------------------------------
+  2026-11-15                          Novas chaves `agenda-focus-sessions`
+                                      e `agenda-habits`; campo opcional
+                                      `importBatchId` nas transações
+                                      importadas de CSV. Sem mudança no
+                                      esquema SQL.
+  2026-11-15                          Nova chave `agenda-courses`
+                                      (disciplinas da faculdade: grade de
+                                      aulas, faltas e notas). Sem mudança
+                                      no esquema SQL.
   2026-11-08                          Documentação atualizada após o
                                       redesenho: cor de destaque padrão
                                       `amber` e novos presets; painel com
@@ -1114,6 +1214,9 @@ agenda-notes
 agenda-accent-color
 agenda-holidays
 agenda-dashboard-holiday-dismissals
+agenda-courses
+agenda-focus-sessions
+agenda-habits
 ```
 
 Persistência:

@@ -21,6 +21,13 @@ function monthResult(y, m){
   var tx = monthTransactions(y, m);
   return sumByType(tx, "income") - sumByType(tx, "expense");
 }
+// Saldo acumulado de tudo o que veio antes do mês: é o que "sobra" e passa adiante.
+function balanceBefore(y, m){
+  var cutoff = monthPrefix(y, m) + "-01";
+  return state.finTransactions.reduce(function(sum, t){
+    return t.date && t.date < cutoff ? sum + (t.type === "income" ? t.amount : -t.amount) : sum;
+  }, 0);
+}
 function getFinMonthTransactions(){
   return monthTransactions(state.finMonth.y, state.finMonth.m);
 }
@@ -39,13 +46,13 @@ function finRowHTML(t){
   );
 }
 
-/* Saldo dos últimos 6 meses: negativo à esquerda do eixo, positivo à direita. */
+/* Saldo acumulado no fim de cada um dos últimos 6 meses: negativo à esquerda do eixo, positivo à direita. */
 function balanceHistoryHTML(){
   var base = fromISO(today);
   var data = [];
   for (var i = 5; i >= 0; i--) {
     var d = new Date(base.getFullYear(), base.getMonth() - i, 1);
-    data.push({ label: MONTHS[d.getMonth()].slice(0,3).toLowerCase(), year: d.getFullYear(), balance: monthResult(d.getFullYear(), d.getMonth()) });
+    data.push({ label: MONTHS[d.getMonth()].slice(0,3).toLowerCase(), year: d.getFullYear(), balance: balanceBefore(d.getFullYear(), d.getMonth() + 1) });
   }
   var maxAbs = data.reduce(function(mx,d){ return Math.max(mx, Math.abs(d.balance)); }, 0);
   return '<div class="aa-balance" role="list">' + data.map(function(d){
@@ -71,7 +78,9 @@ function financeHTML(){
   var income = sumByType(monthTx, "income");
   var expense = sumByType(monthTx, "expense");
   var balance = income - expense;
-  var diffPrev = balance - monthResult(y, m - 1);
+  var carry = balanceBefore(y, m);
+  var finalBalance = carry + balance;
+  var previousMonth = MONTHS[(m + 11) % 12].toLowerCase();
 
   var spentByCat = {};
   // Agrupa pela categoria resolvida: transações de uma categoria que não existe mais
@@ -82,10 +91,10 @@ function financeHTML(){
   var topCat = catIds.length ? finCatById(catIds[0]) : null;
 
   var kpis =
+    kpiHTML("Saldo anterior", formatSignedAmount(carry), Math.abs(carry) < 0.005 ? "nada veio de "+previousMonth : (carry > 0 ? "sobra de " : "dívida de ")+previousMonth, { tone: carry < -0.005 ? "late" : "" }) +
     kpiHTML("Entradas", formatAmount(income), incomeTx.length + (incomeTx.length === 1 ? " lançamento" : " lançamentos"), { tone: "gain" }) +
     kpiHTML("Saídas", formatAmount(expense), expenseTx.length + (expenseTx.length === 1 ? " lançamento" : " lançamentos")) +
-    kpiHTML("Resultado", formatSignedAmount(balance), formatSignedAmount(diffPrev)+" vs. mês anterior", { tone: balance < 0 ? "late" : "" }) +
-    kpiHTML("Maior gasto", topCat ? escapeHtml(topCat.name) : "—", topCat ? Math.round(spentByCat[topCat.id] / expense * 100)+"% das saídas" : "sem saídas no mês");
+    kpiHTML("Saldo final", formatSignedAmount(finalBalance), "resultado do mês "+formatSignedAmount(balance), { tone: finalBalance < -0.005 ? "late" : "" });
 
   var barsHTML = catIds.length ? catIds.map(function(catId){
     var cat = finCatById(catId);
@@ -116,9 +125,14 @@ function financeHTML(){
     .filter(function(t){ return state.finFilter.type === "all" || t.type === state.finFilter.type; })
     .filter(function(t){ return state.finFilter.cat === "all" || t.category === state.finFilter.cat; })
     .sort(function(a,b){ return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
-  var rows = listTx.length
+  // O saldo que veio do mês anterior aparece como primeira linha do mês (sem filtros).
+  var carryRow = (state.finFilter.type === "all" && state.finFilter.cat === "all" && Math.abs(carry) >= 0.005)
+    ? '<tr class="aa-fin-carry"><td class="aa-fin-date">01.'+pad(m + 1)+'</td><td class="aa-fin-desc">Saldo de '+previousMonth+'</td><td class="aa-fin-cat"></td>' +
+      '<td class="aa-fin-amount">'+formatSignedAmount(carry)+'</td><td class="aa-fin-actions"></td></tr>'
+    : '';
+  var rows = (listTx.length
     ? listTx.map(finRowHTML).join("")
-    : '<tr><td colspan="5" class="aa-empty">Nenhuma transação aqui.</td></tr>';
+    : (carryRow ? '' : '<tr><td colspan="5" class="aa-empty">Nenhuma transação aqui.</td></tr>')) + carryRow;
 
   var isCurrentMonth = monthPrefix(y, m) === today.slice(0, 7);
 
@@ -138,6 +152,7 @@ function financeHTML(){
           '<h2 class="aa-mono" id="fin-tx-h">Transações · '+listTx.length+'</h2>' +
           '<div class="aa-segmented" role="group" aria-label="Tipo">'+typeFilter+'</div>' +
           '<select id="fin-cat-filter" class="aa-select" aria-label="Filtrar por categoria">'+catOptions+'</select>' +
+          '<button type="button" class="aa-text-btn aa-mono" data-action="open-csv-import" title="Importar o extrato do banco (arquivo CSV)">Importar CSV</button>' +
         '</div>' +
         '<div class="aa-table-wrap">' +
           '<table class="aa-table">' +
@@ -152,7 +167,12 @@ function financeHTML(){
             '<tfoot><tr>' +
               '<th scope="row" colspan="2" class="aa-mono">Resultado do mês</th>' +
               '<td class="aa-fin-cat"></td>' +
-              '<td class="aa-fin-amount aa-fin-total">'+formatSignedAmount(balance)+'</td>' +
+              '<td class="aa-fin-amount">'+formatSignedAmount(balance)+'</td>' +
+              '<td></td>' +
+            '</tr><tr>' +
+              '<th scope="row" colspan="2" class="aa-mono">Saldo final</th>' +
+              '<td class="aa-fin-cat"></td>' +
+              '<td class="aa-fin-amount aa-fin-total">'+formatSignedAmount(finalBalance)+'</td>' +
               '<td></td>' +
             '</tr></tfoot>' +
           '</table>' +

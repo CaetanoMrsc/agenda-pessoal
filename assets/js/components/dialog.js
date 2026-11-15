@@ -4,8 +4,9 @@
    - actions: [{ label, value, kind }] — kind "primary" ou "danger" destaca o botão.
      Resolve com o `value` do botão clicado, ou null se a pessoa cancelar
      (Esc, clique fora ou um botão com value null).
-   - input: { label, value, placeholder, inputmode } — com campo de texto, o
-     botão principal resolve com o texto digitado (string). */
+   - input: { label, value, placeholder, inputmode } — com campo de texto, os
+     botões resolvem com o texto digitado (string); os de kind "danger"
+     continuam resolvendo com o próprio `value`. */
 var dialogState = null;
 
 function showDialog(opts){
@@ -47,7 +48,7 @@ function closeDialog(value){
 
 function chooseDialogAction(action){
   if (!dialogState || !action) return;
-  if (dialogState.hasInput && action.value !== null) {
+  if (dialogState.hasInput && action.value !== null && action.kind !== "danger") {
     closeDialog(dialogState.overlay.querySelector("#aa-dialog-input").value);
   } else {
     closeDialog(action.value);

@@ -6,8 +6,10 @@ Agenda web pessoal com tarefas, calendário, finanças e notas, sincronizada pel
 
 ### Telas
 - **Painel**: três colunas lado a lado (Sem data, Próximos 14 dias, Hoje), cada uma com seu número no topo. A coluna Hoje mostra primeiro as tarefas atrasadas e, embaixo, o saldo dos últimos seis meses.
-- **Calendário**: mês com tarefas e feriados (nacionais, do RS, de Porto Alegre e pessoais). O botão "Hoje" volta ao mês atual.
-- **Finanças**: tabela de transações, indicadores do mês, saídas por categoria (clique numa categoria para definir o orçamento) e saldo dos seis meses. "Este mês" volta ao mês atual.
+- **Calendário**: mês com tarefas, aulas e feriados (nacionais, do RS, de Porto Alegre e pessoais). O botão "Hoje" volta ao mês atual; "Ocultar aulas" esconde a grade da faculdade.
+- **Faculdade**: grade de aulas da semana e, para cada disciplina, contador de faltas e média das avaliações (veja abaixo).
+- **Finanças**: tabela de transações, indicadores do mês, saídas por categoria (clique numa categoria para definir o orçamento) e saldo dos seis meses. "Este mês" volta ao mês atual. O que sobra (ou falta) num mês passa como **saldo anterior** para o mês seguinte, e "Importar CSV" lê o extrato do banco.
+- **Foco**: cronômetro Pomodoro ligado a uma tarefa, relatório de tempo por categoria e hábitos diários (veja abaixo).
 - **Notas**: cartões coloridos que podem ser movidos e redimensionados, com formatação e checklists.
 - **Tarefas**: lista completa, com filtro por status e por categoria.
 
@@ -27,8 +29,23 @@ Abre com **Ctrl+K** em qualquer tela, ou pelo botão "Buscar ou criar" no topo. 
 - **Atalhos**: **Enter** cria; **↑/↓** navega; **Ctrl+Enter** abre o formulário completo já preenchido; **Esc** fecha.
 - **Busca**: a mesma barra busca tarefas, notas e transações. Escolher um resultado abre o item.
 
+### Faculdade
+Cadastre cada disciplina com nome, cor, horários das aulas (dia, início, fim e sala), período letivo, limite de faltas e avaliações com peso.
+
+- **Grade**: as aulas aparecem na semana da tela Faculdade, como linhas pontilhadas no Calendário e em "Aulas de hoje" no Painel. Fora do período letivo e em feriados oficiais não há aula.
+- **Faltas**: clique numa aula (em qualquer uma das três telas) para registrar ou remover a falta daquele dia; "+ Falta" na lista registra a de hoje. A barra fica âmbar a partir de 75% do limite e vermelha ao atingi-lo.
+- **Notas**: a média é ponderada pelos pesos das avaliações já lançadas, e a tela mostra quanto é preciso tirar no que falta para alcançar a média de aprovação (padrão 6,0).
+
+### Foco e hábitos
+- **Pomodoro**: comece pelo ícone de cronômetro na linha da tarefa ou pela tela Foco (15, 25 ou 50 minutos; também existe o foco livre, sem tarefa). Um cartão flutuante mostra o tempo em qualquer tela, com pausar e encerrar. Ao terminar, toca um aviso e começa a pausa. Encerrar antes da hora registra o tempo já focado (a partir de 1 minuto).
+- **Relatório**: a tela Foco soma o tempo de hoje, dos últimos 7 e 30 dias, e mostra o tempo por categoria das tarefas.
+- **Hábitos**: crie hábitos (Academia, Leitura…) e marque os dias feitos na grade dos últimos 14 dias ou pelos botões "Hábitos" do Painel. A sequência conta os dias seguidos até hoje — se hoje ainda não foi marcado, ela vale até ontem.
+
+### Importar extrato (CSV)
+Em Finanças, "Importar CSV" abre o arquivo exportado pelo banco. O separador, o cabeçalho e as colunas de data, descrição e valor são descobertos automaticamente (inclusive crédito e débito em colunas separadas). A prévia permite desmarcar linhas, trocar a categoria de cada uma e **inverter os sinais** (faturas de cartão trazem os gastos como valores positivos). Lançamentos que já existem na agenda vêm desmarcados, e a categoria é sugerida a partir de transações anteriores com a mesma descrição. O arquivo é lido só no navegador.
+
 ### Outras ações
-- **Arrastar no calendário**: segure uma tarefa e arraste até outro dia para mudar a data (no celular, segure o dedo por um instante antes de arrastar). **Esc** cancela e o aviso no rodapé oferece **Desfazer**.
+- **Arrastar**: no Calendário, segure uma tarefa e arraste até outro dia; no Painel, arraste entre "Sem data", "Hoje" e os dias de "Próximos 14 dias". No celular, segure o dedo por um instante antes de arrastar. **Esc** cancela e o aviso no rodapé oferece **Desfazer**.
 - **Adiar**: o ícone de relógio na linha da tarefa oferece Hoje, Amanhã, Próxima segunda ou Sem data.
 - **Excluir**: tarefas, transações e notas somem na hora, e um aviso no rodapé oferece **Desfazer** por alguns segundos. Tarefas repetidas e compras parceladas perguntam antes (só esta, todas ou cancelar).
 - **Modais**: **Ctrl+Enter** salva de qualquer campo; **Esc** fecha uma camada por vez (primeiro o gerenciador de categorias, depois o modal).
@@ -44,7 +61,7 @@ Abre com **Ctrl+K** em qualquer tela, ou pelo botão "Buscar ou criar" no topo. 
 - `assets/js/core/`: constantes (cores, presets de destaque, ícones, monograma `BRAND_INITIALS`) e funções auxiliares de data, formatação e sanitização.
 - `assets/js/services/`: cache local e sincronização com o Supabase.
 - `assets/js/state/`: estado da aplicação, carregamento dos dados e atualizações em tempo real.
-- `assets/js/views/`: conteúdo das telas (painel, calendário, tarefas, finanças e notas).
+- `assets/js/views/`: conteúdo das telas (painel, calendário, faculdade, tarefas, finanças, notas e foco).
 - `assets/js/components/`: estrutura da interface (`shell.js`), linha de tarefa, modais, atalhos de teclado, avisos curtos com "Desfazer" (`toast.js`) e diálogos de confirmação (`dialog.js`, no lugar de `confirm`/`prompt`).
 - `assets/js/components/buttons/`: ações dos botões e eventos da interface.
 - `assets/js/features/`:
@@ -53,6 +70,10 @@ Abre com **Ctrl+K** em qualquer tela, ou pelo botão "Buscar ou criar" no topo. 
   - `quick-capture.js`: interpretação da captura rápida (título, data e categoria).
   - `command-bar.js`: barra do Ctrl+K e busca.
   - `postpone.js`: menu de adiar.
+  - `calendar-drag.js`: arrastar tarefas entre dias no calendário e entre colunas do Painel.
+  - `focus.js`: cronômetro Pomodoro, sessões de foco e hábitos.
+  - `csv-import.js`: leitura do extrato em CSV e prévia da importação.
+  - `courses.js`: disciplinas da faculdade (grade de aulas, faltas, notas e o modal de edição).
   - `animations.js`: animações de concluir, criar e remover tarefas e transições de navegação.
   - `notes/editor.js`: edição das notas.
 - `docs/database.md`: estrutura do banco de dados e formato de cada coleção.

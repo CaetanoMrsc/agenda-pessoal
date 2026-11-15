@@ -1,4 +1,8 @@
-/* Calendário: segurar e arrastar uma tarefa para outro dia.
+/* Segurar e arrastar uma tarefa para mudar a data.
+   - Calendário: de um dia para outro.
+   - Painel: entre "Sem data", "Hoje" e os dias de "Próximos 14 dias".
+   Os alvos são as células do calendário ([data-date]) e qualquer elemento com
+   data-drop-date ("none" = sem data).
 
    - Mouse: o arrasto começa quando o ponteiro se move alguns pixels com o botão
      pressionado (um clique simples continua abrindo a tarefa).
@@ -11,6 +15,11 @@ var CAL_DRAG_EDGE_PX = 56;
 var calDrag = null; // { id, pointerId, isTouch, startX, startY, lastX, lastY, offsetX, offsetY, chip, active, holdTimer, scrollTimer, ghost, targetCell }
 var calDragSuppressClick = false;
 
+function calDropDate(el){
+  if (!el.hasAttribute("data-drop-date")) return el.getAttribute("data-date");
+  var value = el.getAttribute("data-drop-date");
+  return value === "none" ? null : value;
+}
 function calDragTask(){
   return calDrag ? state.tasks.find(function(t){ return t.id === calDrag.id; }) : null;
 }
@@ -25,7 +34,10 @@ function activateCalDrag(){
   calDrag.offsetY = Math.min(Math.max(calDrag.startY - rect.top, 0), rect.height);
   var ghost = chip.cloneNode(true);
   ghost.classList.add("aa-cal-ghost");
+  if (chip.classList.contains("aa-task-row")) { ghost.classList.add("aa-row-ghost"); ghost.classList.remove("anim-new", "anim-done"); }
   ghost.removeAttribute("data-action");
+  var selection = window.getSelection ? window.getSelection() : null;
+  if (selection && selection.removeAllRanges) selection.removeAllRanges();
   ghost.style.width = rect.width + "px";
   document.body.appendChild(ghost);
   calDrag.ghost = ghost;
@@ -41,10 +53,10 @@ function updateCalDrag(x, y){
   calDrag.ghost.style.left = (x - calDrag.offsetX) + "px";
   calDrag.ghost.style.top = (y - calDrag.offsetY) + "px";
   var under = document.elementFromPoint(x, y);
-  var cell = under && under.closest ? under.closest(".aa-cal-cell[data-date]") : null;
+  var cell = under && under.closest ? under.closest(".aa-cal-cell[data-date], [data-drop-date]") : null;
   var task = calDragTask();
   // Soltar no próprio dia não muda nada: não destaca.
-  if (cell && task && cell.getAttribute("data-date") === task.date) cell = null;
+  if (cell && task && calDropDate(cell) === (task.date || null)) cell = null;
   if (cell === calDrag.targetCell) return;
   if (calDrag.targetCell) calDrag.targetCell.classList.remove("drop-target");
   if (cell) cell.classList.add("drop-target");
@@ -78,14 +90,16 @@ function endCalDrag(){
 
 function moveTaskToDate(taskId, date){
   var task = state.tasks.find(function(t){ return t.id === taskId; });
-  if (!task || !date || task.date === date) return;
-  var previousDate = task.date;
+  date = date || null;
+  if (!task || (task.date || null) === date) return;
+  var previousDate = task.date || null;
   task.date = date;
+  markRowAnimation(taskId, "new");
   saveTasks();
   renderContent();
   var moved = document.querySelector('.aa-cal-chip[data-id="'+taskId+'"]');
   if (moved && !prefersReducedMotion()) moved.classList.add("dropped");
-  showToast("“"+task.title+"” para "+describeCaptureDate(date), { label: "Desfazer", run: function(){
+  showToast(date ? "“"+task.title+"” para "+describeCaptureDate(date) : "“"+task.title+"” ficou sem data", { label: "Desfazer", run: function(){
     var current = state.tasks.find(function(t){ return t.id === taskId; });
     if (!loaded || !current) return;
     current.date = previousDate;
@@ -95,12 +109,15 @@ function moveTaskToDate(taskId, date){
 }
 
 document.addEventListener("pointerdown", function(e){
-  if (calDrag || !loaded || state.view !== "calendar" || !e.target.closest) return;
+  if (calDrag || !loaded || !e.target.closest) return;
   if (e.pointerType === "mouse" && e.button !== 0) return;
-  var chip = e.target.closest(".aa-cal-chip[data-id]");
+  var chip = null;
+  if (state.view === "calendar") chip = e.target.closest(".aa-cal-chip[data-id]");
+  // No Painel a linha inteira arrasta, menos os botões e campos dentro dela.
+  else if (state.view === "dashboard" && !e.target.closest("button, input, select, .aa-postpone-menu")) chip = e.target.closest(".aa-board .aa-task-row[data-task-id]");
   if (!chip) return;
   calDrag = {
-    id: chip.getAttribute("data-id"), pointerId: e.pointerId, isTouch: e.pointerType !== "mouse",
+    id: chip.getAttribute("data-id") || chip.getAttribute("data-task-id"), pointerId: e.pointerId, isTouch: e.pointerType !== "mouse",
     startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastY: e.clientY,
     chip: chip, active: false, holdTimer: null, scrollTimer: null, ghost: null, targetCell: null
   };
@@ -126,12 +143,13 @@ document.addEventListener("pointerup", function(e){
   if (!calDrag.active) { endCalDrag(); return; } // clique normal: abre a tarefa
   updateCalDrag(e.clientX, e.clientY);
   var taskId = calDrag.id;
-  var date = calDrag.targetCell ? calDrag.targetCell.getAttribute("data-date") : null;
+  var target = calDrag.targetCell;
+  var date = target ? calDropDate(target) : null;
   endCalDrag();
   // O clique que vem logo depois de soltar não deve abrir a tarefa nem o dia.
   calDragSuppressClick = true;
   setTimeout(function(){ calDragSuppressClick = false; }, 300);
-  if (date) moveTaskToDate(taskId, date);
+  if (target) moveTaskToDate(taskId, date);
 });
 
 document.addEventListener("pointercancel", function(e){

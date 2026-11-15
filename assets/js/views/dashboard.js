@@ -80,7 +80,7 @@ function upcomingTimelineHTML(tasks, holidays){
   return '<div class="aa-tl">' + dates.map(function(date){
     var entry = byDate[date];
     var nodeColor = entry.tasks.length ? catById(entry.tasks[0].category).color : "var(--line-strong)";
-    return '<div class="aa-tl-day">' +
+    return '<div class="aa-tl-day" data-drop-date="'+date+'">' +
       '<span class="aa-tl-node" aria-hidden="true" style="border-color:'+nodeColor+'"></span>' +
       '<div class="aa-tl-date aa-mono">'+timelineDateLabel(date)+'</div>' +
       entry.holidays.map(function(h){ return timelineHolidayHTML(h, false); }).join("") +
@@ -121,6 +121,22 @@ function dashboardHTML(){
     .concat(doneToday.map(function(t){ return taskRowHTML(t); }))
     .join("");
 
+  var todayClasses = classesOnDate(today);
+  var todayClassesHTML = todayClasses.length
+    ? '<div class="aa-today-classes" role="group" aria-label="Aulas de hoje">' +
+        '<div class="aa-mono aa-muted aa-today-classes-head">Aulas de hoje</div>' +
+        todayClasses.map(function(entry){
+          var course = entry.course, slot = entry.slot;
+          return '<button type="button" class="aa-today-class'+(entry.absent ? " absent" : "")+'" data-action="class-click" data-course="'+course.id+'" data-date="'+today+'">' +
+            '<span class="aa-today-class-time">'+slotTimeLabel(slot)+'</span>' +
+            '<span class="aa-cat-tick" style="background:'+course.color+'"></span>' +
+            '<span class="aa-cat-name">'+escapeHtml(course.name)+'</span>' +
+            (entry.absent ? '<span class="aa-class-absent">Falta</span>' : (slot.room ? '<span class="aa-today-class-room">'+escapeHtml(slot.room)+'</span>' : '')) +
+          '</button>';
+        }).join("") +
+      '</div>'
+    : '';
+
   var dismissedToggle = dismissedHolidays.length
     ? '<button type="button" class="aa-text-btn aa-mono" data-action="toggle-dismissed-holidays" aria-expanded="'+dashboardShowDismissedHolidays+'">'+(dashboardShowDismissedHolidays ? "Ocultar" : "Dispensados")+' ('+dismissedHolidays.length+')</button>'
     : '';
@@ -134,7 +150,7 @@ function dashboardHTML(){
   // são as mesmas do topo ao fim do quadro.
   return (
     '<div class="aa-board">' +
-      '<section class="aa-board-col" aria-labelledby="col-semdata">' +
+      '<section class="aa-board-col" aria-labelledby="col-semdata" data-drop-date="none">' +
         boardHeadHTML("col-semdata", "Sem data", noDateCount, noDateCount === 1 ? "tarefa sem prazo" : "tarefas sem prazo") +
         '<div class="aa-board-body">' +
           (noDate.length ? noDateGroupedHTML(noDate) : '<div class="aa-empty">Nada por aqui.</div>') +
@@ -153,9 +169,11 @@ function dashboardHTML(){
           '<button type="button" class="aa-text-btn aa-mono aa-col-link" data-action="goto-view" data-view="calendar">Calendário →</button>' +
         '</div>' +
       '</section>' +
-      '<section class="aa-board-col" aria-labelledby="col-hoje">' +
+      '<section class="aa-board-col" aria-labelledby="col-hoje" data-drop-date="'+today+'">' +
         boardHeadHTML("col-hoje", "Hoje", openToday, todaySub, null, overdueCount ? "late" : "") +
         '<div class="aa-board-body">' +
+          todayClassesHTML +
+          todayHabitsHTML() +
           (todayRows || '<div class="aa-empty">Nada marcado para hoje.</div>') +
           '<div class="aa-quickadd">' +
             '<span class="aa-quickadd-plus" aria-hidden="true">+</span>' +

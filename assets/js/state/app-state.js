@@ -28,6 +28,10 @@ var state = {
   userHolidays: [],
   dashboardDismissedHolidays: [],
   holidayModal: null, // { editingId: string|null }
+  courses: [], // disciplinas da faculdade (features/courses.js)
+  courseModal: null, // { editingId: string|null }
+  focusSessions: [], // sessões de Pomodoro concluídas (features/focus.js)
+  habits: [], // hábitos diários (features/focus.js)
   accentColor: "amber"
 };
 
@@ -44,6 +48,9 @@ function saveNotes(){ persist("agenda-notes", state.notes); }
 function saveUserHolidays(){ persist("agenda-holidays", state.userHolidays); }
 function saveDashboardDismissedHolidays(){ persist("agenda-dashboard-holiday-dismissals", state.dashboardDismissedHolidays); }
 function saveAccentColor(){ persist("agenda-accent-color", state.accentColor); }
+function saveCourses(){ persist("agenda-courses", state.courses); }
+function saveFocusSessions(){ persist("agenda-focus-sessions", state.focusSessions); }
+function saveHabits(){ persist("agenda-habits", state.habits); }
 
 function cloneCategories(categories, fallback){
   var valid = Array.isArray(categories) ? categories.filter(function(category){
@@ -69,6 +76,11 @@ function resetAccountState(){
   state.notes = [];
   state.userHolidays = [];
   state.dashboardDismissedHolidays = [];
+  state.courses = [];
+  state.courseModal = null;
+  state.focusSessions = [];
+  state.habits = [];
+  if (typeof suspendFocusTimer === "function") suspendFocusTimer();
   state.accentColor = "amber";
   state.modal = null;
   state.finModal = null;
@@ -151,7 +163,10 @@ async function initApp(){
       loadData("agenda-notes", []),
       loadData("agenda-accent-color", "amber"),
       loadData("agenda-holidays", []),
-      loadData("agenda-dashboard-holiday-dismissals", [])
+      loadData("agenda-dashboard-holiday-dismissals", []),
+      loadData("agenda-courses", []),
+      loadData("agenda-focus-sessions", []),
+      loadData("agenda-habits", [])
     ]);
     if (generation !== appLoadGeneration || (supabaseClient && (!currentUser || currentUser.id !== ownerId))) return;
     state.theme = (r[0] === "dark" || r[0] === "light") ? r[0] : deviceTheme();
@@ -163,6 +178,9 @@ async function initApp(){
     state.accentColor = ACCENT_PRESETS[r[6]] ? r[6] : "amber";
     state.userHolidays = validRecords(r[7]);
     state.dashboardDismissedHolidays = Array.isArray(r[8]) ? r[8].filter(function(key){ return typeof key === "string"; }) : [];
+    state.courses = validCourses(r[9]);
+    state.focusSessions = validFocusSessions(r[10]);
+    state.habits = validHabits(r[11]);
     var migrated = false;
     state.notes.forEach(function(n, i){
       if (n.x === undefined || n.x === null) {
@@ -186,6 +204,7 @@ async function initApp(){
   appLoadingUserId = null;
   loaded = true;
   renderShell();
+  restoreFocusTimer();
   subscribeRealtime(ownerId);
 }
 
@@ -233,7 +252,10 @@ function subscribeRealtime(userId){
         key === "agenda-notes" ? state.notes :
         key === "agenda-accent-color" ? state.accentColor :
         key === "agenda-holidays" ? state.userHolidays :
-        key === "agenda-dashboard-holiday-dismissals" ? state.dashboardDismissedHolidays : undefined;
+        key === "agenda-dashboard-holiday-dismissals" ? state.dashboardDismissedHolidays :
+        key === "agenda-courses" ? state.courses :
+        key === "agenda-focus-sessions" ? state.focusSessions :
+        key === "agenda-habits" ? state.habits : undefined;
       if (payload.new && stableJson(localValue) === stableJson(value)) return;
       if (key === "agenda-theme" && value != null) { state.theme = value === "dark" ? "dark" : "light"; save(key, state.theme); }
       else if (key === "agenda-tasks") { state.tasks = validRecords(value); save(key, state.tasks); }
@@ -259,6 +281,9 @@ function subscribeRealtime(userId){
       else if (key === "agenda-accent-color" && value != null) { state.accentColor = ACCENT_PRESETS[value] ? value : "amber"; save(key, state.accentColor); }
       else if (key === "agenda-holidays") { state.userHolidays = validRecords(value); save(key, state.userHolidays); }
       else if (key === "agenda-dashboard-holiday-dismissals") { state.dashboardDismissedHolidays = Array.isArray(value) ? value.filter(function(item){ return typeof item === "string"; }) : []; save(key, state.dashboardDismissedHolidays); }
+      else if (key === "agenda-courses") { state.courses = validCourses(value); save(key, state.courses); }
+      else if (key === "agenda-focus-sessions") { state.focusSessions = validFocusSessions(value); save(key, state.focusSessions); }
+      else if (key === "agenda-habits") { state.habits = validHabits(value); save(key, state.habits); }
       // Só evita o re-render se o usuário estiver de fato editando/arrastando uma nota.
       var activeEl = document.activeElement;
       var isEditingNote = activeEl && activeEl.closest ? activeEl.closest(".aa-note-body") : null;

@@ -35,7 +35,7 @@ function renderShell(){
   var restoreFocus = captureFocus();
 
   var statusLabel = syncStatusLabel();
-  var addLabel = state.view === "finance" ? "Nova transação" : state.view === "notes" ? "Nova nota" : "Nova tarefa";
+  var addLabel = state.view === "finance" ? "Nova transação" : state.view === "notes" ? "Nova nota" : state.view === "college" ? "Nova disciplina" : state.view === "focus" ? "Novo hábito" : "Nova tarefa";
   var accentSwatches = Object.keys(ACCENT_PRESETS).map(function(key){
     var label = ACCENT_LABELS[key] || key;
     return '<button type="button" class="aa-accent-swatch '+(state.accentColor===key?"selected":"")+'" style="background:'+accentHex(key)+'" data-action="set-accent" data-accent="'+key+'" title="'+label+'" aria-label="'+label+'"></button>';
@@ -57,9 +57,11 @@ function renderShell(){
       '<nav class="aa-nav" aria-label="Principal">' +
         navBtn("dashboard","dashboard","Painel") +
         navBtn("calendar","calendar","Calendário") +
+        navBtn("college","school","Faculdade") +
         navBtn("finance","wallet","Finanças") +
         navBtn("notes","notes","Notas") +
         navBtn("tasks","tasks","Tarefas") +
+        navBtn("focus","timer","Foco") +
       '</nav>' +
       '<div class="aa-settings">' +
         '<button class="aa-settings-trigger '+(settingsOpen?"open":"")+'" data-action="toggle-settings" aria-expanded="'+(settingsOpen?"true":"false")+'" aria-label="Abrir opções">' +
@@ -106,11 +108,13 @@ function renderShell(){
   if (!app.querySelector(".aa-fin-overlay")) state.finModal = null;
   if (!app.querySelector(".aa-holiday-overlay")) state.holidayModal = null;
   if (!app.querySelector(".aa-catmgr-overlay")) state.catManager = null;
+  if (!app.querySelector(".aa-course-overlay")) state.courseModal = null;
 
   document.documentElement.setAttribute("data-theme", state.theme);
   rememberDeviceTheme(state.theme);
   applyAccentColor();
   renderContent();
+  renderFocusWidget();
   refreshCategoryPickers();
   if (keepScroll) document.querySelector(".aa-main").scrollTop = keepScroll;
   restoreFocus();
@@ -194,6 +198,8 @@ function updateNavCounts(){
 function viewTitle(){
   if (state.view === "dashboard") return "Painel";
   if (state.view === "calendar") return "Calendário";
+  if (state.view === "college") return "Faculdade";
+  if (state.view === "focus") return "Foco";
   if (state.view === "finance") return "Finanças";
   if (state.view === "notes") return "Notas";
   return "Tarefas";
@@ -202,6 +208,8 @@ function viewTitle(){
 function contentHTMLForView(){
   if (state.view === "dashboard") return dashboardHTML();
   if (state.view === "calendar") return calendarHTML();
+  if (state.view === "college") return collegeHTML();
+  if (state.view === "focus") return focusHTML();
   if (state.view === "finance") return financeHTML();
   if (state.view === "notes") return notesHTML();
   return tasksViewHTML();

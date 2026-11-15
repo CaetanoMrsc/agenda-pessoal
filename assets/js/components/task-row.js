@@ -33,6 +33,7 @@ function taskRowHTML(t, opts){
     dateBadge = '<span class="aa-date-badge">'+displayDate+'</span>';
   }
   var anim = rowAnimationAttrs(t.id);
+  var focusing = !!focusTimer && focusTimer.mode === "focus" && focusTimer.taskId === t.id;
   var isLate = !t.done && !!t.date && t.date < today;
   if (dateBadge && isLate) dateBadge = dateBadge.replace('class="aa-date-badge"', 'class="aa-date-badge late" title="Atrasada"');
   return (
@@ -47,6 +48,8 @@ function taskRowHTML(t, opts){
         dateBadge +
         '<span class="aa-cat-tag" title="'+escapeHtml(cat.name)+'"><span class="aa-cat-tick" style="background:'+cat.color+'"></span><span class="aa-cat-name">'+escapeHtml(cat.name)+'</span></span>' +
       '</span>' +
+      (t.done ? '<span class="aa-row-spacer" aria-hidden="true"></span>'
+        : '<button type="button" class="aa-row-btn aa-focus-btn'+(focusing ? " active" : "")+'" data-action="focus-start" data-id="'+t.id+'" aria-label="Focar em '+title+'" title="'+(focusing ? "Em foco agora" : "Focar nesta tarefa (Pomodoro)")+'">'+ICONS.timer+'</button>') +
       postponeControlHTML(t) +
       '<button type="button" class="aa-del-btn" data-action="delete-task" data-id="'+t.id+'" aria-label="Excluir '+title+'">'+ICONS.trash+'</button>' +
     '</div>'

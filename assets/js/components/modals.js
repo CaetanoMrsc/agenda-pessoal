@@ -15,8 +15,10 @@ function closeAllModals(){
   state.finModal = null;
   state.holidayModal = null;
   state.catManager = null;
+  state.courseModal = null;
   colorPickerFor = null;
-  ["aa-task-overlay", "aa-fin-overlay", "aa-holiday-overlay", "aa-catmgr-overlay"].forEach(removeOverlay);
+  ["aa-task-overlay", "aa-fin-overlay", "aa-holiday-overlay", "aa-catmgr-overlay", "aa-course-overlay", "aa-import-overlay"].forEach(removeOverlay);
+  if (typeof csvImportState !== "undefined") csvImportState = null;
 }
 
 // Botões de escolha de categoria dos modais de tarefa ("task") e transação ("fin").

@@ -44,6 +44,8 @@ document.addEventListener("click", function(e){
     openModal(el.getAttribute("data-id"), null);
   } else if (action === "open-add") {
     if (state.view === "finance") openFinModal(null);
+    else if (state.view === "college") openCourseModal(null);
+    else if (state.view === "focus") { var newHabitInput = document.getElementById("habit-quickadd-input"); if (newHabitInput) { newHabitInput.focus(); newHabitInput.scrollIntoView({ block: "center" }); } }
     else if (state.view === "notes") { var newNoteInput = document.getElementById("note-quickadd-input"); if (newNoteInput) newNoteInput.focus(); }
     else openModal(null, state.view === "calendar" ? null : today);
   } else if (action === "add-on-day") {

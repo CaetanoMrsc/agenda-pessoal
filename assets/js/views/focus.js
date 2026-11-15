@@ -1,0 +1,132 @@
+/* Tela Foco: cronômetro Pomodoro, tempo por categoria e hábitos. */
+var HABIT_GRID_DAYS = 14;
+
+// Tarefas abertas para o seletor: atrasadas e de hoje primeiro, depois por data, sem data no fim.
+function focusTaskOptionsHTML(selectedId){
+  var open = state.tasks.filter(function(t){ return !t.done; }).sort(function(a,b){
+    return (a.date || "9999") < (b.date || "9999") ? -1 : (a.date || "9999") > (b.date || "9999") ? 1 : 0;
+  }).slice(0, 80);
+  return '<option value="">Foco livre (sem tarefa)</option>' + open.map(function(t){
+    var when = t.date ? (t.date === today ? "hoje" : formatDayMonth(t.date)) : "sem data";
+    return '<option value="'+t.id+'"'+(t.id === selectedId ? " selected" : "")+'>'+escapeHtml(t.title)+' · '+when+'</option>';
+  }).join("");
+}
+
+function focusTimerPanelHTML(){
+  var t = focusTimer;
+  var running = !!t && t.mode !== "done";
+  var paused = running && t.pausedLeft != null;
+  var clock = running ? formatClock(focusTimeLeft()) : pad(focusMinutes) + ":00";
+  var status = !t ? "Escolha uma tarefa e comece."
+    : t.mode === "focus" ? (paused ? "Pausado · " : "Em foco · ") + escapeHtml(t.title)
+    : t.mode === "break" ? "Pausa de " + (t.breakMinutes || 5) + " min. Levante, alongue, beba água."
+    : "Pausa encerrada. Pronto para outro?";
+  var minuteOptions = FOCUS_OPTIONS.map(function(m){
+    return '<button type="button" class="aa-seg-btn'+(m === focusMinutes ? " active" : "")+'" data-action="focus-minutes" data-value="'+m+'" aria-pressed="'+(m === focusMinutes)+'"'+(running ? " disabled" : "")+'>'+m+' min</button>';
+  }).join("");
+  var buttons = running
+    ? '<button type="button" class="aa-save-btn" data-action="focus-pause">'+(paused ? "Continuar" : "Pausar")+'</button>' +
+      '<button type="button" class="aa-dialog-btn" data-action="focus-stop">'+(t.mode === "focus" ? "Encerrar" : "Pular pausa")+'</button>'
+    : '<button type="button" class="aa-save-btn" data-action="focus-start">'+ICONS.play+' Iniciar foco</button>';
+  return '<section class="aa-focus-panel'+(t ? " "+t.mode : "")+(paused ? " paused" : "")+'" aria-label="Cronômetro">' +
+    '<div class="aa-focus-clock" data-focus-clock role="timer" aria-live="off">'+clock+'</div>' +
+    '<p class="aa-focus-status">'+status+'</p>' +
+    (running ? '' :
+      '<select id="focus-task-select" class="aa-select aa-focus-task" aria-label="Tarefa do foco">'+focusTaskOptionsHTML(t ? t.taskId : null)+'</select>') +
+    '<div class="aa-focus-controls">' +
+      '<div class="aa-segmented" role="group" aria-label="Duração">'+minuteOptions+'</div>' +
+      '<div class="aa-focus-buttons">'+buttons+'</div>' +
+    '</div>' +
+  '</section>';
+}
+
+function focusReportHTML(){
+  var todaySessions = state.focusSessions.filter(function(s){ return s.date === today; });
+  var week = focusSessionsSince(7), month = focusSessionsSince(30);
+  var kpis =
+    kpiHTML("Hoje", formatDuration(focusTotal(todaySessions)), todaySessions.length + (todaySessions.length === 1 ? " sessão" : " sessões")) +
+    kpiHTML("7 dias", formatDuration(focusTotal(week)), week.length + (week.length === 1 ? " sessão" : " sessões")) +
+    kpiHTML("30 dias", formatDuration(focusTotal(month)), month.length + (month.length === 1 ? " sessão" : " sessões"));
+  var list = focusSessionsSince(focusReportDays);
+  var groups = focusByCategory(list);
+  var max = groups.length ? groups[0].minutes : 0;
+  var total = focusTotal(list);
+  var bars = groups.length ? groups.map(function(g){
+    return '<div class="aa-spend-row">' +
+      '<span class="aa-spend-head"><span class="aa-spend-name">'+escapeHtml(g.name)+'</span>' +
+        '<span class="aa-spend-value"><span class="aa-muted">'+Math.round(g.minutes / total * 100)+'%</span>'+formatDuration(g.minutes)+'</span></span>' +
+      '<span class="aa-spend-track"><span style="width:'+Math.max(2, Math.round(g.minutes / max * 100))+'%;background:'+g.color+'"></span></span>' +
+    '</div>';
+  }).join("") : '<div class="aa-empty">Nenhuma sessão de foco neste período.</div>';
+  var periods = [[7, "7 dias"], [30, "30 dias"], [0, "Tudo"]].map(function(p){
+    return '<button type="button" class="aa-seg-btn'+(focusReportDays === p[0] ? " active" : "")+'" data-action="focus-report-days" data-value="'+p[0]+'" aria-pressed="'+(focusReportDays === p[0])+'">'+p[1]+'</button>';
+  }).join("");
+  var recent = state.focusSessions.slice().sort(function(a,b){ return (b.start || 0) - (a.start || 0); }).slice(0, 6);
+  var recentHTML = recent.length ? recent.map(function(s){
+    return '<div class="aa-focus-session">' +
+      '<span class="aa-focus-session-date">'+formatDayMonth(s.date)+'</span>' +
+      '<span class="aa-cat-name">'+escapeHtml(s.title || "Foco livre")+'</span>' +
+      '<span class="aa-focus-session-min">'+formatDuration(s.minutes)+'</span>' +
+      '<button type="button" class="aa-del-btn" data-action="focus-delete-session" data-id="'+s.id+'" aria-label="Remover sessão" title="Remover do relatório">'+ICONS.x+'</button>' +
+    '</div>';
+  }).join("") : '';
+  return '<section class="aa-focus-report" aria-label="Relatório de foco">' +
+    '<div class="aa-kpis aa-kpis-3">'+kpis+'</div>' +
+    '<div class="aa-col-head aa-col-head-tools aa-focus-report-head"><h2 class="aa-mono">Tempo por categoria</h2><div class="aa-segmented" role="group" aria-label="Período">'+periods+'</div></div>' +
+    '<div class="aa-spend">'+bars+'</div>' +
+    (recentHTML ? '<div class="aa-col-block">'+columnHeadHTML("focus-recent-h", "Sessões recentes")+'<div class="aa-focus-sessions">'+recentHTML+'</div></div>' : '') +
+  '</section>';
+}
+
+function habitRowHTML(habit){
+  var done = {};
+  habit.days.forEach(function(d){ done[d] = true; });
+  var name = escapeHtml(habit.name);
+  var cells = "";
+  for (var i = HABIT_GRID_DAYS - 1; i >= 0; i--) {
+    var iso = addDaysToISO(today, -i);
+    var d = fromISO(iso);
+    var label = WEEKDAYS[d.getDay()]+" "+formatDayMonth(iso)+(done[iso] ? ": feito" : ": não feito");
+    cells += '<button type="button" class="aa-habit-day'+(done[iso] ? " done" : "")+(iso === today ? " today" : "")+'" style="--cat:'+habit.color+'" data-action="habit-toggle" data-id="'+habit.id+'" data-date="'+iso+'" aria-pressed="'+!!done[iso]+'" aria-label="'+name+' · '+label+'" title="'+label+'">' +
+      '<span class="aa-habit-day-letter" aria-hidden="true">'+WEEKDAYS[d.getDay()].charAt(0)+'</span></button>';
+  }
+  var streak = habitStreak(habit), best = habitBestStreak(habit);
+  return '<div class="aa-habit">' +
+    '<button type="button" class="aa-course-title aa-habit-name" data-action="habit-edit" data-id="'+habit.id+'" title="Renomear ou excluir"><span class="aa-cat-tick" style="background:'+habit.color+'"></span><span class="aa-cat-name">'+name+'</span></button>' +
+    '<div class="aa-habit-days" role="group" aria-label="Últimos '+HABIT_GRID_DAYS+' dias de '+name+'">'+cells+'</div>' +
+    '<div class="aa-habit-streak'+(streak >= 3 ? " hot" : "")+'"><span class="aa-course-figure">'+streak+'</span>' +
+      '<span class="aa-habit-streak-label">'+(streak === 1 ? "dia seguido" : "dias seguidos")+(best > streak ? ' · recorde '+best : '')+'</span></div>' +
+  '</div>';
+}
+
+function habitsSectionHTML(){
+  var doneToday = state.habits.filter(function(h){ return h.days.indexOf(today) !== -1; }).length;
+  return '<h2 class="aa-section-title aa-mono">Hábitos<span class="aa-section-count">'+(state.habits.length ? doneToday+'/'+state.habits.length+' hoje' : '0')+'</span></h2>' +
+    (state.habits.length ? '<div class="aa-habit-list">'+state.habits.map(habitRowHTML).join("")+'</div>'
+      : '<div class="aa-empty">Nenhum hábito ainda. Crie um abaixo e marque os dias em que fizer.</div>') +
+    '<div class="aa-quickadd aa-habit-add">' +
+      '<span class="aa-quickadd-plus" aria-hidden="true">+</span>' +
+      '<input type="text" id="habit-quickadd-input" aria-label="Novo hábito" placeholder="Novo hábito — ex.: Academia, Leitura" maxlength="60">' +
+      '<button type="button" data-action="habit-add">Adicionar</button>' +
+    '</div>';
+}
+
+// Hábitos de hoje, para a coluna "Hoje" do Painel.
+function todayHabitsHTML(){
+  if (!state.habits.length) return "";
+  return '<div class="aa-today-habits" role="group" aria-label="Hábitos de hoje">' +
+    '<div class="aa-mono aa-muted aa-today-classes-head">Hábitos</div>' +
+    '<div class="aa-habit-chips">' + state.habits.map(function(h){
+      var done = h.days.indexOf(today) !== -1;
+      var streak = habitStreak(h);
+      return '<button type="button" class="aa-habit-chip'+(done ? " done" : "")+'" style="--cat:'+h.color+'" data-action="habit-toggle" data-id="'+h.id+'" data-date="'+today+'" aria-pressed="'+done+'">' +
+        '<span class="aa-habit-box" aria-hidden="true">'+(done ? ICONS.check : "")+'</span>' +
+        '<span class="aa-cat-name">'+escapeHtml(h.name)+'</span>' +
+        (streak ? '<span class="aa-habit-chip-streak" title="Sequência de dias">'+streak+'</span>' : '') +
+      '</button>';
+    }).join("") + '</div></div>';
+}
+
+function focusHTML(){
+  return '<div class="aa-focus-top">' + focusTimerPanelHTML() + focusReportHTML() + '</div>' + habitsSectionHTML();
+}
