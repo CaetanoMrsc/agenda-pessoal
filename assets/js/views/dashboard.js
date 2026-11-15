@@ -79,7 +79,7 @@ function upcomingTimelineHTML(tasks, holidays){
   if (!dates.length) return '<div class="aa-empty">Nada programado para os próximos dias.</div>';
   return '<div class="aa-tl">' + dates.map(function(date){
     var entry = byDate[date];
-    var nodeColor = entry.tasks.length ? catById(entry.tasks[0].category).color : "var(--line-strong)";
+    var nodeColor = entry.tasks.length ? uiColor(catById(entry.tasks[0].category).color) : "var(--line-strong)";
     return '<div class="aa-tl-day" data-drop-date="'+date+'">' +
       '<span class="aa-tl-node" aria-hidden="true" style="border-color:'+nodeColor+'"></span>' +
       '<div class="aa-tl-date aa-mono">'+timelineDateLabel(date)+'</div>' +
@@ -129,7 +129,7 @@ function dashboardHTML(){
           var course = entry.course, slot = entry.slot;
           return '<button type="button" class="aa-today-class'+(entry.absent ? " absent" : "")+'" data-action="class-click" data-course="'+course.id+'" data-date="'+today+'">' +
             '<span class="aa-today-class-time">'+slotTimeLabel(slot)+'</span>' +
-            '<span class="aa-cat-tick" style="background:'+course.color+'"></span>' +
+            '<span class="aa-cat-tick" style="background:'+uiColor(course.color)+'"></span>' +
             '<span class="aa-cat-name">'+escapeHtml(course.name)+'</span>' +
             (entry.absent ? '<span class="aa-class-absent">Falta</span>' : (slot.room ? '<span class="aa-today-class-room">'+escapeHtml(slot.room)+'</span>' : '')) +
           '</button>';

@@ -19,7 +19,7 @@ function tasksViewHTML(){
 
   var selectedCat = f.cat === "all" ? null : catById(f.cat);
   var categoryLabel = selectedCat ? selectedCat.name : "Todas categorias";
-  var categoryDot = selectedCat ? '<span class="aa-dot" style="background:'+selectedCat.color+';width:7px;height:7px"></span>' : '';
+  var categoryDot = selectedCat ? '<span class="aa-dot" style="background:'+uiColor(selectedCat.color)+';width:7px;height:7px"></span>' : '';
   var categoryOptions = '<button type="button" class="aa-category-filter-option '+(f.cat==="all"?"selected":"")+'" data-action="filter-cat" data-value="all">' +
     '<span class="aa-dot" style="background:var(--text-muted);width:7px;height:7px"></span>' +
     '<span class="aa-category-filter-option-label">Todas categorias</span>' +
@@ -28,7 +28,7 @@ function tasksViewHTML(){
   categoryOptions += categoriesAlpha(state.categories).map(function(c){
     var active = f.cat === c.id;
     return '<button type="button" class="aa-category-filter-option '+(active?"selected":"")+'" data-action="filter-cat" data-value="'+c.id+'" title="'+escapeHtml(c.name)+'">' +
-      '<span class="aa-dot" style="background:'+c.color+';width:7px;height:7px"></span>' +
+      '<span class="aa-dot" style="background:'+uiColor(c.color)+';width:7px;height:7px"></span>' +
       '<span class="aa-category-filter-option-label">'+escapeHtml(c.name)+'</span>' +
       (active ? '<span class="aa-category-filter-check">'+ICONS.check+'</span>' : '') +
     '</button>';

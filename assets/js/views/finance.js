@@ -39,7 +39,7 @@ function finRowHTML(t){
     '<tr class="aa-fin-row">' +
       '<td class="aa-fin-date">'+formatDayMonth(t.date)+'</td>' +
       '<td class="aa-fin-desc"><button type="button" class="aa-cell-link" data-action="edit-fin" data-id="'+t.id+'">'+desc+'</button></td>' +
-      '<td class="aa-fin-cat"><span class="aa-cat-tag" title="'+escapeHtml(cat.name)+'"><span class="aa-cat-tick" style="background:'+cat.color+'"></span><span class="aa-cat-name">'+escapeHtml(cat.name)+'</span></span></td>' +
+      '<td class="aa-fin-cat"><span class="aa-cat-tag" title="'+escapeHtml(cat.name)+'"><span class="aa-cat-tick" style="background:'+uiColor(cat.color)+'"></span><span class="aa-cat-name">'+escapeHtml(cat.name)+'</span></span></td>' +
       '<td class="aa-fin-amount '+t.type+'">'+(t.type === "income" ? "+" : "−")+formatAmount(t.amount)+'</td>' +
       '<td class="aa-fin-actions"><button type="button" class="aa-del-btn" data-action="delete-fin" data-id="'+t.id+'" aria-label="Excluir '+desc+'">'+ICONS.trash+'</button></td>' +
     '</tr>'
@@ -108,7 +108,7 @@ function financeHTML(){
           '<span class="aa-spend-name">'+escapeHtml(cat.name)+'</span>' +
           '<span class="aa-spend-value"><span class="aa-muted">'+share+'%</span>'+formatAmount(spent)+(cat.budget != null ? '<span class="aa-muted"> / '+formatAmount(cat.budget)+'</span>' : '')+'</span>' +
         '</span>' +
-        '<span class="aa-spend-track"><span style="width:'+pct+'%;background:'+(overBudget ? "var(--late)" : cat.color)+'"></span></span>' +
+        '<span class="aa-spend-track"><span style="width:'+pct+'%;background:'+(overBudget ? "var(--late)" : uiColor(cat.color))+'"></span></span>' +
       '</button>'
     );
   }).join("") : '<div class="aa-empty">Nenhum gasto registrado nesse mês.</div>';

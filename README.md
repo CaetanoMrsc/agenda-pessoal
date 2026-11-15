@@ -34,6 +34,7 @@ Cadastre cada disciplina com nome, cor, horários das aulas (dia, início, fim e
 
 - **Grade**: as aulas aparecem na semana da tela Faculdade, como linhas pontilhadas no Calendário e em "Aulas de hoje" no Painel. Fora do período letivo e em feriados oficiais não há aula.
 - **Faltas**: clique numa aula (em qualquer uma das três telas) para registrar ou remover a falta daquele dia; "+ Falta" na lista registra a de hoje. A barra fica âmbar a partir de 75% do limite e vermelha ao atingi-lo.
+- **Tarefas**: ligue a disciplina a uma categoria de tarefas (campo "Tarefas da disciplina"; pode criar a categoria na hora). As tarefas pendentes dessa categoria aparecem junto da disciplina, e "+ Tarefa" cria uma nova já na categoria certa. Uma disciplina nova se liga sozinha à categoria de mesmo nome.
 - **Notas**: a média é ponderada pelos pesos das avaliações já lançadas, e a tela mostra quanto é preciso tirar no que falta para alcançar a média de aprovação (padrão 6,0).
 
 ### Foco e hábitos

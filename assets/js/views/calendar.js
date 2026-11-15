@@ -43,7 +43,7 @@ function calendarHTML(){
     var extra = dayTasks.length - visible.length;
     var chips = visible.map(function(t){
       var cat = catById(t.category);
-      return '<span class="aa-cal-chip '+(t.done?"done":"")+'" style="--cat:'+cat.color+'" data-action="edit-task" data-id="'+t.id+'" data-stop="1" title="'+escapeHtml(t.title)+'">'+escapeHtml(t.title)+'</span>';
+      return '<span class="aa-cal-chip '+(t.done?"done":"")+'" style="--cat:'+uiColor(cat.color)+'" data-action="edit-task" data-id="'+t.id+'" data-stop="1" title="'+escapeHtml(t.title)+'">'+escapeHtml(t.title)+'</span>';
     }).join("");
     var holidayChips = dayHolidays.map(function(holiday){
       return '<span class="aa-cal-holiday '+(holiday.id?'custom':'')+'" '+(holiday.id?'data-action="edit-user-holiday" data-id="'+escapeHtml(holiday.id)+'"':'')+' data-stop="1" title="Feriado — '+escapeHtml(holiday.scope)+(holiday.id?' · clique para editar':'')+'">'+escapeHtml(holiday.name)+'</span>';
@@ -51,7 +51,7 @@ function calendarHTML(){
     var more = extra > 0 ? '<span class="aa-cal-more">+'+extra+' mais</span>' : "";
     var classChips = (c.iso && showClassesOnCalendar ? classesOnDate(c.iso) : []).map(function(entry){
       var course = entry.course, slot = entry.slot;
-      return '<span class="aa-cal-class'+(entry.absent ? " absent" : "")+'" style="--cat:'+course.color+'" data-action="class-click" data-course="'+course.id+'" data-date="'+c.iso+'" data-stop="1" title="'+escapeHtml(course.name)+' · '+slotTimeLabel(slot)+(slot.room ? ' · '+escapeHtml(slot.room) : '')+(entry.absent ? ' · falta' : '')+'"><span class="aa-cal-class-time">'+slot.start+'</span>'+escapeHtml(course.name)+'</span>';
+      return '<span class="aa-cal-class'+(entry.absent ? " absent" : "")+'" style="--cat:'+uiColor(course.color)+'" data-action="class-click" data-course="'+course.id+'" data-date="'+c.iso+'" data-stop="1" title="'+escapeHtml(course.name)+' · '+slotTimeLabel(slot)+(slot.room ? ' · '+escapeHtml(slot.room) : '')+(entry.absent ? ' · falta' : '')+'"><span class="aa-cal-class-time">'+slot.start+'</span>'+escapeHtml(course.name)+'</span>';
     }).join("");
     return (
       '<div class="aa-cal-cell '+(c.outside?"outside":"")+'" '+(c.iso ? 'data-action="add-on-day" data-date="'+c.iso+'"' : "")+'>' +

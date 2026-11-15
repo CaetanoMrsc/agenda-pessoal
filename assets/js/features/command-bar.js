@@ -78,7 +78,7 @@ function commandItemHTML(item, index){
         '<span class="aa-cmd-title">'+escapeHtml(p.title)+'</span>' +
         '<span class="aa-cmd-meta">' +
           '<span class="'+(p.date ? "" : "aa-muted")+'">'+describeCaptureDate(p.date)+'</span>' +
-          '<span class="aa-cat-tag"><span class="aa-cat-tick" style="background:'+cat.color+'"></span>'+escapeHtml(cat.name)+'</span>' +
+          '<span class="aa-cat-tag"><span class="aa-cat-tick" style="background:'+uiColor(cat.color)+'"></span>'+escapeHtml(cat.name)+'</span>' +
           warning +
         '</span>' +
       '</span>' +
@@ -89,7 +89,7 @@ function commandItemHTML(item, index){
       '<span class="aa-cmd-kind aa-mono">Tarefa</span>' +
       '<span class="aa-cmd-main">' +
         '<span class="aa-cmd-title'+(t.done ? " done" : "")+'">'+escapeHtml(t.title)+'</span>' +
-        '<span class="aa-cmd-meta"><span>'+(t.date ? describeCaptureDate(t.date) : "Sem data")+'</span><span class="aa-cat-tag"><span class="aa-cat-tick" style="background:'+tc.color+'"></span>'+escapeHtml(tc.name)+'</span></span>' +
+        '<span class="aa-cmd-meta"><span>'+(t.date ? describeCaptureDate(t.date) : "Sem data")+'</span><span class="aa-cat-tag"><span class="aa-cat-tick" style="background:'+uiColor(tc.color)+'"></span>'+escapeHtml(tc.name)+'</span></span>' +
       '</span>';
   } else if (item.type === "note") {
     var text = (item.note.content || "").replace(/\s+/g, " ").trim();

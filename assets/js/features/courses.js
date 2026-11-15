@@ -2,6 +2,8 @@
 
    Cada disciplina (coleção `agenda-courses`) guarda:
    { id, name, color,
+     categoryId            categoria de tarefas ligada à disciplina (ou null): as
+                           tarefas dessa categoria aparecem junto da disciplina
      slots: [{ day (0=dom…6=sáb), start "HH:MM", end "HH:MM", room }],
      start, end            período letivo opcional (AAAA-MM-DD); fora dele não há aula
      maxAbsences           limite de faltas (número) ou null
@@ -23,6 +25,7 @@ function normalizeCourse(c){
     id: c.id,
     name: c.name,
     color: typeof c.color === "string" ? c.color : PALETTE[0],
+    categoryId: typeof c.categoryId === "string" ? c.categoryId : null,
     slots: (Array.isArray(c.slots) ? c.slots : []).filter(function(s){
       return s && typeof s === "object" && typeof s.day === "number" && s.day >= 0 && s.day <= 6 && COURSE_TIME_RE.test(s.start || "");
     }).map(function(s){
@@ -48,6 +51,19 @@ function validCourses(value){
 }
 function courseById(id){ return state.courses.find(function(c){ return c.id === id; }) || null; }
 function coursesAlpha(){ return state.courses.slice().sort(function(a,b){ return a.name.localeCompare(b.name, "pt-BR", { sensitivity: "base" }); }); }
+
+// Categoria de tarefas ligada à disciplina (null se não houver ou se foi excluída).
+function courseCategory(c){
+  return c.categoryId ? (state.categories.find(function(cat){ return cat.id === c.categoryId; }) || null) : null;
+}
+// Tarefas pendentes da disciplina: com data primeiro (as mais próximas antes), depois as sem data.
+function courseTasks(c){
+  var cat = courseCategory(c);
+  if (!cat) return [];
+  return state.tasks.filter(function(t){ return !t.done && t.category === cat.id; }).sort(function(a, b){
+    return (a.date || "9999") < (b.date || "9999") ? -1 : (a.date || "9999") > (b.date || "9999") ? 1 : 0;
+  });
+}
 
 function isPublicHoliday(iso){
   return getPortoAlegreHolidays(parseInt(iso.slice(0, 4), 10)).some(function(h){ return h.date === iso; });
@@ -205,6 +221,15 @@ function courseModalHTML(){
           '<input type="text" id="course-name" maxlength="80" value="'+escapeHtml(editing ? editing.name : "")+'" placeholder="Ex.: Fundamentos de Redes"></div>' +
         '<div class="aa-field"><label>Cor</label>' +
           '<div class="aa-course-colors" id="course-colors" data-selected="'+escapeHtml(color)+'">'+swatches+'</div></div>' +
+        '<div class="aa-field"><label for="course-category">Tarefas da disciplina</label>' +
+          '<select id="course-category">' +
+            '<option value="">Nenhuma categoria ligada</option>' +
+            categoriesAlpha(state.categories).map(function(cat){
+              return '<option value="'+cat.id+'"'+(editing && editing.categoryId === cat.id ? " selected" : "")+'>'+escapeHtml(cat.name)+'</option>';
+            }).join("") +
+            '<option value="__new">+ Criar categoria com o nome da disciplina</option>' +
+          '</select>' +
+          '<p class="aa-hint aa-field-hint">As tarefas dessa categoria aparecem junto da disciplina, na tela Faculdade.</p></div>' +
         '<div class="aa-field"><label>Horários das aulas</label>' +
           '<div id="course-slots">'+slots.map(courseSlotRowHTML).join("")+'</div>' +
           '<button type="button" class="aa-text-btn aa-mono" data-action="add-course-slot">+ Horário</button></div>' +
@@ -290,6 +315,23 @@ function saveCourseFromModal(){
     grades: grades
   };
   var editing = state.courseModal.editingId ? courseById(state.courseModal.editingId) : null;
+  var categoryChoice = document.getElementById("course-category").value;
+  if (categoryChoice === "__new") {
+    // Reaproveita uma categoria com o mesmo nome, se já existir; senão cria.
+    var sameName = state.categories.find(function(cat){ return qcCompact(cat.name) === qcCompact(name); });
+    if (!sameName) {
+      sameName = { id: makeId(), name: name, color: data.color };
+      state.categories.push(sameName);
+      saveCategories();
+    }
+    data.categoryId = sameName.id;
+  } else if (categoryChoice) {
+    data.categoryId = categoryChoice;
+  } else {
+    // Disciplina nova sem escolha: liga sozinha à categoria de mesmo nome, se houver.
+    var match = editing ? null : state.categories.find(function(cat){ return qcCompact(cat.name) === qcCompact(name); });
+    data.categoryId = match ? match.id : null;
+  }
   if (editing) Object.assign(editing, data);
   else state.courses.push(Object.assign({ id: makeId(), absences: [] }, data));
   saveCourses();
@@ -356,6 +398,10 @@ document.addEventListener("click", function(e){
       btn.classList.toggle("selected", picked);
       btn.setAttribute("aria-pressed", picked);
     });
+  } else if (action === "course-add-task") {
+    var taskCourse = courseById(el.getAttribute("data-id"));
+    var taskCategory = taskCourse ? courseCategory(taskCourse) : null;
+    if (taskCategory) openModal(null, null, { category: taskCategory.id });
   } else if (action === "class-click") {
     openClassDialog(el.getAttribute("data-course"), el.getAttribute("data-date"));
   } else if (action === "course-absence-add") {

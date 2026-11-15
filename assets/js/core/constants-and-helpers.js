@@ -57,6 +57,47 @@ function applyAccentColor(){
   document.documentElement.style.setProperty("--on-accent", readableTextOn(hex));
   document.documentElement.style.setProperty("--accent-soft", hexToRgba(hex, state.theme === "dark" ? 0.16 : 0.10));
 }
+/* Cor de categoria como deve aparecer na tela. A cor salva não muda: no tema
+   escuro, cores muito escuras (azul-marinho, grafite) são clareadas até ficarem
+   visíveis contra o fundo; no claro, cores muito claras são escurecidas. */
+var uiColorCache = {};
+function uiColor(color){
+  if (typeof color !== "string" || !/^#[0-9a-fA-F]{6}$/.test(color)) return color;
+  var dark = state.theme === "dark";
+  var key = (dark ? "d" : "l") + color;
+  if (uiColorCache[key]) return uiColorCache[key];
+  var r = parseInt(color.slice(1, 3), 16) / 255, g = parseInt(color.slice(3, 5), 16) / 255, b = parseInt(color.slice(5, 7), 16) / 255;
+  var max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, h = 0, s = 0;
+  if (max !== min) {
+    var d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    h = max === r ? ((g - b) / d + (g < b ? 6 : 0)) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h /= 6;
+  }
+  function channel(t){
+    var q = l < 0.5 ? l * (1 + s) : l + s - l * s, pp = 2 * l - q;
+    if (t < 0) t += 1; if (t > 1) t -= 1;
+    return t < 1/6 ? pp + (q - pp) * 6 * t : t < 1/2 ? q : t < 2/3 ? pp + (q - pp) * (2/3 - t) * 6 : pp;
+  }
+  function rgb(){ return s === 0 ? [l, l, l] : [channel(h + 1/3), channel(h), channel(h - 1/3)]; }
+  function luminance(c){
+    var lin = c.map(function(v){ return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+  }
+  var background = dark ? 0.0065 : 0.89; // luminância de --bg em cada tema
+  var wanted = dark ? 3.2 : 1.35;        // contraste mínimo com o fundo
+  var current = rgb();
+  for (var i = 0; i < 24; i++) {
+    var lum = luminance(current);
+    var contrast = dark ? (lum + 0.05) / (background + 0.05) : (background + 0.05) / (lum + 0.05);
+    if (contrast >= wanted) break;
+    l = Math.max(0, Math.min(1, l + (dark ? 0.035 : -0.035)));
+    current = rgb();
+  }
+  var out = "#" + current.map(function(v){ return Math.round(v * 255).toString(16).padStart(2, "0"); }).join("").toUpperCase();
+  uiColorCache[key] = out;
+  return out;
+}
 var FIN_DEFAULT_CATEGORIES = [
   { id: "alimentacao", name: "Alimentação", color: PALETTE[4], budget: null },
   { id: "transporte", name: "Transporte", color: PALETTE[0], budget: null },

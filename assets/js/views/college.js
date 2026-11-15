@@ -7,7 +7,7 @@ function collegeWeekStartISO(){
 
 function classBlockHTML(entry, iso){
   var c = entry.course, s = entry.slot;
-  return '<button type="button" class="aa-class-block'+(entry.absent ? " absent" : "")+'" style="--cat:'+c.color+'" data-action="class-click" data-course="'+c.id+'" data-date="'+iso+'">' +
+  return '<button type="button" class="aa-class-block'+(entry.absent ? " absent" : "")+'" style="--cat:'+uiColor(c.color)+'" data-action="class-click" data-course="'+c.id+'" data-date="'+iso+'">' +
     '<span class="aa-class-time">'+slotTimeLabel(s)+(entry.absent ? '<span class="aa-class-absent">Falta</span>' : '')+'</span>' +
     '<span class="aa-class-name">'+escapeHtml(c.name)+'</span>' +
     (s.room ? '<span class="aa-class-room">'+escapeHtml(s.room)+'</span>' : '') +
@@ -46,10 +46,29 @@ function courseRowHTML(c){
     return '<span class="aa-grade-chip'+(g.score == null ? " pending" : "")+'">'+escapeHtml(g.name)+' <strong>'+(g.score != null ? formatGrade(g.score) : "—")+'</strong></span>';
   }).join("");
   var name = escapeHtml(c.name);
+  var category = courseCategory(c);
+  var tasksHTML;
+  if (category) {
+    var pending = courseTasks(c);
+    tasksHTML = '<div class="aa-course-tasks">' +
+      '<div class="aa-course-tasks-head"><span class="aa-mono aa-muted">Tarefas · '+pending.length+'</span>' +
+        '<button type="button" class="aa-text-btn aa-mono" data-action="course-add-task" data-id="'+c.id+'" title="Nova tarefa em '+escapeHtml(category.name)+'">+ Tarefa</button></div>' +
+      (pending.length ? pending.slice(0, 4).map(function(t){
+        var late = !!t.date && t.date < today;
+        return '<button type="button" class="aa-course-task'+(late ? " late" : "")+'" data-action="edit-task" data-id="'+t.id+'" title="Abrir tarefa">' +
+          '<span class="aa-course-task-date">'+(t.date ? (t.date === today ? "hoje" : formatDayMonth(t.date)) : "s/ data")+'</span>' +
+          '<span class="aa-cat-name">'+escapeHtml(t.title)+'</span></button>';
+      }).join("") + (pending.length > 4 ? '<span class="aa-course-status">+'+(pending.length - 4)+' na tela Tarefas</span>' : '')
+        : '<span class="aa-course-status">Nenhuma tarefa pendente.</span>') +
+    '</div>';
+  } else {
+    tasksHTML = '<button type="button" class="aa-text-btn aa-mono aa-course-link" data-action="edit-course" data-id="'+c.id+'">Ligar a uma categoria de tarefas →</button>';
+  }
   return '<div class="aa-course">' +
     '<div class="aa-course-main">' +
-      '<button type="button" class="aa-course-title" data-action="edit-course" data-id="'+c.id+'" title="Editar disciplina"><span class="aa-cat-tick" style="background:'+c.color+'"></span><span class="aa-cat-name">'+name+'</span></button>' +
+      '<button type="button" class="aa-course-title" data-action="edit-course" data-id="'+c.id+'" title="Editar disciplina"><span class="aa-cat-tick" style="background:'+uiColor(c.color)+'"></span><span class="aa-cat-name">'+name+'</span></button>' +
       '<span class="aa-course-sub">'+slotSummary+'</span>' +
+      tasksHTML +
     '</div>' +
     '<div class="aa-course-cell '+absence.tone+'">' +
       '<div class="aa-course-cell-head"><span class="aa-mono aa-muted">Faltas</span>' +

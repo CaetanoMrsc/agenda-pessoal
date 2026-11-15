@@ -55,7 +55,7 @@ function focusReportHTML(){
     return '<div class="aa-spend-row">' +
       '<span class="aa-spend-head"><span class="aa-spend-name">'+escapeHtml(g.name)+'</span>' +
         '<span class="aa-spend-value"><span class="aa-muted">'+Math.round(g.minutes / total * 100)+'%</span>'+formatDuration(g.minutes)+'</span></span>' +
-      '<span class="aa-spend-track"><span style="width:'+Math.max(2, Math.round(g.minutes / max * 100))+'%;background:'+g.color+'"></span></span>' +
+      '<span class="aa-spend-track"><span style="width:'+Math.max(2, Math.round(g.minutes / max * 100))+'%;background:'+uiColor(g.color)+'"></span></span>' +
     '</div>';
   }).join("") : '<div class="aa-empty">Nenhuma sessão de foco neste período.</div>';
   var periods = [[7, "7 dias"], [30, "30 dias"], [0, "Tudo"]].map(function(p){
@@ -87,12 +87,12 @@ function habitRowHTML(habit){
     var iso = addDaysToISO(today, -i);
     var d = fromISO(iso);
     var label = WEEKDAYS[d.getDay()]+" "+formatDayMonth(iso)+(done[iso] ? ": feito" : ": não feito");
-    cells += '<button type="button" class="aa-habit-day'+(done[iso] ? " done" : "")+(iso === today ? " today" : "")+'" style="--cat:'+habit.color+'" data-action="habit-toggle" data-id="'+habit.id+'" data-date="'+iso+'" aria-pressed="'+!!done[iso]+'" aria-label="'+name+' · '+label+'" title="'+label+'">' +
+    cells += '<button type="button" class="aa-habit-day'+(done[iso] ? " done" : "")+(iso === today ? " today" : "")+'" style="--cat:'+uiColor(habit.color)+'" data-action="habit-toggle" data-id="'+habit.id+'" data-date="'+iso+'" aria-pressed="'+!!done[iso]+'" aria-label="'+name+' · '+label+'" title="'+label+'">' +
       '<span class="aa-habit-day-letter" aria-hidden="true">'+WEEKDAYS[d.getDay()].charAt(0)+'</span></button>';
   }
   var streak = habitStreak(habit), best = habitBestStreak(habit);
   return '<div class="aa-habit">' +
-    '<button type="button" class="aa-course-title aa-habit-name" data-action="habit-edit" data-id="'+habit.id+'" title="Renomear ou excluir"><span class="aa-cat-tick" style="background:'+habit.color+'"></span><span class="aa-cat-name">'+name+'</span></button>' +
+    '<button type="button" class="aa-course-title aa-habit-name" data-action="habit-edit" data-id="'+habit.id+'" title="Renomear ou excluir"><span class="aa-cat-tick" style="background:'+uiColor(habit.color)+'"></span><span class="aa-cat-name">'+name+'</span></button>' +
     '<div class="aa-habit-days" role="group" aria-label="Últimos '+HABIT_GRID_DAYS+' dias de '+name+'">'+cells+'</div>' +
     '<div class="aa-habit-streak'+(streak >= 3 ? " hot" : "")+'"><span class="aa-course-figure">'+streak+'</span>' +
       '<span class="aa-habit-streak-label">'+(streak === 1 ? "dia seguido" : "dias seguidos")+(best > streak ? ' · recorde '+best : '')+'</span></div>' +
@@ -119,7 +119,7 @@ function todayHabitsHTML(){
     '<div class="aa-habit-chips">' + state.habits.map(function(h){
       var done = h.days.indexOf(today) !== -1;
       var streak = habitStreak(h);
-      return '<button type="button" class="aa-habit-chip'+(done ? " done" : "")+'" style="--cat:'+h.color+'" data-action="habit-toggle" data-id="'+h.id+'" data-date="'+today+'" aria-pressed="'+done+'">' +
+      return '<button type="button" class="aa-habit-chip'+(done ? " done" : "")+'" style="--cat:'+uiColor(h.color)+'" data-action="habit-toggle" data-id="'+h.id+'" data-date="'+today+'" aria-pressed="'+done+'">' +
         '<span class="aa-habit-box" aria-hidden="true">'+(done ? ICONS.check : "")+'</span>' +
         '<span class="aa-cat-name">'+escapeHtml(h.name)+'</span>' +
         (streak ? '<span class="aa-habit-chip-streak" title="Sequência de dias">'+streak+'</span>' : '') +

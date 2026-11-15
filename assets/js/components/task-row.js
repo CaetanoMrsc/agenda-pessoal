@@ -46,7 +46,7 @@ function taskRowHTML(t, opts){
       '</span>' +
       '<span class="aa-task-meta">' +
         dateBadge +
-        '<span class="aa-cat-tag" title="'+escapeHtml(cat.name)+'"><span class="aa-cat-tick" style="background:'+cat.color+'"></span><span class="aa-cat-name">'+escapeHtml(cat.name)+'</span></span>' +
+        '<span class="aa-cat-tag" title="'+escapeHtml(cat.name)+'"><span class="aa-cat-tick" style="background:'+uiColor(cat.color)+'"></span><span class="aa-cat-name">'+escapeHtml(cat.name)+'</span></span>' +
       '</span>' +
       (t.done ? '<span class="aa-row-spacer" aria-hidden="true"></span>'
         : '<button type="button" class="aa-row-btn aa-focus-btn'+(focusing ? " active" : "")+'" data-action="focus-start" data-id="'+t.id+'" aria-label="Focar em '+title+'" title="'+(focusing ? "Em foco agora" : "Focar nesta tarefa (Pomodoro)")+'">'+ICONS.timer+'</button>') +

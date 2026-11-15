@@ -366,6 +366,7 @@ Array de disciplinas, com a grade de aulas, as faltas e as notas de cada uma.
     "id": "uuid",
     "name": "Fundamentos de Redes",
     "color": "#3478F6",
+    "categoryId": "id de agenda-categories ou null",
     "slots": [
       { "day": 2, "start": "08:30", "end": "10:10", "room": "Sala 104" }
     ],
@@ -382,6 +383,9 @@ Array de disciplinas, com a grade de aulas, as faltas e as notas de cada uma.
 ]
 ```
 
+-   `categoryId`: categoria de tarefas ligada à disciplina (ou `null`). As
+    tarefas pendentes dessa categoria aparecem junto da disciplina; se a
+    categoria for excluída, a ligação é ignorada.
 -   `slots[].day`: dia da semana, de 0 (domingo) a 6 (sábado); `start` e
     `end` no formato `HH:MM` (`end` e `room` podem ser vazios).
 -   `start` / `end`: período letivo opcional (`AAAA-MM-DD` ou `null`). Fora

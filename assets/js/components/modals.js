@@ -27,7 +27,7 @@ function catPickChipsHTML(kind, selectedId){
   var pickAction = kind === "fin" ? "pick-fin-category" : "pick-category";
   var newAction = kind === "fin" ? "toggle-new-fin-cat" : "toggle-new-cat";
   return categoriesAlpha(list).map(function(c){
-    return '<button type="button" class="aa-cat-pick '+(c.id===selectedId?"selected":"")+'" data-cat="'+c.id+'" data-action="'+pickAction+'" title="'+escapeHtml(c.name)+'" aria-pressed="'+(c.id===selectedId)+'"><span class="aa-dot" style="background:'+c.color+';width:7px;height:7px"></span><span class="aa-cat-name">'+escapeHtml(c.name)+'</span></button>';
+    return '<button type="button" class="aa-cat-pick '+(c.id===selectedId?"selected":"")+'" data-cat="'+c.id+'" data-action="'+pickAction+'" title="'+escapeHtml(c.name)+'" aria-pressed="'+(c.id===selectedId)+'"><span class="aa-dot" style="background:'+uiColor(c.color)+';width:7px;height:7px"></span><span class="aa-cat-name">'+escapeHtml(c.name)+'</span></button>';
   }).join("") + '<button type="button" class="aa-cat-pick aa-cat-pick-new" data-action="'+newAction+'">+ Nova</button>';
 }
 // Refaz a lista de categorias de um modal aberto (depois de criar, renomear ou excluir).
