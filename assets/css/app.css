@@ -916,10 +916,11 @@ html.aa-cal-dragging, html.aa-cal-dragging * { cursor: grabbing !important; user
 .aa-view-title-sub { margin-left: 10px; font-size: 13px; font-weight: 400; font-family: var(--f-mono); letter-spacing: 0.02em; }
 
 /* Grade da semana: uma coluna por dia, com as aulas em ordem de horário */
-.aa-week { display: grid; grid-template-columns: repeat(var(--days, 5), minmax(0, 1fr)); border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line); }
-.aa-week-day { min-width: 0; padding: 14px 14px 18px; border-right: 1px solid var(--line); }
-.aa-week-day:first-child { padding-left: 0; }
-.aa-week-day:last-child { padding-right: 0; border-right: none; }
+.aa-week { --week-gap: 28px; display: grid; grid-template-columns: repeat(var(--days, 5), minmax(0, 1fr)); column-gap: var(--week-gap); border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line); }
+/* Todas as colunas com a mesma largura e sem recuo próprio: os blocos (e os nomes
+   das matérias) começam no mesmo ponto em cada dia. A divisória fica no meio do vão. */
+.aa-week-day { position: relative; min-width: 0; padding: 14px 0 18px; }
+.aa-week-day + .aa-week-day::before { content: ""; position: absolute; top: 0; bottom: 0; left: calc(var(--week-gap) / -2); width: 1px; background: var(--line); }
 .aa-week-day-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; color: var(--muted); }
 .aa-week-day.today .aa-week-day-head { color: var(--accent); }
 .aa-week-day.today .aa-week-day-head span:first-child::after { content: " · hoje"; }
@@ -989,7 +990,6 @@ html.aa-cal-dragging, html.aa-cal-dragging * { cursor: grabbing !important; user
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; cursor: pointer;
 }
 .aa-cal-class:hover { color: var(--text); }
-.aa-cal-class-time { margin-right: 5px; font-family: var(--f-mono); font-size: 10.5px; }
 .aa-cal-class.absent { text-decoration: line-through; color: var(--late); }
 
 /* Aulas de hoje no Painel */
@@ -1031,7 +1031,8 @@ html.aa-cal-dragging, html.aa-cal-dragging * { cursor: grabbing !important; user
   .aa-settings { width: 50px; }
   .aa-settings-trigger { font-size: 10px; }
   .aa-week { grid-template-columns: minmax(0, 1fr); border-bottom: none; }
-  .aa-week-day, .aa-week-day:first-child, .aa-week-day:last-child { padding: 12px 0 10px; border-right: none; border-bottom: 1px solid var(--line); }
+  .aa-week-day { padding: 12px 0 10px; border-bottom: 1px solid var(--line); }
+  .aa-week-day + .aa-week-day::before { display: none; }
   .aa-week-day-head { justify-content: flex-start; gap: 10px; margin-bottom: 8px; }
   .aa-week-empty { padding: 0; }
   .aa-view-title-sub { display: block; margin: 4px 0 0; }
