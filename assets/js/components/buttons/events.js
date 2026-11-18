@@ -231,6 +231,15 @@ document.addEventListener("click", function(e){
     renderContent();
   } else if (action === "filter-cat") {
     state.taskFilter.cat = el.getAttribute("data-value");
+    state.taskFilter.course = "all";
+    state.taskCatFilterOpen = false;
+    renderContent();
+  } else if (action === "task-scope") {
+    state.taskFilter.scope = el.getAttribute("data-value") === "college" ? "college" : "categories";
+    state.taskCatFilterOpen = false;
+    renderContent();
+  } else if (action === "filter-course") {
+    state.taskFilter.course = el.getAttribute("data-value");
     state.taskCatFilterOpen = false;
     renderContent();
   } else if (action === "edit-fin") {

@@ -11,7 +11,7 @@ Agenda web pessoal com tarefas, calendário, finanças e notas, sincronizada pel
 - **Finanças**: tabela de transações, indicadores do mês, saídas por categoria (clique numa categoria para definir o orçamento) e saldo dos seis meses. "Este mês" volta ao mês atual. O que sobra (ou falta) num mês passa como **saldo anterior** para o mês seguinte, e "Importar CSV" lê o extrato do banco.
 - **Foco**: cronômetro Pomodoro ligado a uma tarefa, relatório de tempo por categoria e hábitos diários (veja abaixo).
 - **Notas**: cartões coloridos que podem ser movidos e redimensionados, com formatação e checklists.
-- **Tarefas**: lista completa, com filtro por status e por categoria.
+- **Tarefas**: lista completa, com filtro por status e duas abas: **Categorias** (filtra por categoria) e **Faculdade** (só as tarefas das disciplinas, com filtro por disciplina). Na aba Faculdade aparecem as disciplinas ligadas a uma categoria de tarefas.
 
 ### Captura rápida (Ctrl+K)
 Abre com **Ctrl+K** em qualquer tela, ou pelo botão "Buscar ou criar" no topo. Escreva a tarefa numa linha: uma prévia mostra título, data e categoria antes de você confirmar.

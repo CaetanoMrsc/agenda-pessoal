@@ -517,6 +517,16 @@ html.vt-prev::view-transition-new(aa-content) { animation: aa-vt-in-left 220ms c
 .aa-cell-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---------------- Tarefas ---------------- */
+/* Abas da tela Tarefas (Categorias / Faculdade) */
+.aa-tabs { display: flex; gap: 22px; margin: 0 0 16px; border-bottom: 1px solid var(--line); }
+.aa-tab {
+  display: inline-flex; align-items: baseline; gap: 8px; min-height: 38px; padding: 0 2px; margin-bottom: -1px;
+  border: none; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font-size: 14px;
+}
+.aa-tab:hover { color: var(--text); }
+.aa-tab.active { color: var(--text); font-weight: 600; border-bottom-color: var(--accent); }
+.aa-tab-count { font-family: var(--f-mono); font-size: 11.5px; font-weight: 400; color: var(--muted); }
+.aa-category-filter-btn:disabled { opacity: 0.5; }
 .aa-filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 4px 0 18px; min-width: 0; }
 .aa-category-filter { position: relative; min-width: 0; }
 .aa-category-filter-btn {

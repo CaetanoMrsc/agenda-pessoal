@@ -15,7 +15,7 @@ var state = {
   tasks: [],
   categories: DEFAULT_CATEGORIES,
   calMonth: (function(){ var d = new Date(); return { y: d.getFullYear(), m: d.getMonth() }; })(),
-  taskFilter: { cat: "all", status: "pending" },
+  taskFilter: { cat: "all", status: "pending", scope: "categories", course: "all" }, // scope: "categories" | "college"
   taskCatFilterOpen: false,
   modal: null, // { editingId: string|null, defaultDate: string|null }
   finCategories: FIN_DEFAULT_CATEGORIES,
@@ -68,7 +68,7 @@ function resetAccountState(){
   state.view = "dashboard";
   state.tasks = [];
   state.categories = cloneCategories(DEFAULT_CATEGORIES);
-  state.taskFilter = { cat: "all", status: "pending" };
+  state.taskFilter = { cat: "all", status: "pending", scope: "categories", course: "all" };
   state.taskCatFilterOpen = false;
   state.finTransactions = [];
   state.finCategories = cloneCategories(FIN_DEFAULT_CATEGORIES);
