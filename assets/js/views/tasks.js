@@ -90,10 +90,8 @@ function tasksViewHTML(){
   if (college && !courses.length) {
     return tabs + '<div class="aa-filters">'+filters+'</div>' +
       '<div class="aa-college-empty">' +
-        '<h2 class="aa-view-title">Nenhuma disciplina com tarefas</h2>' +
-        '<p class="aa-muted">'+(state.courses.length
-          ? 'Abra uma disciplina na tela Faculdade e escolha a categoria de tarefas dela em “Tarefas da disciplina”. As tarefas dessa categoria aparecem aqui.'
-          : 'Cadastre suas disciplinas na tela Faculdade e ligue cada uma a uma categoria de tarefas. As tarefas dessas categorias aparecem aqui.')+'</p>' +
+        '<h2 class="aa-view-title">Nenhuma disciplina ainda</h2>' +
+        '<p class="aa-muted">Cadastre suas disciplinas na tela Faculdade. Cada disciplina vira uma categoria de tarefas, e as tarefas dela aparecem aqui.</p>' +
         '<button type="button" class="aa-save-btn" data-action="goto-view" data-view="college">Ir para Faculdade</button>' +
       '</div>';
   }

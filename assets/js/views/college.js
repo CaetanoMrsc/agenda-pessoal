@@ -5,9 +5,9 @@ function collegeWeekStartISO(){
   return addDaysToISO(today, -mondayOffset + collegeWeekOffset * 7);
 }
 
-function classBlockHTML(entry, iso){
+function classBlockHTML(entry, iso, row){
   var c = entry.course, s = entry.slot;
-  return '<button type="button" class="aa-class-block'+(entry.absent ? " absent" : "")+'" style="--cat:'+uiColor(c.color)+'" data-action="class-click" data-course="'+c.id+'" data-date="'+iso+'">' +
+  return '<button type="button" class="aa-class-block'+(entry.absent ? " absent" : "")+'" style="--cat:'+uiColor(c.color)+';grid-row:'+row+'" data-action="class-click" data-course="'+c.id+'" data-date="'+iso+'">' +
     '<span class="aa-class-time">'+slotTimeLabel(s)+(entry.absent ? '<span class="aa-class-absent">Falta</span>' : '')+'</span>' +
     '<span class="aa-class-name">'+escapeHtml(c.name)+'</span>' +
     (s.room ? '<span class="aa-class-room">'+escapeHtml(s.room)+'</span>' : '') +
@@ -22,17 +22,34 @@ function weekGridHTML(){
   var offsets = [0, 1, 2, 3, 4];
   if (usesDay[6] || usesDay[0]) offsets.push(5);
   if (usesDay[0]) offsets.push(6);
-  var columns = offsets.map(function(offset){
+  /* Uma linha por horário de início, compartilhada por todos os dias: aulas do
+     mesmo horário ficam na mesma linha e com a mesma altura (a linha cresce
+     até o card mais alto). Duas aulas no mesmo horário e dia ocupam linhas
+     seguidas (chave "08:30#0", "08:30#1"). */
+  var days = offsets.map(function(offset){
     var iso = addDaysToISO(monday, offset);
-    var classes = classesOnDate(iso);
-    var holiday = !classes.length && isPublicHoliday(iso);
-    return '<div class="aa-week-day'+(iso === today ? " today" : "")+'">' +
-      '<div class="aa-week-day-head aa-mono"><span>'+WEEKDAYS[fromISO(iso).getDay()]+'</span><span>'+formatDayMonth(iso)+'</span></div>' +
-      (classes.length ? classes.map(function(entry){ return classBlockHTML(entry, iso); }).join("")
+    var seen = {};
+    var classes = classesOnDate(iso).map(function(entry){
+      var k = seen[entry.slot.start] || 0;
+      seen[entry.slot.start] = k + 1;
+      return { entry: entry, key: entry.slot.start + "#" + k };
+    });
+    return { iso: iso, classes: classes };
+  });
+  var keys = {};
+  days.forEach(function(day){ day.classes.forEach(function(item){ keys[item.key] = true; }); });
+  var rowKeys = Object.keys(keys).sort();
+  var rowOf = {};
+  rowKeys.forEach(function(key, index){ rowOf[key] = index + 2; }); // linha 1 é o cabeçalho do dia
+  var columns = days.map(function(day){
+    var holiday = !day.classes.length && isPublicHoliday(day.iso);
+    return '<div class="aa-week-day'+(day.iso === today ? " today" : "")+'">' +
+      '<div class="aa-week-day-head aa-mono"><span>'+WEEKDAYS[fromISO(day.iso).getDay()]+'</span><span>'+formatDayMonth(day.iso)+'</span></div>' +
+      (day.classes.length ? day.classes.map(function(item){ return classBlockHTML(item.entry, day.iso, rowOf[item.key]); }).join("")
         : '<div class="aa-week-empty">'+(holiday ? "Feriado" : "Sem aula")+'</div>') +
     '</div>';
   }).join("");
-  return '<div class="aa-week" style="--days:'+offsets.length+'">'+columns+'</div>';
+  return '<div class="aa-week" style="--days:'+offsets.length+';--rows:'+Math.max(1, rowKeys.length)+'">'+columns+'</div>';
 }
 
 function courseRowHTML(c){
@@ -62,7 +79,7 @@ function courseRowHTML(c){
         : '<span class="aa-course-status">Nenhuma tarefa pendente.</span>') +
     '</div>';
   } else {
-    tasksHTML = '<button type="button" class="aa-text-btn aa-mono aa-course-link" data-action="edit-course" data-id="'+c.id+'">Ligar a uma categoria de tarefas →</button>';
+    tasksHTML = '';
   }
   return '<div class="aa-course">' +
     '<div class="aa-course-main">' +

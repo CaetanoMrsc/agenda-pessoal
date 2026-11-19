@@ -930,13 +930,21 @@ html.aa-cal-dragging, html.aa-cal-dragging * { cursor: grabbing !important; user
 /* Todas as colunas com a mesma largura e sem recuo próprio: os blocos (e os nomes
    das matérias) começam no mesmo ponto em cada dia. A divisória fica no meio do vão. */
 .aa-week-day { position: relative; min-width: 0; padding: 14px 0 18px; }
+/* Cada dia usa as linhas da grade da semana (subgrid): o cabeçalho e uma linha
+   por horário. Assim os cards do mesmo horário têm a mesma altura em todos os dias. */
+@supports (grid-template-rows: subgrid) {
+  .aa-week { grid-template-rows: auto repeat(var(--rows, 1), auto); }
+  .aa-week-day { display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; row-gap: 8px; align-content: start; }
+  .aa-week-day .aa-class-block { margin-bottom: 0; }
+  .aa-week-day .aa-week-day-head { margin-bottom: 4px; }
+}
 .aa-week-day + .aa-week-day::before { content: ""; position: absolute; top: 0; bottom: 0; left: calc(var(--week-gap) / -2); width: 1px; background: var(--line); }
 .aa-week-day-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; color: var(--muted); }
 .aa-week-day.today .aa-week-day-head { color: var(--accent); }
 .aa-week-day.today .aa-week-day-head span:first-child::after { content: " · hoje"; }
 .aa-week-empty { color: var(--muted); font-size: 12.5px; padding: 4px 0; }
 .aa-class-block {
-  display: flex; flex-direction: column; gap: 2px; width: 100%; min-width: 0; margin-bottom: 8px; padding: 8px 10px;
+  display: flex; flex-direction: column; justify-content: flex-start; gap: 2px; width: 100%; min-width: 0; margin-bottom: 8px; padding: 8px 10px;
   border: 1px solid var(--line); border-left: 3px solid var(--cat, var(--line-strong)); border-radius: 0 4px 4px 0;
   background: var(--surface); color: var(--text); text-align: left; font: inherit;
   transition: border-color 0.12s ease;
@@ -966,9 +974,8 @@ html.aa-cal-dragging, html.aa-cal-dragging * { cursor: grabbing !important; user
 .aa-course-task:hover { background: var(--hover); }
 .aa-course-task-date { flex: none; min-width: 44px; font-family: var(--f-mono); font-size: 11.5px; color: var(--muted); }
 .aa-course-task.late .aa-course-task-date { color: var(--late); }
-.aa-course-link { margin: 4px 0 0 13px; text-align: left; }
 .aa-field-hint { margin: 6px 0 0; }
-.aa-field select#course-category { width: 100%; }
+.aa-course-cat-hint { margin: -6px 0 14px; }
 .aa-course-cell { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .aa-course-cell-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .aa-course-figure { font-size: 20px; font-weight: 500; letter-spacing: -0.01em; line-height: 1; white-space: nowrap; }
@@ -1033,8 +1040,9 @@ html.aa-cal-dragging, html.aa-cal-dragging * { cursor: grabbing !important; user
   .aa-nav-btn { font-size: 10px; letter-spacing: -0.01em; }
   .aa-settings { width: 50px; }
   .aa-settings-trigger { font-size: 10px; }
-  .aa-week { grid-template-columns: minmax(0, 1fr); border-bottom: none; }
-  .aa-week-day { padding: 12px 0 10px; border-bottom: 1px solid var(--line); }
+  .aa-week { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; border-bottom: none; }
+  .aa-week-day { display: block; grid-row: auto; padding: 12px 0 10px; border-bottom: 1px solid var(--line); }
+  .aa-week-day .aa-class-block { margin-bottom: 8px; }
   .aa-week-day + .aa-week-day::before { display: none; }
   .aa-week-day-head { justify-content: flex-start; gap: 10px; margin-bottom: 8px; }
   .aa-week-empty { padding: 0; }

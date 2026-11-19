@@ -2,8 +2,9 @@
 
    Cada disciplina (coleção `agenda-courses`) guarda:
    { id, name, color,
-     categoryId            categoria de tarefas ligada à disciplina (ou null): as
-                           tarefas dessa categoria aparecem junto da disciplina
+     categoryId            categoria de tarefas da disciplina. Toda disciplina é uma
+                           categoria: ela é criada (ou reaproveitada pelo nome) sozinha,
+                           com o mesmo nome e a mesma cor — veja ensureCourseCategories()
      slots: [{ day (0=dom…6=sáb), start "HH:MM", end "HH:MM", room }],
      start, end            período letivo opcional (AAAA-MM-DD); fora dele não há aula
      maxAbsences           limite de faltas (número) ou null
@@ -51,6 +52,82 @@ function coursesAlpha(){ return state.courses.slice().sort(function(a,b){ return
 // Categoria de tarefas ligada à disciplina (null se não houver ou se foi excluída).
 function courseCategory(c){
   return c.categoryId ? (state.categories.find(function(cat){ return cat.id === c.categoryId; }) || null) : null;
+}
+/* A categoria é uma abreviação do nome da disciplina? Cada palavra da categoria
+   precisa ser formada por começos de palavras seguidas da disciplina, na ordem,
+   usando todas elas (palavras como "de" e "e" podem ser puladas):
+     "Fund. de Redes"  → Fundamento de Redes
+     "Lab Sisop"       → Laboratório de Sistemas Operacionais  (sis + op)
+     "Prática em ES"   → Prática em Engenharia de Software     (e + s)
+     "Lab Redes"       → Laboratório de Redes */
+var ABBREV_SKIP = { de: 1, da: 1, do: 1, das: 1, dos: 1, e: 1, em: 1, a: 1, o: 1, para: 1 };
+function abbreviates(categoryName, courseName){
+  var tokens = qcNormalize(categoryName).split(/[^a-z0-9]+/).filter(Boolean);
+  var words = qcNormalize(courseName).split(/[^a-z0-9]+/).filter(Boolean);
+  if (!tokens.length || !words.length) return false;
+  function skippable(from){ for (var i = from; i < words.length; i++) if (!ABBREV_SKIP[words[i]]) return false; return true; }
+  // ti/pos: token e posição dentro dele; wi: próxima palavra da disciplina.
+  function walk(ti, pos, wi){
+    if (ti === tokens.length) return skippable(wi);
+    if (wi >= words.length) return false;
+    var tok = tokens[ti], word = words[wi];
+    if (pos === 0 && ABBREV_SKIP[word] && walk(ti, 0, wi + 1)) return true;
+    for (var k = Math.min(word.length, tok.length - pos); k >= 1; k--) {
+      if (tok.substr(pos, k) !== word.slice(0, k)) continue;
+      if (pos + k === tok.length) { if (walk(ti + 1, 0, wi + 1)) return true; }
+      else if (walk(ti, pos + k, wi + 1)) return true;
+      // Dentro de um token, as palavras puladas ("de" em "Engenharia de Software") também valem.
+      if (pos + k < tok.length) {
+        for (var skip = wi + 1; skip < words.length && ABBREV_SKIP[words[skip]]; skip++) {
+          if (walk(ti, pos + k, skip + 1)) return true;
+        }
+      }
+    }
+    return false;
+  }
+  return walk(0, 0, 0);
+}
+// Categoria já existente para a disciplina: mesmo nome, ou uma abreviação única dele.
+function findCategoryForCourse(c){
+  var taken = {};
+  state.courses.forEach(function(other){ if (other !== c && other.categoryId) taken[other.categoryId] = true; });
+  var free = state.categories.filter(function(x){ return !taken[x.id]; });
+  var exact = free.find(function(x){ return qcCompact(x.name) === qcCompact(c.name); });
+  if (exact) return exact;
+  var abbrev = free.filter(function(x){ return abbreviates(x.name, c.name); });
+  return abbrev.length === 1 ? abbrev[0] : null;
+}
+
+/* Toda disciplina tem a sua categoria de tarefas, com o mesmo nome e a mesma cor.
+   fromCategories = true faz o caminho inverso (depois de editar a categoria no
+   gerenciador de categorias, a disciplina acompanha o novo nome e a nova cor). */
+function ensureCourseCategories(fromCategories){
+  var coursesChanged = false, categoriesChanged = false;
+  state.courses.forEach(function(c){
+    var cat = courseCategory(c);
+    if (!cat) {
+      cat = findCategoryForCourse(c);
+      if (!cat) {
+        cat = { id: makeId(), name: c.name, color: c.color };
+        state.categories.push(cat);
+        categoriesChanged = true;
+      }
+      c.categoryId = cat.id;
+      coursesChanged = true;
+    }
+    if (fromCategories) {
+      if (c.name !== cat.name || c.color !== cat.color) { c.name = cat.name; c.color = cat.color; coursesChanged = true; }
+    } else if (cat.name !== c.name || cat.color !== c.color) {
+      cat.name = c.name; cat.color = c.color; categoriesChanged = true;
+    }
+  });
+  if (categoriesChanged) saveCategories();
+  if (coursesChanged) saveCourses();
+  return coursesChanged || categoriesChanged;
+}
+// Disciplina dona de uma categoria (ou null).
+function courseOfCategory(categoryId){
+  return state.courses.find(function(c){ return c.categoryId === categoryId; }) || null;
 }
 // Tarefas pendentes da disciplina: com data primeiro (as mais próximas antes), depois as sem data.
 function courseTasks(c){
@@ -217,15 +294,7 @@ function courseModalHTML(){
           '<input type="text" id="course-name" maxlength="80" value="'+escapeHtml(editing ? editing.name : "")+'" placeholder="Ex.: Fundamentos de Redes"></div>' +
         '<div class="aa-field"><label>Cor</label>' +
           '<div class="aa-course-colors" id="course-colors" data-selected="'+escapeHtml(color)+'">'+swatches+'</div></div>' +
-        '<div class="aa-field"><label for="course-category">Tarefas da disciplina</label>' +
-          '<select id="course-category">' +
-            '<option value="">Nenhuma categoria ligada</option>' +
-            categoriesAlpha(state.categories).map(function(cat){
-              return '<option value="'+cat.id+'"'+(editing && editing.categoryId === cat.id ? " selected" : "")+'>'+escapeHtml(cat.name)+'</option>';
-            }).join("") +
-            '<option value="__new">+ Criar categoria com o nome da disciplina</option>' +
-          '</select>' +
-          '<p class="aa-hint aa-field-hint">As tarefas dessa categoria aparecem junto da disciplina, na tela Faculdade.</p></div>' +
+        '<p class="aa-hint aa-field-hint aa-course-cat-hint">A disciplina também é uma categoria de tarefas, com o mesmo nome e a mesma cor.</p>' +
         '<div class="aa-field"><label>Horários das aulas</label>' +
           '<div id="course-slots">'+slots.map(courseSlotRowHTML).join("")+'</div>' +
           '<button type="button" class="aa-text-btn aa-mono" data-action="add-course-slot">+ Horário</button></div>' +
@@ -311,26 +380,10 @@ function saveCourseFromModal(){
     grades: grades
   };
   var editing = state.courseModal.editingId ? courseById(state.courseModal.editingId) : null;
-  var categoryChoice = document.getElementById("course-category").value;
-  if (categoryChoice === "__new") {
-    // Reaproveita uma categoria com o mesmo nome, se já existir; senão cria.
-    var sameName = state.categories.find(function(cat){ return qcCompact(cat.name) === qcCompact(name); });
-    if (!sameName) {
-      sameName = { id: makeId(), name: name, color: data.color };
-      state.categories.push(sameName);
-      saveCategories();
-    }
-    data.categoryId = sameName.id;
-  } else if (categoryChoice) {
-    data.categoryId = categoryChoice;
-  } else {
-    // Disciplina nova sem escolha: liga sozinha à categoria de mesmo nome, se houver.
-    var match = editing ? null : state.categories.find(function(cat){ return qcCompact(cat.name) === qcCompact(name); });
-    data.categoryId = match ? match.id : null;
-  }
   if (editing) Object.assign(editing, data);
-  else state.courses.push(Object.assign({ id: makeId(), absences: [] }, data));
+  else state.courses.push(Object.assign({ id: makeId(), absences: [], categoryId: null }, data));
   saveCourses();
+  ensureCourseCategories(false); // cria a categoria da disciplina nova ou atualiza nome e cor
   closeCourseModal();
   renderContent();
 }
@@ -339,7 +392,7 @@ function requestDeleteCourse(id){
   if (!c) return;
   showDialog({
     title: "Excluir disciplina",
-    message: "“"+c.name+"” sai da grade, junto com as faltas e notas registradas.",
+    message: "“"+c.name+"” sai da grade, junto com as faltas e notas registradas. A categoria de tarefas “"+c.name+"” continua, com as tarefas dela.",
     actions: [{ label: "Cancelar", value: null }, { label: "Excluir", value: true, kind: "danger" }]
   }).then(function(ok){
     if (!ok || !loaded) return;

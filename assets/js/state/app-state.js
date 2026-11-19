@@ -203,6 +203,7 @@ async function initApp(){
   if (generation !== appLoadGeneration || (supabaseClient && (!currentUser || currentUser.id !== ownerId))) return;
   appLoadingUserId = null;
   loaded = true;
+  ensureCourseCategories(false); // disciplinas antigas ganham a sua categoria de tarefas
   renderShell();
   restoreFocusTimer();
   subscribeRealtime(ownerId);
@@ -281,7 +282,7 @@ function subscribeRealtime(userId){
       else if (key === "agenda-accent-color" && value != null) { state.accentColor = ACCENT_PRESETS[value] ? value : "amber"; save(key, state.accentColor); }
       else if (key === "agenda-holidays") { state.userHolidays = validRecords(value); save(key, state.userHolidays); }
       else if (key === "agenda-dashboard-holiday-dismissals") { state.dashboardDismissedHolidays = Array.isArray(value) ? value.filter(function(item){ return typeof item === "string"; }) : []; save(key, state.dashboardDismissedHolidays); }
-      else if (key === "agenda-courses") { state.courses = validCourses(value); save(key, state.courses); }
+      else if (key === "agenda-courses") { state.courses = validCourses(value); save(key, state.courses); ensureCourseCategories(false); }
       else if (key === "agenda-focus-sessions") { state.focusSessions = validFocusSessions(value); save(key, state.focusSessions); }
       else if (key === "agenda-habits") { state.habits = validHabits(value); save(key, state.habits); }
       // Só evita o re-render se o usuário estiver de fato editando/arrastando uma nota.

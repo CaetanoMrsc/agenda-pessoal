@@ -376,6 +376,8 @@ document.addEventListener("click", function(e){
     var dcat = darr.find(function(c){ return c.id === did; });
     if (!dcat) return;
     if (darr.length <= 1) { showToast("É preciso manter pelo menos uma categoria."); return; }
+    var dCourse = dkind === "task" ? courseOfCategory(did) : null;
+    if (dCourse) { showToast("“"+dcat.name+"” é a categoria da disciplina. Para removê-la, exclua a disciplina na tela Faculdade."); return; }
     var dItems = dkind === "fin" ? state.finTransactions : state.tasks;
     var usedCount = dItems.filter(function(t){ return t.category === did; }).length;
     var dFallback = darr.find(function(c){ return c.id !== did; });

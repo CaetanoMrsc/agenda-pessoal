@@ -383,9 +383,11 @@ Array de disciplinas, com a grade de aulas, as faltas e as notas de cada uma.
 ]
 ```
 
--   `categoryId`: categoria de tarefas ligada à disciplina (ou `null`). As
-    tarefas pendentes dessa categoria aparecem junto da disciplina; se a
-    categoria for excluída, a ligação é ignorada.
+-   `categoryId`: categoria de tarefas da disciplina. Toda disciplina tem a
+    sua: ao carregar ou salvar, a aplicação cria a categoria (ou aproveita
+    uma com o mesmo nome ou com uma abreviação dele, como "Fund. de Redes") e mantém nome e cor iguais aos da disciplina. A
+    categoria de uma disciplina não pode ser excluída pelo gerenciador de
+    categorias; excluir a disciplina mantém a categoria e as tarefas.
 -   `slots[].day`: dia da semana, de 0 (domingo) a 6 (sábado); `start` e
     `end` no formato `HH:MM` (`end` e `room` podem ser vazios).
 -   `start` / `end`: período letivo opcional (`AAAA-MM-DD` ou `null`). Fora

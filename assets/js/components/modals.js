@@ -251,6 +251,8 @@ function closeCatManager(){
   state.catManager = null;
   colorPickerFor = null;
   removeOverlay("aa-catmgr-overlay");
+  // Categoria de uma disciplina renomeada ou recolorida: a disciplina acompanha.
+  ensureCourseCategories(true);
   // Nomes e cores podem ter mudado: atualiza o modal de baixo e a tela.
   refreshCategoryPickers();
   if (loaded) renderContent();
