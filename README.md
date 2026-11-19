@@ -6,7 +6,7 @@ Agenda web pessoal com tarefas, calendário, finanças e notas, sincronizada pel
 
 ### Telas
 - **Painel**: três colunas lado a lado (Sem data, Próximos 14 dias, Hoje), cada uma com seu número no topo. A coluna Hoje mostra primeiro as tarefas atrasadas e, embaixo, o saldo dos últimos seis meses.
-- **Calendário**: mês com tarefas, aulas e feriados (nacionais, do RS, de Porto Alegre e pessoais). O botão "Hoje" volta ao mês atual; "Ocultar aulas" esconde a grade da faculdade.
+- **Calendário**: mês com tarefas e feriados (nacionais, do RS, de Porto Alegre e pessoais). O botão "Hoje" volta ao mês atual. As aulas não aparecem aqui: ficam na tela Faculdade e no Painel.
 - **Faculdade**: grade de aulas da semana e, para cada disciplina, contador de faltas e média das avaliações (veja abaixo).
 - **Finanças**: tabela de transações, indicadores do mês, saídas por categoria (clique numa categoria para definir o orçamento) e saldo dos seis meses. "Este mês" volta ao mês atual. O que sobra (ou falta) num mês passa como **saldo anterior** para o mês seguinte, e "Importar CSV" lê o extrato do banco.
 - **Foco**: cronômetro Pomodoro ligado a uma tarefa, relatório de tempo por categoria e hábitos diários (veja abaixo).
@@ -32,8 +32,8 @@ Abre com **Ctrl+K** em qualquer tela, ou pelo botão "Buscar ou criar" no topo. 
 ### Faculdade
 Cadastre cada disciplina com nome, cor, horários das aulas (dia, início, fim e sala), período letivo, limite de faltas e avaliações com peso.
 
-- **Grade**: as aulas aparecem na semana da tela Faculdade, como linhas pontilhadas no Calendário e em "Aulas de hoje" no Painel. Fora do período letivo e em feriados oficiais não há aula.
-- **Faltas**: clique numa aula (em qualquer uma das três telas) para registrar ou remover a falta daquele dia; "+ Falta" na lista registra a de hoje. A barra fica âmbar a partir de 75% do limite e vermelha ao atingi-lo.
+- **Grade**: as aulas aparecem na semana da tela Faculdade e em "Aulas de hoje" no Painel (não no Calendário). Fora do período letivo e em feriados oficiais não há aula.
+- **Faltas**: clique numa aula (na tela Faculdade ou no Painel) para registrar ou remover a falta daquele dia; "+ Falta" na lista registra a de hoje. A barra fica âmbar a partir de 75% do limite e vermelha ao atingi-lo.
 - **Tarefas**: ligue a disciplina a uma categoria de tarefas (campo "Tarefas da disciplina"; pode criar a categoria na hora). As tarefas pendentes dessa categoria aparecem junto da disciplina, e "+ Tarefa" cria uma nova já na categoria certa. Uma disciplina nova se liga sozinha à categoria de mesmo nome.
 - **Notas**: a média é ponderada pelos pesos das avaliações já lançadas, e a tela mostra quanto é preciso tirar no que falta para alcançar a média de aprovação (padrão 6,0).
 

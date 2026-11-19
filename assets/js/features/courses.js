@@ -14,10 +14,6 @@
 var COURSE_TIME_RE = /^\d{2}:\d{2}$/;
 var COURSE_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 var COURSE_DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
-var SHOW_CLASSES_KEY = "agenda-device-show-classes";
-var showClassesOnCalendar = (function(){
-  try { return localStorage.getItem(SHOW_CLASSES_KEY) !== "0"; } catch(e){ return true; }
-})();
 var collegeWeekOffset = 0;
 
 function normalizeCourse(c){
@@ -416,10 +412,6 @@ document.addEventListener("click", function(e){
     var dir = parseInt(el.getAttribute("data-dir"), 10);
     collegeWeekOffset = dir === 0 ? 0 : collegeWeekOffset + dir;
     withViewTransition(renderContent, dir > 0 ? "next" : dir < 0 ? "prev" : null);
-  } else if (action === "toggle-cal-classes") {
-    showClassesOnCalendar = !showClassesOnCalendar;
-    try { localStorage.setItem(SHOW_CLASSES_KEY, showClassesOnCalendar ? "1" : "0"); } catch(err){}
-    renderContent();
   }
 });
 

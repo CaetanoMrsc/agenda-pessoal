@@ -49,14 +49,10 @@ function calendarHTML(){
       return '<span class="aa-cal-holiday '+(holiday.id?'custom':'')+'" '+(holiday.id?'data-action="edit-user-holiday" data-id="'+escapeHtml(holiday.id)+'"':'')+' data-stop="1" title="Feriado — '+escapeHtml(holiday.scope)+(holiday.id?' · clique para editar':'')+'">'+escapeHtml(holiday.name)+'</span>';
     }).join("");
     var more = extra > 0 ? '<span class="aa-cal-more">+'+extra+' mais</span>' : "";
-    var classChips = (c.iso && showClassesOnCalendar ? classesOnDate(c.iso) : []).map(function(entry){
-      var course = entry.course, slot = entry.slot;
-      return '<span class="aa-cal-class'+(entry.absent ? " absent" : "")+'" style="--cat:'+uiColor(course.color)+'" data-action="class-click" data-course="'+course.id+'" data-date="'+c.iso+'" data-stop="1" title="'+escapeHtml(course.name)+' · '+slotTimeLabel(slot)+(slot.room ? ' · '+escapeHtml(slot.room) : '')+(entry.absent ? ' · falta' : '')+'">'+escapeHtml(course.name)+'</span>';
-    }).join("");
     return (
       '<div class="aa-cal-cell '+(c.outside?"outside":"")+'" '+(c.iso ? 'data-action="add-on-day" data-date="'+c.iso+'"' : "")+'>' +
         '<span class="aa-cal-daynum '+(c.iso===today?"today":"")+'">'+c.day+'</span>' +
-        '<div class="aa-cal-tasks">'+holidayChips+classChips+chips+more+'</div>' +
+        '<div class="aa-cal-tasks">'+holidayChips+chips+more+'</div>' +
       '</div>'
     );
   }).join("");
@@ -65,7 +61,6 @@ function calendarHTML(){
   return (
     '<div class="aa-view-head">' +
       '<h2 class="aa-view-title">'+MONTHS[m]+' '+y+'</h2>' +
-      (state.courses.length ? '<button type="button" class="aa-text-btn aa-mono" data-action="toggle-cal-classes" aria-pressed="'+showClassesOnCalendar+'">'+(showClassesOnCalendar ? "Ocultar aulas" : "Mostrar aulas")+'</button>' : '') +
       '<button type="button" class="aa-text-btn aa-mono" data-action="open-holiday-modal">+ Feriado pessoal</button>' +
       '<div class="aa-segmented">' +
         '<button type="button" class="aa-seg-btn aa-seg-icon" data-action="prev-month" aria-label="Mês anterior">'+ICONS.left+'</button>' +
