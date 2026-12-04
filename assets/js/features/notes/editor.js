@@ -485,6 +485,7 @@ document.addEventListener("keydown", function(e){
     else if (state.modal) closeModal();
     else if (state.finModal) closeFinModal();
     else if (state.holidayModal) closeHolidayModal();
+    else if (state.dayModal) closeDayModal();
     else if (settingsOpen) closeSettingsPanel();
     else if (state.taskCatFilterOpen) closeTaskCatFilterMenu();
     else if (noteColorOpenId) closeNoteColorMenu();

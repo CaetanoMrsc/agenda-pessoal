@@ -174,7 +174,7 @@ function runCommandItem(item, fullForm){
 
 document.addEventListener("keydown", function(e){
   if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {
-    if (!loaded || state.modal || state.finModal || state.holidayModal || state.catManager || state.courseModal) return;
+    if (!loaded || state.modal || state.finModal || state.holidayModal || state.catManager || state.courseModal || state.dayModal) return;
     e.preventDefault();
     if (commandBarOpen) closeCommandBar(); else openCommandBar();
     return;

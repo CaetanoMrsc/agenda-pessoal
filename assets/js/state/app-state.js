@@ -30,6 +30,7 @@ var state = {
   holidayModal: null, // { editingId: string|null }
   courses: [], // disciplinas da faculdade (features/courses.js)
   courseModal: null, // { editingId: string|null }
+  dayModal: null, // { date } — painel do dia aberto no calendário
   focusSessions: [], // sessões de Pomodoro concluídas (features/focus.js)
   habits: [], // hábitos diários (features/focus.js)
   accentColor: "amber"
@@ -85,6 +86,7 @@ function resetAccountState(){
   state.dashboardDismissedHolidays = [];
   state.courses = [];
   state.courseModal = null;
+  state.dayModal = null;
   state.focusSessions = [];
   state.habits = [];
   if (typeof suspendFocusTimer === "function") suspendFocusTimer();

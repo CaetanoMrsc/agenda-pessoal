@@ -48,7 +48,7 @@ function calendarHTML(){
     var holidayChips = dayHolidays.map(function(holiday){
       return '<span class="aa-cal-holiday '+(holiday.id?'custom':'')+'" '+(holiday.id?'data-action="edit-user-holiday" data-id="'+escapeHtml(holiday.id)+'"':'')+' data-stop="1" title="Feriado — '+escapeHtml(holiday.scope)+(holiday.id?' · clique para editar':'')+'">'+escapeHtml(holiday.name)+'</span>';
     }).join("");
-    var more = extra > 0 ? '<span class="aa-cal-more">+'+extra+' mais</span>' : "";
+    var more = extra > 0 ? '<span class="aa-cal-more">+'+extra+(extra === 1 ? " tarefa" : " tarefas")+'</span>' : "";
     return (
       '<div class="aa-cal-cell '+(c.outside?"outside":"")+'" '+(c.iso ? 'data-action="add-on-day" data-date="'+c.iso+'"' : "")+'>' +
         '<span class="aa-cal-daynum '+(c.iso===today?"today":"")+'">'+c.day+'</span>' +
@@ -72,3 +72,102 @@ function calendarHTML(){
   );
 }
 
+
+/* ---------------- Painel do dia ----------------
+   Clicar num dia do calendário abre a lista completa das tarefas daquele dia
+   (o quadro do mês só mostra três) e, embaixo, um campo para adicionar mais uma. */
+function dayTasks(iso){
+  return state.tasks.filter(function(t){ return t.date === iso; }).sort(function(a, b){
+    return (a.done ? 1 : 0) - (b.done ? 1 : 0);
+  });
+}
+function dayModalListHTML(iso){
+  var tasks = dayTasks(iso);
+  var holidays = getUpcomingHolidays(iso, iso);
+  var holidaysHTML = holidays.map(function(h){
+    return '<div class="aa-day-holiday'+(h.id ? " custom" : "")+'"'+(h.id ? ' data-action="edit-user-holiday" data-id="'+escapeHtml(h.id)+'"' : '')+'>' +
+      '<span class="aa-day-holiday-name">'+escapeHtml(h.name)+'</span><span class="aa-mono aa-muted">Feriado · '+escapeHtml(h.scope)+'</span></div>';
+  }).join("");
+  return holidaysHTML + (tasks.length
+    ? tasks.map(function(t){ return taskRowHTML(t); }).join("")
+    : '<div class="aa-empty">Nenhuma tarefa neste dia.</div>');
+}
+function dayModalSummary(iso){
+  var tasks = dayTasks(iso);
+  if (!tasks.length) return "sem tarefas";
+  var done = tasks.filter(function(t){ return t.done; }).length;
+  return tasks.length + (tasks.length === 1 ? " tarefa" : " tarefas") + " · " + done + (done === 1 ? " concluída" : " concluídas");
+}
+function dayModalHTML(iso){
+  var title = formatLongDate(iso);
+  title = title.charAt(0).toUpperCase() + title.slice(1);
+  return '<div class="aa-modal-overlay aa-day-overlay" data-action="close-day-modal">' +
+    '<div class="aa-modal aa-day-modal" data-action="noop" role="dialog" aria-modal="true" aria-label="Tarefas de '+escapeHtml(title)+'">' +
+      '<h3><span>'+escapeHtml(title)+'<span class="aa-day-modal-year">'+iso.slice(0, 4)+'</span></span>' +
+        '<button type="button" class="aa-modal-close" data-action="close-day-modal" aria-label="Fechar">'+ICONS.x+'</button></h3>' +
+      '<p class="aa-day-modal-summary aa-mono" id="day-modal-summary">'+dayModalSummary(iso)+'</p>' +
+      '<div class="aa-day-modal-list" id="day-modal-list">'+dayModalListHTML(iso)+'</div>' +
+      '<div class="aa-quickadd aa-day-quickadd">' +
+        '<span class="aa-quickadd-plus" aria-hidden="true">+</span>' +
+        '<input type="text" id="day-quickadd-input" aria-label="Nova tarefa neste dia" placeholder="Adicionar mais uma">' +
+        '<button type="button" data-action="day-quick-add">Adicionar</button>' +
+      '</div>' +
+      '<button type="button" class="aa-text-btn aa-mono aa-day-full-form" data-action="day-full-form">Com notas, categoria ou repetição →</button>' +
+    '</div>' +
+  '</div>';
+}
+function openDayModal(iso){
+  closeDayModal();
+  state.dayModal = { date: iso };
+  mountOverlay(dayModalHTML(iso));
+  var input = document.getElementById("day-quickadd-input");
+  if (input) input.focus();
+}
+function closeDayModal(){
+  state.dayModal = null;
+  removeOverlay("aa-day-overlay");
+}
+// Chamado a cada renderContent(): concluir, adiar ou excluir no painel atualiza a lista.
+function refreshDayModal(){
+  if (!state.dayModal) return;
+  var list = document.getElementById("day-modal-list");
+  if (!list) { state.dayModal = null; return; }
+  var scrollTop = list.scrollTop;
+  list.innerHTML = dayModalListHTML(state.dayModal.date);
+  list.scrollTop = scrollTop;
+  var summary = document.getElementById("day-modal-summary");
+  if (summary) summary.textContent = dayModalSummary(state.dayModal.date);
+}
+function dayQuickAdd(){
+  if (!state.dayModal) return;
+  var input = document.getElementById("day-quickadd-input");
+  var title = input ? input.value.trim() : "";
+  if (!title) { if (input) input.focus(); return; }
+  var task = { id: makeId(), title: title, notes: "", category: defaultTaskCategory().id, date: state.dayModal.date, done: false, recurrenceGroupId: null, recurrenceIndex: null };
+  state.tasks.push(task);
+  markRowAnimation(task.id, "new");
+  saveTasks();
+  input.value = "";
+  renderContent();
+  input.focus();
+  var row = document.querySelector('#day-modal-list .aa-task-row[data-task-id="'+task.id+'"]');
+  if (row && row.scrollIntoView) row.scrollIntoView({ block: "nearest" });
+}
+
+document.addEventListener("click", function(e){
+  var el = e.target.closest ? e.target.closest("[data-action]") : null;
+  if (!el) return;
+  var action = el.getAttribute("data-action");
+  if (action === "close-day-modal") closeDayModal();
+  else if (action === "day-quick-add") dayQuickAdd();
+  else if (action === "day-full-form" && state.dayModal) {
+    var date = state.dayModal.date;
+    var draft = document.getElementById("day-quickadd-input");
+    var title = draft ? draft.value.trim() : "";
+    closeDayModal();
+    openModal(null, date, title ? { title: title } : null);
+  }
+});
+document.addEventListener("keydown", function(e){
+  if (e.target.id === "day-quickadd-input" && e.key === "Enter") { e.preventDefault(); dayQuickAdd(); }
+});

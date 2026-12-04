@@ -109,6 +109,7 @@ function renderShell(){
   if (!app.querySelector(".aa-holiday-overlay")) state.holidayModal = null;
   if (!app.querySelector(".aa-catmgr-overlay")) state.catManager = null;
   if (!app.querySelector(".aa-course-overlay")) state.courseModal = null;
+  if (!app.querySelector(".aa-day-overlay")) state.dayModal = null;
 
   document.documentElement.setAttribute("data-theme", state.theme);
   rememberDeviceTheme(state.theme);
@@ -220,6 +221,7 @@ function renderContent(){
   var restoreFocus = captureFocus();
   el.innerHTML = contentHTMLForView();
   updateNavCounts();
+  refreshDayModal();
   restoreFocus();
 }
 

@@ -50,7 +50,7 @@ document.addEventListener("click", function(e){
     else openModal(null, state.view === "calendar" ? null : today);
   } else if (action === "add-on-day") {
     if (e.target.closest('[data-stop="1"]')) return;
-    openModal(null, el.getAttribute("data-date"));
+    openDayModal(el.getAttribute("data-date"));
   } else if (action === "open-holiday-modal") {
     openHolidayModal(null);
   } else if (action === "edit-user-holiday") {

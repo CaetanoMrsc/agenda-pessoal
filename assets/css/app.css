@@ -1030,6 +1030,20 @@ html.aa-cal-dragging, html.aa-cal-dragging * { cursor: grabbing !important; user
 .aa-today-class.absent .aa-cat-name { text-decoration: line-through; color: var(--muted); }
 
 /* Modal da disciplina */
+/* Painel do dia (calendário) */
+.aa-modal.aa-day-modal { max-width: 520px; max-height: calc(100vh - 40px); display: flex; flex-direction: column; overflow: hidden; }
+.aa-day-modal h3 { margin-bottom: 4px; }
+.aa-day-modal-year { margin-left: 10px; font-family: var(--f-mono); font-size: 12px; font-weight: 400; color: var(--muted); }
+.aa-day-modal-summary { margin: 0 0 12px; color: var(--muted); }
+.aa-day-modal-list { flex: 1; min-height: 60px; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--line-strong); }
+.aa-day-modal-list .aa-task-row { container-type: normal; }
+.aa-day-holiday { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+.aa-day-holiday.custom { cursor: pointer; color: var(--text); }
+.aa-day-holiday-name { min-width: 0; overflow-wrap: anywhere; }
+.aa-day-quickadd { flex: none; border-bottom-color: var(--line); }
+.aa-day-full-form { align-self: flex-start; margin-top: 8px; }
+.aa-cal-more { cursor: pointer; }
+.aa-cal-more:hover { color: var(--text); text-decoration: underline; text-underline-offset: 2px; }
 .aa-modal.aa-course-modal { max-width: 520px; max-height: calc(100vh - 40px); overflow-y: auto; overscroll-behavior: contain; }
 .aa-course-colors { display: flex; flex-wrap: wrap; gap: 8px; }
 .aa-course-color { width: 22px; height: 22px; padding: 0; border: 2px solid var(--surface); border-radius: 50%; box-shadow: 0 0 0 1px var(--line); }
