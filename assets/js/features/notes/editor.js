@@ -492,3 +492,115 @@ document.addEventListener("keydown", function(e){
   }
 });
 
+
+/* ---------------- Setas do teclado na checklist ----------------
+   Cada item da checklist é um campo de texto dentro de uma linha não editável,
+   então o navegador não sabe levar o cursor para dentro ou para fora dele.
+   ↑/↓ passam de um item para o outro (e para o texto acima ou abaixo);
+   ←/→ no começo ou no fim do item fazem o mesmo; do texto da nota, as setas
+   também entram na checklist. */
+
+// Filho direto do corpo da nota que contém o nó (ou null).
+function noteTopChild(body, node){
+  while (node && node.parentNode !== body) node = node.parentNode;
+  return node && node.parentNode === body ? node : null;
+}
+// Vizinho de cima ou de baixo, pulando textos vazios.
+function noteSibling(node, forward){
+  var next = forward ? node.nextSibling : node.previousSibling;
+  while (next && next.nodeType === 3 && !next.textContent.trim()) next = forward ? next.nextSibling : next.previousSibling;
+  return next;
+}
+// Coloca o cursor num nó do texto da nota (fim dele ou começo dele).
+function placeNoteCaret(body, node, atEnd){
+  var range = document.createRange();
+  if (node.nodeType === 3) range.setStart(node, atEnd ? node.textContent.length : 0);
+  else if (node.nodeName === "BR") range.setStartBefore(node);
+  else { range.selectNodeContents(node); range.collapse(!atEnd); }
+  range.collapse(true);
+  body.focus({ preventScroll: true });
+  var sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+  savedNoteRange = { body: body, range: range.cloneRange() };
+}
+function focusNoteCheckInput(row, caret){
+  var input = row.querySelector(".aa-note-check-label-input");
+  if (!input) return;
+  input.focus({ preventScroll: true });
+  var pos = caret === "end" ? input.value.length : caret === "start" ? 0 : Math.min(caret, input.value.length);
+  try { input.setSelectionRange(pos, pos); } catch(err){}
+  input.scrollIntoView({ block: "nearest" });
+}
+
+document.addEventListener("keydown", function(e){
+  if (e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+  var key = e.key;
+  if (key !== "ArrowUp" && key !== "ArrowDown" && key !== "ArrowLeft" && key !== "ArrowRight") return;
+  var forward = key === "ArrowDown" || key === "ArrowRight";
+
+  // 1. Dentro de um item da checklist.
+  if (e.target.classList && e.target.classList.contains("aa-note-check-label-input")) {
+    var input = e.target, row = input.closest(".aa-note-check-row"), body = input.closest(".aa-note-body");
+    if (!row || !body) return;
+    var vertical = key === "ArrowUp" || key === "ArrowDown";
+    if (!vertical) {
+      var atEdge = forward ? input.selectionStart === input.value.length : input.selectionEnd === 0;
+      if (!atEdge || input.selectionStart !== input.selectionEnd) return; // ainda há texto para andar
+    }
+    var target = noteSibling(row, forward);
+    e.preventDefault();
+    if (target && isNoteChecklistRow(target)) {
+      focusNoteCheckInput(target, vertical ? input.selectionStart : (forward ? "start" : "end"));
+    } else if (target) {
+      placeNoteCaret(body, target, !forward);
+    } else if (key === "ArrowDown") {
+      // Último item: ↓ abre uma linha de texto embaixo para continuar escrevendo.
+      var line = document.createElement("div");
+      line.appendChild(document.createElement("br"));
+      body.appendChild(line);
+      placeNoteCaret(body, line, false);
+      saveNoteBody(body);
+    }
+    return;
+  }
+
+  // 2. No texto da nota: deixa o navegador mover o cursor e confere depois se ele
+  //    devia ter entrado num item (parou na borda ou pulou a checklist).
+  var noteBody = e.target.classList && e.target.classList.contains("aa-note-body") ? e.target : null;
+  if (!noteBody) return;
+  var sel = window.getSelection();
+  if (!sel || !sel.rangeCount || !sel.isCollapsed) return;
+  var beforeNode = sel.anchorNode, beforeOffset = sel.anchorOffset;
+  var beforeTop = beforeNode === noteBody ? noteBody.childNodes[beforeOffset] || null : noteTopChild(noteBody, beforeNode);
+  if (!beforeTop && beforeNode !== noteBody) return;
+  // Na borda: para os lados, só no começo/fim do bloco; para cima/baixo, a conferência depois resolve.
+  if (key === "ArrowRight" || key === "ArrowLeft") {
+    var probe = document.createRange();
+    probe.setStart(beforeNode, beforeOffset);
+    if (beforeTop) {
+      if (forward) probe.setEnd(beforeTop, beforeTop.nodeType === 3 ? beforeTop.textContent.length : beforeTop.childNodes.length);
+      else { probe.setStart(beforeTop, 0); probe.setEnd(beforeNode, beforeOffset); }
+      if (probe.toString().length) return; // ainda há texto no bloco
+    }
+  }
+  setTimeout(function(){
+    var after = window.getSelection();
+    if (!after || !after.rangeCount || document.activeElement !== noteBody) return;
+    var afterTop = noteTopChild(noteBody, after.anchorNode === noteBody ? noteBody.childNodes[after.anchorOffset] : after.anchorNode);
+    var unchanged = after.anchorNode === beforeNode && after.anchorOffset === beforeOffset;
+    var start = beforeTop || (forward ? noteBody.firstChild : noteBody.lastChild);
+    if (!start) return;
+    var candidate = isNoteChecklistRow(start) ? null : noteSibling(start, forward);
+    if (!candidate || !isNoteChecklistRow(candidate)) return;
+    // Entra no item se o cursor não andou, ou se ele pulou por cima da checklist.
+    var jumped = false;
+    if (!unchanged && afterTop && afterTop !== beforeTop) {
+      var list = Array.prototype.indexOf;
+      var iBefore = list.call(noteBody.childNodes, start), iAfter = list.call(noteBody.childNodes, afterTop);
+      var iRow = list.call(noteBody.childNodes, candidate);
+      jumped = forward ? (iRow > iBefore && iRow <= iAfter) || iAfter < iBefore : (iRow < iBefore && iRow >= iAfter) || iAfter > iBefore;
+    }
+    if (unchanged || jumped) focusNoteCheckInput(candidate, forward ? "start" : "end");
+  }, 0);
+});
