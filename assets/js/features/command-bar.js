@@ -53,7 +53,7 @@ function buildCommandItems(text){
     .slice(0, 6)
     .forEach(function(t){ items.push({ type: "task", task: t }); });
   state.notes
-    .filter(function(n){ return matches(n.content || ""); })
+    .filter(function(n){ return matches(noteSearchText(n)); })
     .slice(0, 3)
     .forEach(function(n){ items.push({ type: "note", note: n }); });
   state.finTransactions
@@ -92,7 +92,7 @@ function commandItemHTML(item, index){
         '<span class="aa-cmd-meta"><span>'+(t.date ? describeCaptureDate(t.date) : "Sem data")+'</span><span class="aa-cat-tag"><span class="aa-cat-tick" style="background:'+uiColor(tc.color)+'"></span>'+escapeHtml(tc.name)+'</span></span>' +
       '</span>';
   } else if (item.type === "note") {
-    var text = (item.note.content || "").replace(/\s+/g, " ").trim();
+    var text = noteSearchText(item.note).replace(/\s+/g, " ").trim();
     inner =
       '<span class="aa-cmd-kind aa-mono">Nota</span>' +
       '<span class="aa-cmd-main"><span class="aa-cmd-title">'+escapeHtml(text.slice(0, 90))+'</span></span>';

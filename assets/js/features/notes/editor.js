@@ -24,7 +24,7 @@ function saveNoteBody(body){
   });
 
   note.contentHtml = sanitizeNoteHtml(clone.innerHTML);
-  note.content = body.innerText;
+  note.content = noteTextFromHtml(note.contentHtml); // inclui os itens da checklist
   note.updatedAt = Date.now();
 
   // Salva localmente imediatamente, mas envia para a nuvem com debounce.

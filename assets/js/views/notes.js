@@ -1,3 +1,20 @@
+/* Texto puro da nota, para busca e prévia. Inclui o que está escrito nos itens
+   da checklist (campos de texto, que não aparecem em innerText/textContent). */
+function noteTextFromHtml(html){
+  var template = document.createElement("template");
+  template.innerHTML = String(html || "");
+  var root = template.content;
+  root.querySelectorAll("input.aa-note-check-label-input").forEach(function(input){
+    input.replaceWith(document.createTextNode(input.getAttribute("value") || ""));
+  });
+  root.querySelectorAll("input").forEach(function(input){ input.remove(); });
+  root.querySelectorAll("br").forEach(function(br){ br.replaceWith(document.createTextNode("\n")); });
+  root.querySelectorAll("div, p, li, h1, h2, h3, h4, h5, h6, blockquote").forEach(function(block){ block.appendChild(document.createTextNode("\n")); });
+  return root.textContent.replace(/[ \t]+\n/g, "\n").replace(/\n{2,}/g, "\n").trim();
+}
+function noteSearchText(note){
+  return note.contentHtml != null ? noteTextFromHtml(note.contentHtml) : String(note.content || "");
+}
 function formatNoteDate(ts){
   var d = new Date(ts);
   if (!ts || isNaN(d.getTime())) return "";
