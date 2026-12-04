@@ -5,7 +5,7 @@ Agenda web pessoal com tarefas, calendário, finanças e notas, sincronizada pel
 ## Uso
 
 ### Telas
-- **Painel**: três colunas lado a lado (Sem data, Próximos 14 dias, Hoje), cada uma com seu número no topo. A coluna Hoje mostra primeiro as tarefas atrasadas e, embaixo, o saldo dos últimos seis meses.
+- **Painel**: três colunas, do mais urgente ao "algum dia": **Hoje** (a data, aulas, tarefas atrasadas e de hoje, adição rápida e hábitos), **Próximos 14 dias** (linha do tempo em formato de agenda: só os dias com algo, agrupados por semana; eventos pessoais e feriados ocupam uma linha, mais leves que as tarefas) e **Sem data** (tarefas sem prazo e um cartão com o saldo do mês e dos últimos seis meses).
 - **Calendário**: mês com tarefas e feriados (nacionais, do RS, de Porto Alegre e pessoais). Clicar num dia abre o painel do dia, com todas as tarefas dele (o quadro do mês mostra só três) e um campo "Adicionar mais uma". O botão "Hoje" volta ao mês atual. As aulas não aparecem aqui: ficam na tela Faculdade e no Painel.
 - **Faculdade**: grade de aulas da semana e, para cada disciplina, contador de faltas e média das avaliações (veja abaixo).
 - **Finanças**: tabela de transações, indicadores do mês, saídas por categoria (clique numa categoria para definir o orçamento) e saldo dos seis meses. "Este mês" volta ao mês atual. O que sobra (ou falta) num mês passa como **saldo anterior** para o mês seguinte, e "Importar CSV" lê o extrato do banco.
