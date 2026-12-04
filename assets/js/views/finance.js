@@ -117,7 +117,7 @@ function financeHTML(){
     var active = state.finFilter.type === o[0];
     return '<button type="button" class="aa-seg-btn'+(active ? " active" : "")+'" data-action="filter-fin-type" data-value="'+o[0]+'" aria-pressed="'+active+'">'+o[1]+'</button>';
   }).join("");
-  var catOptions = '<option value="all">Todas as categorias</option>' + categoriesAlpha(state.finCategories).map(function(c){
+  var catOptions = '<option value="all">Todas as categorias</option>' + categoriesAlpha(pickableCats(state.finCategories, state.finFilter.cat)).map(function(c){
     return '<option value="'+c.id+'"'+(state.finFilter.cat === c.id ? " selected" : "")+'>'+escapeHtml(c.name)+'</option>';
   }).join("");
 

@@ -115,6 +115,7 @@ function ensureCourseCategories(fromCategories){
       c.categoryId = cat.id;
       coursesChanged = true;
     }
+    if (cat.archived) { delete cat.archived; categoriesChanged = true; }
     if (fromCategories) {
       if (c.name !== cat.name || c.color !== cat.color) { c.name = cat.name; c.color = cat.color; coursesChanged = true; }
     } else if (cat.name !== c.name || cat.color !== c.color) {

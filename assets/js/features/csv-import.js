@@ -142,12 +142,12 @@ function csvDuplicateKey(date, type, amount, description){ return date+"|"+type+
 function csvCategoryGuesser(){
   var exact = {}, prefix = {};
   state.finTransactions.slice().sort(function(a,b){ return a.date < b.date ? -1 : 1; }).forEach(function(t){
-    if (!state.finCategories.some(function(c){ return c.id === t.category; })) return;
+    if (!activeCats(state.finCategories).some(function(c){ return c.id === t.category; })) return;
     var norm = qcNormalize(t.description).replace(/\s*\(\d+\/\d+\)$/, "");
     exact[norm] = t.category;
     prefix[norm.split(/\s+/).slice(0, 2).join(" ")] = t.category;
   });
-  var fallback = (state.finCategories.find(function(c){ return c.id === "outros"; }) || state.finCategories[0]).id;
+  var fallback = (activeCats(state.finCategories).find(function(c){ return c.id === "outros"; }) || defaultFinCategory()).id;
   return function(description){
     var norm = qcNormalize(description);
     return exact[norm] || prefix[norm.split(/\s+/).slice(0, 2).join(" ")] || fallback;
@@ -184,7 +184,7 @@ function renderCsvPreview(){
   var s = csvImportState;
   var list = modal.querySelector(".aa-import-list");
   var scrollTop = list ? list.scrollTop : 0;
-  var categories = categoriesAlpha(state.finCategories);
+  var categories = categoriesAlpha(activeCats(state.finCategories));
   var selected = s.items.filter(function(item){ return item.checked; });
   var total = selected.reduce(function(sum, item){ return sum + (csvItemType(item) === "income" ? 1 : -1) * Math.abs(item.amount); }, 0);
   var rows = s.items.map(function(item, index){

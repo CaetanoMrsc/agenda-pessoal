@@ -788,6 +788,20 @@ html.aa-cal-dragging, html.aa-cal-dragging * { cursor: grabbing !important; user
 .aa-catmgr-name { flex: 1; min-width: 0; border: 1px solid transparent; background: transparent; color: var(--text); font-size: 14px; padding: 6px 8px; border-radius: 4px; }
 .aa-catmgr-name:focus { outline: none; border-color: var(--line); background: var(--bg); }
 .aa-catmgr-budget { width: 90px; flex-shrink: 0; text-align: right; font-size: 12.5px; color: var(--muted); }
+/* Arquivar: o botão só aparece ao passar o mouse; as arquivadas ficam num link discreto no fim da lista */
+.aa-catmgr-row .aa-catmgr-archive { opacity: 0; transition: opacity 0.12s ease; }
+.aa-catmgr-row:hover .aa-catmgr-archive, .aa-catmgr-row:focus-within .aa-catmgr-archive { opacity: 1; }
+@media (hover: none) { .aa-catmgr-row .aa-catmgr-archive { opacity: 1; } }
+.aa-catmgr-archive:hover, .aa-catmgr-unarchive:hover { color: var(--text) !important; }
+.aa-catmgr-archived { margin-top: 10px; padding-top: 6px; }
+.aa-catmgr-archived-toggle {
+  border: none; background: none; padding: 4px 0; color: var(--muted); opacity: 0.7;
+  font-family: var(--f-mono); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.aa-catmgr-archived-toggle:hover { opacity: 1; color: var(--text); }
+.aa-catmgr-row.archived { padding: 4px 0; }
+.aa-catmgr-row.archived .aa-catmgr-swatch { width: 12px; height: 12px; opacity: 0.6; margin: 0 3px; }
+.aa-catmgr-archived-name { flex: 1; min-width: 0; padding: 6px 8px; color: var(--muted); font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .aa-catmgr-add { display: flex; gap: 6px; margin-top: 12px; }
 .aa-catmgr-add input { flex: 1; width: auto; }
 .aa-catmgr-color-picker { margin: 4px 0 12px 28px; padding: 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }

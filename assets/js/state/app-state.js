@@ -35,8 +35,15 @@ var state = {
   accentColor: "amber"
 };
 
-function catById(id){ return state.categories.find(function(c){ return c.id === id; }) || state.categories[0]; }
-function finCatById(id){ return state.finCategories.find(function(c){ return c.id === id; }) || state.finCategories[0]; }
+/* Categorias arquivadas (archived: true) saem das listas de escolha e dos filtros,
+   mas continuam valendo para os itens que já as usam. */
+function activeCats(list){ return list.filter(function(c){ return !c.archived; }); }
+// Lista para um seletor: as ativas e, se estiver arquivada, a que já está escolhida.
+function pickableCats(list, selectedId){ return list.filter(function(c){ return !c.archived || c.id === selectedId; }); }
+function defaultTaskCategory(){ return activeCats(state.categories)[0] || state.categories[0]; }
+function defaultFinCategory(){ return activeCats(state.finCategories)[0] || state.finCategories[0]; }
+function catById(id){ return state.categories.find(function(c){ return c.id === id; }) || defaultTaskCategory(); }
+function finCatById(id){ return state.finCategories.find(function(c){ return c.id === id; }) || defaultFinCategory(); }
 function categoriesAlpha(list){ return list.slice().sort(function(a,b){ return a.name.localeCompare(b.name, "pt-BR", { sensitivity: "base" }); }); }
 
 function saveTasks(){ persist("agenda-tasks", state.tasks); }

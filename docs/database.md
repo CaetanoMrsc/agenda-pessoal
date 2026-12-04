@@ -1146,6 +1146,12 @@ no Supabase antes de atualizar esta documentação.
   -----------------------------------------------------------------------
   Data                                Alteração
   ----------------------------------- -----------------------------------
+  2026-12-04                          Campo opcional `archived: true` em
+                                      `agenda-categories` e
+                                      `agenda-fin-categories` (categoria
+                                      arquivada: fora das listas de escolha
+                                      e filtros, mantida nos itens que a
+                                      usam). Sem mudança no esquema SQL.
   2026-11-15                          Novas chaves `agenda-focus-sessions`
                                       e `agenda-habits`; campo opcional
                                       `importBatchId` nas transações

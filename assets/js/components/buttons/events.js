@@ -113,7 +113,7 @@ document.addEventListener("click", function(e){
     var qi = document.getElementById("quickadd-input");
     var title = qi.value.trim();
     if (!title) return;
-    var quickTask = { id: makeId(), title: title, category: state.categories[0].id, date: today, done: false };
+    var quickTask = { id: makeId(), title: title, category: defaultTaskCategory().id, date: today, done: false };
     state.tasks.push(quickTask);
     markRowAnimation(quickTask.id, "new");
     saveTasks();
@@ -125,7 +125,7 @@ document.addEventListener("click", function(e){
     var qni = document.getElementById("quickadd-nodate-input");
     var ndTitle = qni.value.trim();
     if (!ndTitle) return;
-    var noDateTask = { id: makeId(), title: ndTitle, category: state.categories[0].id, date: null, done: false };
+    var noDateTask = { id: makeId(), title: ndTitle, category: defaultTaskCategory().id, date: null, done: false };
     state.tasks.push(noDateTask);
     markRowAnimation(noDateTask.id, "new");
     saveTasks();
@@ -402,6 +402,32 @@ document.addEventListener("click", function(e){
       message: "“"+dcat.name+"” tem "+usedCount+(usedCount === 1 ? " item, que será movido" : " itens, que serão movidos")+" para “"+dFallback.name+"”.",
       actions: [{ label: "Cancelar", value: null }, { label: "Excluir e mover", value: true, kind: "danger" }]
     }).then(function(ok){ if (ok && loaded) deleteCategory(); });
+  } else if (action === "archive-cat" || action === "unarchive-cat") {
+    var rkind = el.getAttribute("data-kind"), rid = el.getAttribute("data-id");
+    var rlist = rkind === "fin" ? state.finCategories : state.categories;
+    var rcat = rlist.find(function(c){ return c.id === rid; });
+    if (!rcat) return;
+    var archiving = action === "archive-cat";
+    if (archiving && rkind === "task" && courseOfCategory(rid)) {
+      showToast("“"+rcat.name+"” é a categoria de uma disciplina. Exclua a disciplina na tela Faculdade antes de arquivar.");
+      return;
+    }
+    if (archiving && activeCats(rlist).length <= 1) { showToast("É preciso manter pelo menos uma categoria ativa."); return; }
+    var setArchived = function(value){
+      var target = (rkind === "fin" ? state.finCategories : state.categories).find(function(c){ return c.id === rid; });
+      if (!target) return;
+      if (value) target.archived = true; else delete target.archived;
+      if (rkind === "fin") { saveFinCategories(); if (value && state.finFilter.cat === rid) state.finFilter.cat = "all"; }
+      else { saveCategories(); if (value && state.taskFilter.cat === rid) state.taskFilter.cat = "all"; }
+      if (state.catManager) openCatManager(rkind);
+      refreshCategoryPickers();
+      renderContent();
+    };
+    setArchived(archiving);
+    showToast(archiving ? "“"+rcat.name+"” arquivada" : "“"+rcat.name+"” voltou para as categorias", { label: "Desfazer", run: function(){ if (loaded) setArchived(!archiving); } });
+  } else if (action === "toggle-archived-cats") {
+    catArchivedOpen = !catArchivedOpen;
+    openCatManager(state.catManager);
   } else if (action === "add-cat-manager") {
     var akind = el.getAttribute("data-kind");
     var nameInput = document.getElementById("catmgr-new-name");

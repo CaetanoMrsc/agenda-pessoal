@@ -32,14 +32,14 @@ function closeCommandBar(){
 }
 
 function commandCategory(parsed){
-  return parsed.category || state.categories[0];
+  return parsed.category || defaultTaskCategory();
 }
 
 function buildCommandItems(text){
   var items = [];
   var query = text.trim();
   if (!query) return items;
-  var parsed = parseQuickCapture(query, today, state.categories);
+  var parsed = parseQuickCapture(query, today, activeCats(state.categories));
   if (parsed.title) items.push({ type: "create", parsed: parsed });
 
   // Busca pela frase inteira e também só pelo título (sem data e #tag),

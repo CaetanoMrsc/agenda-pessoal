@@ -26,7 +26,7 @@ function catPickChipsHTML(kind, selectedId){
   var list = kind === "fin" ? state.finCategories : state.categories;
   var pickAction = kind === "fin" ? "pick-fin-category" : "pick-category";
   var newAction = kind === "fin" ? "toggle-new-fin-cat" : "toggle-new-cat";
-  return categoriesAlpha(list).map(function(c){
+  return categoriesAlpha(pickableCats(list, selectedId)).map(function(c){
     return '<button type="button" class="aa-cat-pick '+(c.id===selectedId?"selected":"")+'" data-cat="'+c.id+'" data-action="'+pickAction+'" title="'+escapeHtml(c.name)+'" aria-pressed="'+(c.id===selectedId)+'"><span class="aa-dot" style="background:'+uiColor(c.color)+';width:7px;height:7px"></span><span class="aa-cat-name">'+escapeHtml(c.name)+'</span></button>';
   }).join("") + '<button type="button" class="aa-cat-pick aa-cat-pick-new" data-action="'+newAction+'">+ Nova</button>';
 }
@@ -37,7 +37,7 @@ function refreshCategoryPickers(){
     if (!row) return;
     var list = pair[1] === "fin" ? state.finCategories : state.categories;
     var selected = row.getAttribute("data-selected");
-    if (!list.some(function(c){ return c.id === selected; })) selected = list[0].id;
+    if (!list.some(function(c){ return c.id === selected; })) selected = (pair[1] === "fin" ? defaultFinCategory() : defaultTaskCategory()).id;
     row.setAttribute("data-selected", selected);
     row.innerHTML = catPickChipsHTML(pair[1], selected);
   });
@@ -48,11 +48,11 @@ function modalHTML(){
   var prefill = state.modal.prefill || {};
   var title = editing ? editing.title : (prefill.title || "");
   var notes = editing ? (editing.notes || "") : "";
-  var category = editing ? editing.category : (prefill.category || state.categories[0].id);
+  var category = editing ? editing.category : (prefill.category || defaultTaskCategory().id);
   var hasDate = editing ? !!editing.date : !!state.modal.defaultDate;
   var date = editing ? (editing.date || today) : (state.modal.defaultDate || today);
 
-  if (!state.categories.some(function(c){ return c.id === category; })) category = state.categories[0].id;
+  if (!state.categories.some(function(c){ return c.id === category; })) category = defaultTaskCategory().id;
   var catChips = catPickChipsHTML("task", category);
 
   return (
@@ -191,8 +191,25 @@ function updateColorPickerFromSV(e){
   colorPickerDraft=hsvToHex(colorPickerH,colorPickerS,colorPickerV); updateColorPickerUI();
 }
 
+var catArchivedOpen = false; // lista de arquivadas aberta no gerenciador
 function manageCatModalHTML(kind){
-  var cats = kind === "fin" ? state.finCategories : state.categories;
+  var all = kind === "fin" ? state.finCategories : state.categories;
+  var cats = activeCats(all);
+  var archived = categoriesAlpha(all.filter(function(c){ return c.archived; }));
+  var archivedHTML = archived.length ? (
+    '<div class="aa-catmgr-archived">' +
+      '<button type="button" class="aa-catmgr-archived-toggle" data-action="toggle-archived-cats" aria-expanded="'+catArchivedOpen+'">' +
+        'Arquivadas · '+archived.length+'<span aria-hidden="true">'+(catArchivedOpen ? " ▴" : " ▾")+'</span></button>' +
+      (catArchivedOpen ? archived.map(function(c){
+        return '<div class="aa-catmgr-row archived">' +
+          '<span class="aa-catmgr-swatch" style="background:'+c.color+'"></span>' +
+          '<span class="aa-catmgr-archived-name">'+escapeHtml(c.name)+'</span>' +
+          '<button type="button" class="aa-del-btn aa-catmgr-unarchive" data-action="unarchive-cat" data-kind="'+kind+'" data-id="'+c.id+'" aria-label="Desarquivar '+escapeHtml(c.name)+'" title="Desarquivar">'+ICONS.undo+'</button>' +
+          '<button type="button" class="aa-del-btn" data-action="delete-cat" data-kind="'+kind+'" data-id="'+c.id+'" aria-label="Excluir '+escapeHtml(c.name)+'" title="Excluir">'+ICONS.trash+'</button>' +
+        '</div>';
+      }).join("") : '') +
+    '</div>'
+  ) : '';
   var rows = cats.map(function(c){
     var picker = colorPickerFor === c.id ? (
       '<div class="aa-catmgr-color-picker" data-kind="'+kind+'" data-id="'+c.id+'">' +
@@ -213,6 +230,7 @@ function manageCatModalHTML(kind){
         '<button type="button" class="aa-catmgr-swatch" style="background:'+c.color+'" data-action="toggle-cat-color-picker" data-kind="'+kind+'" data-id="'+c.id+'" title="Clique para escolher a cor" aria-label="Cor de '+escapeHtml(c.name)+'"></button>' +
         '<input type="text" class="aa-catmgr-name" value="'+escapeHtml(c.name)+'" data-kind="'+kind+'" data-id="'+c.id+'" aria-label="Nome da categoria">' +
         (kind === "fin" ? '<span class="aa-catmgr-budget">'+(c.budget != null ? formatBRL(c.budget) : "—")+'</span>' : '') +
+        '<button type="button" class="aa-del-btn aa-catmgr-archive" data-action="archive-cat" data-kind="'+kind+'" data-id="'+c.id+'" aria-label="Arquivar '+escapeHtml(c.name)+'" title="Arquivar">'+ICONS.archive+'</button>' +
         '<button type="button" class="aa-del-btn" data-action="delete-cat" data-kind="'+kind+'" data-id="'+c.id+'" aria-label="Excluir '+escapeHtml(c.name)+'" title="Excluir">'+ICONS.trash+'</button>' +
       '</div>' + picker
     );
@@ -222,7 +240,7 @@ function manageCatModalHTML(kind){
     '<div class="aa-modal-overlay aa-catmgr-overlay" data-action="close-cat-manager">' +
       '<div class="aa-modal aa-catmgr-modal" data-action="noop" role="dialog" aria-modal="true" aria-label="Categorias">' +
         '<h3>Categorias<button type="button" class="aa-modal-close" data-action="close-cat-manager" aria-label="Fechar">'+ICONS.x+'</button></h3>' +
-        '<div class="aa-catmgr-list">' + rows + '</div>' +
+        '<div class="aa-catmgr-list">' + rows + archivedHTML + '</div>' +
         '<div class="aa-catmgr-add">' +
           '<input type="text" id="catmgr-new-name" placeholder="Nova categoria" aria-label="Nova categoria">' +
           '<button type="button" data-action="add-cat-manager" data-kind="'+kind+'">Adicionar</button>' +
@@ -264,9 +282,9 @@ function finModalHTML(){
   var desc = editing ? editing.description : "";
   var amount = editing ? editing.amount : "";
   var type = editing ? editing.type : "expense";
-  var category = editing ? editing.category : state.finCategories[0].id;
+  var category = editing ? editing.category : defaultFinCategory().id;
   var date = editing ? editing.date : today;
-  if (!state.finCategories.some(function(c){ return c.id === category; })) category = state.finCategories[0].id;
+  if (!state.finCategories.some(function(c){ return c.id === category; })) category = defaultFinCategory().id;
   var catChips = catPickChipsHTML("fin", category);
 
   return (

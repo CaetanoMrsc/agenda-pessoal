@@ -36,7 +36,7 @@ function tasksViewHTML(){
     '<span class="aa-category-filter-option-label">Todas categorias</span>' +
     (f.cat==="all" ? '<span class="aa-category-filter-check">'+ICONS.check+'</span>' : '') +
   '</button>';
-  categoryOptions += categoriesAlpha(state.categories).map(function(c){
+  categoryOptions += categoriesAlpha(pickableCats(state.categories, f.cat)).map(function(c){
     var active = f.cat === c.id;
     return '<button type="button" class="aa-category-filter-option '+(active?"selected":"")+'" data-action="filter-cat" data-value="'+c.id+'" title="'+escapeHtml(c.name)+'">' +
       '<span class="aa-dot" style="background:'+uiColor(c.color)+';width:7px;height:7px"></span>' +
