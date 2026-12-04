@@ -520,7 +520,7 @@ html.vt-prev::view-transition-new(aa-content) { animation: aa-vt-in-left 220ms c
 .aa-balance-value.negative { color: var(--late); }
 
 /* Saldo do mês no Painel: cartão pequeno com seis barrinhas */
-.aa-balance-card { margin-top: 28px; padding: 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.aa-balance-card { margin-top: 16px; padding: 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
 .aa-balance-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .aa-balance-card-head h2 { margin: 0; font-size: 10.5px; }
 .aa-balance-card-head .aa-text-btn { min-height: 0; padding: 0; font-size: 10.5px; }
@@ -538,7 +538,7 @@ html.vt-prev::view-transition-new(aa-content) { animation: aa-vt-in-left 220ms c
 :root { --nfl: #FB4F14; }
 .aa-nfl-dot { border-color: var(--nfl); }
 .aa-tl-game.live .aa-tl-event-kind { color: var(--nfl); font-weight: 600; }
-.aa-nfl-card { margin-top: 16px; padding: 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.aa-nfl-card { margin-top: 28px; padding: 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
 .aa-nfl-head { display: flex; align-items: center; gap: 10px; }
 .aa-nfl-head h2 { margin: 0; font-size: 10.5px; }
 .aa-nfl-logo { width: 28px; height: 28px; object-fit: contain; flex: none; }

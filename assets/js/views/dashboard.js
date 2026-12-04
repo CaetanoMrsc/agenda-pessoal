@@ -249,8 +249,8 @@ function dashboardHTML(){
             '<input type="text" id="quickadd-nodate-input" aria-label="Nova tarefa sem data" placeholder="Adicionar sem data">' +
             '<button type="button" data-action="quick-add-nodate">Adicionar</button>' +
           '</div>' +
-          dashboardBalanceHTML() +
           nflCardHTML() +
+          dashboardBalanceHTML() +
         '</div>' +
       '</section>' +
     '</div>'
