@@ -518,6 +518,33 @@ html.vt-prev::view-transition-new(aa-content) { animation: aa-vt-in-left 220ms c
 .aa-mini-labels { display: flex; gap: 6px; margin-top: 6px; font-size: 9px; letter-spacing: 0.04em; color: var(--muted); }
 .aa-mini-labels span { flex: 1; }
 
+/* Denver Broncos (features/nfl.js) */
+:root { --nfl: #FB4F14; }
+.aa-nfl-dot { border-color: var(--nfl); }
+.aa-tl-game { color: var(--text); }
+.aa-tl-game.live .aa-tl-event-kind { color: var(--nfl); font-weight: 600; }
+.aa-nfl-card { margin-top: 16px; padding: 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.aa-nfl-head { display: flex; align-items: center; gap: 10px; }
+.aa-nfl-head h2 { margin: 0; font-size: 10.5px; }
+.aa-nfl-logo { width: 28px; height: 28px; object-fit: contain; flex: none; }
+.aa-nfl-record { display: flex; align-items: baseline; gap: 10px; margin: 10px 0 12px; }
+.aa-nfl-record-value { font-size: 24px; font-weight: 500; letter-spacing: -0.02em; }
+.aa-nfl-record-sub { font-size: 12.5px; color: var(--muted); }
+.aa-nfl-line { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
+.aa-nfl-line .aa-mono { font-size: 10px; padding-top: 2px; }
+.aa-nfl-line-main { min-width: 0; }
+.aa-nfl-line-sub { grid-column: 2; font-size: 12px; color: var(--muted); }
+.aa-nfl-result { font-weight: 600; }
+.aa-nfl-result.win { color: var(--gain); }
+.aa-nfl-result.loss { color: var(--late); }
+.aa-nfl-empty, .aa-nfl-stale { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); }
+.aa-nfl-empty .aa-text-btn { min-height: 0; padding: 0; margin-left: 6px; }
+.aa-nfl-today { display: flex; flex-direction: column; gap: 2px; margin: 0 0 14px; padding: 10px 12px; border-left: 3px solid var(--nfl); border-radius: 0 6px 6px 0; background: var(--surface); }
+.aa-nfl-today-kind { font-size: 10px; color: var(--nfl); }
+.aa-nfl-today-match { font-size: 14.5px; font-weight: 500; }
+.aa-nfl-today-status { font-size: 12.5px; color: var(--muted); }
+.aa-nfl-today.live .aa-nfl-today-status { color: var(--text); font-weight: 600; }
+
 /* ---------------- Finanças ---------------- */
 .aa-spend { display: flex; flex-direction: column; gap: 16px; }
 .aa-spend-row { display: block; width: 100%; border: none; background: transparent; padding: 0; text-align: left; font: inherit; color: var(--text); }

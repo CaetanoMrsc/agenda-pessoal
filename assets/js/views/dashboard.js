@@ -83,11 +83,12 @@ function timelineEventHTML(holiday, dismissed){
   '</div>';
 }
 
-function upcomingTimelineHTML(tasks, holidays){
+function upcomingTimelineHTML(tasks, holidays, games){
   var byDate = {};
-  function slot(date){ return byDate[date] || (byDate[date] = { tasks: [], holidays: [] }); }
+  function slot(date){ return byDate[date] || (byDate[date] = { tasks: [], holidays: [], games: [] }); }
   tasks.forEach(function(t){ slot(t.date).tasks.push(t); });
   holidays.forEach(function(h){ slot(h.date).holidays.push(h); });
+  (games || []).forEach(function(g){ slot(g.date).games.push(g); });
   var dates = Object.keys(byDate).sort();
   if (!dates.length) return '<div class="aa-empty">Nada programado para os próximos dias.</div>';
   var tomorrow = addDaysToISO(today, 1);
@@ -98,7 +99,7 @@ function upcomingTimelineHTML(tasks, holidays){
     var weekHTML = week !== lastWeek ? '<div class="aa-tl-week aa-mono">'+week+'</div>' : '';
     lastWeek = week;
     var d = fromISO(date);
-    var nodeColor = entry.tasks.length ? uiColor(catById(entry.tasks[0].category).color) : "var(--line-strong)";
+    var nodeColor = entry.tasks.length ? uiColor(catById(entry.tasks[0].category).color) : entry.games.length ? "var(--nfl)" : "var(--line-strong)";
     return weekHTML +
       '<div class="aa-tl-day" data-drop-date="'+date+'">' +
         '<span class="aa-tl-node" aria-hidden="true" style="border-color:'+nodeColor+'"></span>' +
@@ -108,6 +109,7 @@ function upcomingTimelineHTML(tasks, holidays){
           (date === tomorrow ? '<span class="aa-tl-tomorrow aa-mono">amanhã</span>' : '') +
         '</div>' +
         '<div class="aa-tl-items">' +
+          entry.games.map(nflTimelineRowHTML).join("") +
           entry.holidays.map(function(h){ return timelineEventHTML(h, false); }).join("") +
           entry.tasks.map(function(t){ return taskRowHTML(t); }).join("") +
         '</div>' +
@@ -156,7 +158,9 @@ function dashboardHTML(){
     .filter(function(t){ return t.date && t.date >= tomorrow && t.date <= horizon && isOpenOrLeaving(t); })
     .sort(function(a,b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
   var allHolidays = getUpcomingHolidays(tomorrow, horizon);
-  var activeHolidays = allHolidays.filter(function(h){ return state.dashboardDismissedHolidays.indexOf(h.dismissKey) === -1; });
+  // Eventos pessoais que repetem um jogo do Broncos saem: o jogo já aparece.
+  var activeHolidays = allHolidays.filter(function(h){ return state.dashboardDismissedHolidays.indexOf(h.dismissKey) === -1 && !nflDuplicatesEvent(h); });
+  var upcomingGames = nflGamesBetween(tomorrow, horizon);
   var dismissedHolidays = allHolidays.filter(function(h){ return state.dashboardDismissedHolidays.indexOf(h.dismissKey) !== -1; });
 
   // Contagens ignoram as tarefas que acabaram de ser concluídas e ainda
@@ -195,7 +199,8 @@ function dashboardHTML(){
     plural(todayOpenCount, "tarefa", "tarefas") + (doneTodayCount ? ' · '+plural(doneTodayCount, "feita", "feitas") : '');
   var upcomingCountText = plural(upcomingCount, "tarefa", "tarefas") +
     (eventCount ? ' · '+plural(eventCount, "evento", "eventos") : '') +
-    (holidayCount ? ' · '+plural(holidayCount, "feriado", "feriados") : '');
+    (holidayCount ? ' · '+plural(holidayCount, "feriado", "feriados") : '') +
+    (upcomingGames.length ? ' · '+plural(upcomingGames.length, "jogo", "jogos") : '');
   var todayTitle = formatLongDate(today);
   todayTitle = todayTitle.charAt(0).toUpperCase() + todayTitle.slice(1).replace("-feira", "");
 
@@ -210,6 +215,7 @@ function dashboardHTML(){
         boardHeadHTML("col-hoje", "Hoje", todayCount) +
         '<div class="aa-board-body">' +
           '<p class="aa-today-date">'+todayTitle+'</p>' +
+          nflTodayHTML() +
           todayClassesHTML +
           (todayRows || '<div class="aa-empty-box">Nada marcado para hoje.</div>') +
           '<div class="aa-quickadd">' +
@@ -223,7 +229,7 @@ function dashboardHTML(){
       '<section class="aa-board-col aa-board-upcoming" aria-labelledby="col-prox">' +
         boardHeadHTML("col-prox", "Próximos "+UPCOMING_DAYS+" dias", upcomingCountText) +
         '<div class="aa-board-body">' +
-          upcomingTimelineHTML(upcomingTasks, activeHolidays) +
+          upcomingTimelineHTML(upcomingTasks, activeHolidays, upcomingGames) +
           (dashboardShowDismissedHolidays && dismissedHolidays.length ? '<div class="aa-dismissed-holidays">'+dismissedHolidays.map(function(h){ return timelineEventHTML(h, true); }).join("")+'</div>' : '') +
           '<div class="aa-board-foot">' +
             '<button type="button" class="aa-text-btn aa-mono" data-action="goto-view" data-view="calendar">Calendário →</button>' +
@@ -243,6 +249,7 @@ function dashboardHTML(){
             '<button type="button" data-action="quick-add-nodate">Adicionar</button>' +
           '</div>' +
           dashboardBalanceHTML() +
+          nflCardHTML() +
         '</div>' +
       '</section>' +
     '</div>'
