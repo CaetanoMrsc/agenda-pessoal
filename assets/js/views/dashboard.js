@@ -74,11 +74,12 @@ function timelineEventHTML(holiday, dismissed){
   var action = dismissed
     ? '<button type="button" class="aa-tl-action" data-action="restore-upcoming-holiday" data-id="'+escapeHtml(holiday.dismissKey)+'" aria-label="Restaurar '+name+'" title="Restaurar no painel">'+ICONS.undo+'</button>'
     : '<button type="button" class="aa-tl-action" data-action="dismiss-upcoming-holiday" data-id="'+escapeHtml(holiday.dismissKey)+'" aria-label="Dispensar '+name+'" title="Dispensar do painel">'+ICONS.x+'</button>';
-  var label = custom ? "evento" : "feriado";
   return '<div class="aa-tl-event'+(custom ? " custom" : "")+'"'+(custom ? ' data-action="edit-user-holiday" data-id="'+escapeHtml(holiday.id)+'"' : '')+' title="'+(custom ? "Evento pessoal · clique para editar" : "Feriado · "+escapeHtml(holiday.scope))+'">' +
     '<span class="aa-tl-event-dot" aria-hidden="true"></span>' +
-    '<span class="aa-tl-event-name">'+name+(dismissed ? ' <span class="aa-muted">· '+formatDayMonth(holiday.date)+'</span>' : '')+'</span>' +
-    '<span class="aa-tl-event-kind aa-mono">'+label+'</span>' +
+    '<span class="aa-tl-event-text">' +
+      '<span class="aa-tl-event-name">'+name+'</span>' +
+      '<span class="aa-tl-event-kind">'+(custom ? "Evento" : "Feriado · "+escapeHtml(holiday.scope))+(dismissed ? ' · '+formatDayMonth(holiday.date) : '')+'</span>' +
+    '</span>' +
     action +
   '</div>';
 }

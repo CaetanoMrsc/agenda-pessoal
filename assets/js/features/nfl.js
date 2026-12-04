@@ -114,7 +114,7 @@ function nflResult(game){
 }
 function nflWhen(game){
   var d = fromISO(game.date);
-  return WEEKDAYS[d.getDay()] + " " + formatDayMonth(game.date) + (game.time ? " · " + game.time : " · horário a definir");
+  return WEEKDAYS[d.getDay()] + " " + formatDayMonth(game.date);
 }
 
 function nflGamesBetween(startISO, endISO){
@@ -136,12 +136,13 @@ function nflDuplicatesEvent(holiday){
 // Linha do jogo na linha do tempo (mesmo formato dos eventos).
 function nflTimelineRowHTML(game){
   var live = game.state === "in";
-  var text = NFL_TEAM.name + " " + nflMatchup(game);
-  var extra = game.state === "post" ? " · " + nflResult(game) : live ? " · " + game.us + "–" + game.them : (game.time ? " · " + game.time : "");
+  var detail = live ? "NFL · ao vivo · " + game.us + "–" + game.them : game.state === "post" ? "NFL · " + nflResult(game) : "NFL";
   return '<div class="aa-tl-event aa-tl-game'+(live ? " live" : "")+'" title="'+escapeHtml(NFL_TEAM.fullName+" "+nflMatchup(game)+" · "+nflWhen(game))+'">' +
     '<span class="aa-tl-event-dot aa-nfl-dot" aria-hidden="true"></span>' +
-    '<span class="aa-tl-event-name">'+escapeHtml(text)+'<span class="aa-muted">'+escapeHtml(extra)+'</span></span>' +
-    '<span class="aa-tl-event-kind aa-mono">'+(live ? "ao vivo" : "nfl")+'</span>' +
+    '<span class="aa-tl-event-text">' +
+      '<span class="aa-tl-event-name">'+escapeHtml(NFL_TEAM.name + " " + nflMatchup(game))+'</span>' +
+      '<span class="aa-tl-event-kind">'+escapeHtml(detail)+'</span>' +
+    '</span>' +
   '</div>';
 }
 
@@ -152,11 +153,11 @@ function nflTodayHTML(){
   var live = game.state === "in";
   var status = live ? "Ao vivo · " + NFL_TEAM.abbr + " " + game.us + " × " + game.them + " " + game.opponentAbbr
     : game.state === "post" ? "Encerrado · " + nflResult(game)
-    : (game.time ? "Hoje às " + game.time : "Hoje · horário a definir");
+    : "";
   return '<div class="aa-nfl-today'+(live ? " live" : "")+'">' +
     '<span class="aa-nfl-today-kind aa-mono">Jogo hoje</span>' +
     '<span class="aa-nfl-today-match">'+escapeHtml(NFL_TEAM.name+" "+nflMatchup(game))+'</span>' +
-    '<span class="aa-nfl-today-status">'+escapeHtml(status)+'</span>' +
+    (status ? '<span class="aa-nfl-today-status">'+escapeHtml(status)+'</span>' : '') +
   '</div>';
 }
 

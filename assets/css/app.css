@@ -470,15 +470,31 @@ html.vt-prev::view-transition-new(aa-content) { animation: aa-vt-in-left 220ms c
 .aa-tl-wd { font-size: 10px; color: var(--muted); }
 .aa-tl-num { font-size: 20px; font-weight: 500; line-height: 1.15; letter-spacing: -0.01em; }
 .aa-tl-tomorrow { font-size: 9.5px; letter-spacing: 0.04em; color: var(--accent); }
-.aa-tl-items { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.aa-tl-items { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 /* Eventos (feriados pessoais) e feriados: uma linha, mais leves que as tarefas */
-.aa-tl-event { display: flex; align-items: center; gap: 14px; min-height: 40px; color: var(--muted); font-size: 14px; }
-.aa-tl-event.custom { cursor: pointer; color: var(--text); }
-.aa-tl-event-dot { width: 16px; height: 16px; flex: none; box-sizing: border-box; border: 1.5px solid var(--line-strong); border-radius: 50%; }
-.aa-tl-event-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.aa-tl-event-kind { flex: none; font-size: 9.5px; color: var(--muted); }
+/* Linhas da timeline: marcador (caixa ou círculo) + título; embaixo, alinhado ao
+   título, o detalhe (categoria, "evento", "feriado", "NFL"). Ações só no hover. */
+.aa-tl-event { display: flex; align-items: flex-start; gap: 14px; padding: 5px 6px 6px 8px; margin-left: -8px; border-radius: 4px; }
+.aa-tl-event.custom { cursor: pointer; }
+.aa-tl-event:hover { background: var(--hover); }
+.aa-tl-event-dot { width: 16px; height: 16px; flex: none; margin-top: 2px; box-sizing: border-box; border: 1.5px solid var(--line-strong); border-radius: 50%; }
+.aa-tl-event-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.aa-tl-event-name { font-size: 14.5px; line-height: 1.35; overflow-wrap: anywhere; }
+.aa-tl-event:not(.custom):not(.aa-tl-game) .aa-tl-event-name { color: var(--muted); }
+.aa-tl-event-kind { font-size: 12.5px; color: var(--muted); }
+.aa-tl-event .aa-tl-action { margin: -2px 0; }
 /* O fundo de destaque (hover/tarefa nova) sobra 8px à esquerda da caixa, sem deslocar o conteúdo. */
-.aa-tl .aa-task-row { min-height: 40px; padding: 4px 6px 4px 8px; margin-left: -8px; border-bottom: none; border-radius: 4px; }
+.aa-tl .aa-task-row { min-height: 0; padding: 5px 6px 6px 8px; margin-left: -8px; border-bottom: none; border-radius: 4px; align-items: flex-start; column-gap: 14px; row-gap: 2px; }
+.aa-tl .aa-task-row .aa-check { margin-top: 2px; }
+.aa-tl .aa-task-title { line-height: 1.35; }
+.aa-tl .aa-task-content { flex: 1 1 calc(100% - 30px); min-width: 0; }
+.aa-tl .aa-task-meta { order: 3; flex: 1 1 0; min-width: 0; padding-left: 30px; gap: 10px; }
+.aa-tl .aa-cat-tag { width: auto; min-width: 0; max-width: 100%; }
+.aa-tl .aa-task-row > .aa-postpone, .aa-tl .aa-task-row > .aa-del-btn, .aa-tl .aa-task-row > .aa-row-btn, .aa-tl .aa-task-row > .aa-row-spacer { order: 4; display: none; }
+.aa-tl .aa-task-row:hover > .aa-postpone, .aa-tl .aa-task-row:focus-within > .aa-postpone, .aa-tl .aa-task-row > .aa-postpone.open,
+.aa-tl .aa-task-row:hover > .aa-del-btn, .aa-tl .aa-task-row:focus-within > .aa-del-btn,
+.aa-tl .aa-task-row:hover > .aa-row-btn, .aa-tl .aa-task-row:focus-within > .aa-row-btn, .aa-tl .aa-task-row > .aa-focus-btn.active { display: inline-flex; }
+@media (hover: none) { .aa-tl .aa-task-row > .aa-postpone, .aa-tl .aa-task-row > .aa-del-btn, .aa-tl .aa-task-row > .aa-row-btn { display: inline-flex; } }
 .aa-tl .aa-cat-tag { min-width: 0; }
 .aa-tl-holiday { display: flex; align-items: center; gap: 10px; min-height: 40px; padding-left: 30px; }
 .aa-tl-holiday.custom { cursor: pointer; }
@@ -521,7 +537,6 @@ html.vt-prev::view-transition-new(aa-content) { animation: aa-vt-in-left 220ms c
 /* Denver Broncos (features/nfl.js) */
 :root { --nfl: #FB4F14; }
 .aa-nfl-dot { border-color: var(--nfl); }
-.aa-tl-game { color: var(--text); }
 .aa-tl-game.live .aa-tl-event-kind { color: var(--nfl); font-weight: 600; }
 .aa-nfl-card { margin-top: 16px; padding: 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
 .aa-nfl-head { display: flex; align-items: center; gap: 10px; }
@@ -959,6 +974,7 @@ html.aa-cal-dragging, html.aa-cal-dragging * { cursor: grabbing !important; user
   .aa-task-meta { flex-direction: column; align-items: flex-end; gap: 4px; }
   .aa-cat-tag { width: auto; min-width: 0; max-width: 110px; font-size: 12px; }
   .aa-tl .aa-task-row { padding: 6px 6px 6px 8px; }
+  .aa-tl .aa-task-meta { flex-direction: row; align-items: center; padding-left: 34px; }
   .aa-tl-holiday { padding-left: 32px; }
 
   .aa-view-head { margin-bottom: 14px; }
