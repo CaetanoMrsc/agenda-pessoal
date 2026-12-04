@@ -97,7 +97,7 @@ function ensureNflData(force){
     nflState.retryAt = Date.now() + NFL_RETRY;
     nflState.status = hadData ? "ok" : "error"; // com dados guardados, segue mostrando eles
   }).then(function(){
-    if (loaded && state.view === "dashboard") renderContent();
+    if (loaded && (state.view === "dashboard" || state.view === "calendar")) renderContent();
   });
 }
 

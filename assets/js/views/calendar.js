@@ -31,9 +31,15 @@ function calendarHTML(){
       : holidayDate;
     if (dateForYear.slice(0,4) !== String(y)) return;
     if (holiday.yearly && dateForYear.slice(5,7) === "02" && dateForYear.slice(8,10) === "29" && !((y%4===0 && y%100!==0) || y%400===0)) return;
+    if (nflDuplicatesEvent({ id: holiday.id, name: holiday.name, date: dateForYear })) return; // o jogo já aparece
     if (!holidaysByDate[dateForYear]) holidaysByDate[dateForYear] = [];
     holidaysByDate[dateForYear].push({ name: holiday.name, scope: "Pessoal", id: holiday.id });
   });
+
+  // Jogos do Broncos (ESPN), um por dia.
+  ensureNflData(false);
+  var gamesByDate = {};
+  nflGamesBetween(toISO(new Date(y, m, 1)), toISO(new Date(y, m + 1, 0))).forEach(function(g){ gamesByDate[g.date] = g; });
 
   var grid = WEEKDAYS.map(function(w){ return '<div class="aa-cal-weekday">'+w+'</div>'; }).join("");
   grid += cells.map(function(c){
@@ -49,10 +55,15 @@ function calendarHTML(){
       return '<span class="aa-cal-holiday '+(holiday.id?'custom':'')+'" '+(holiday.id?'data-action="edit-user-holiday" data-id="'+escapeHtml(holiday.id)+'"':'')+' data-stop="1" title="Feriado — '+escapeHtml(holiday.scope)+(holiday.id?' · clique para editar':'')+'">'+escapeHtml(holiday.name)+'</span>';
     }).join("");
     var more = extra > 0 ? '<span class="aa-cal-more">+'+extra+(extra === 1 ? " tarefa" : " tarefas")+'</span>' : "";
+    var game = c.iso ? gamesByDate[c.iso] : null;
+    var gameChip = game ? '<span class="aa-cal-game'+(game.state === "in" ? " live" : "")+'" title="'+escapeHtml(NFL_TEAM.fullName+" "+nflMatchup(game)+(game.state === "post" ? " · "+nflResult(game) : ""))+'">' +
+      escapeHtml(NFL_TEAM.name+" "+nflMatchup(game)) +
+      (game.state === "post" ? ' <span class="aa-cal-game-result '+(game.won === true ? "win" : game.won === false ? "loss" : "")+'">'+escapeHtml(nflResult(game).split(" ")[0])+'</span>' : game.state === "in" ? ' <span class="aa-cal-game-result">ao vivo</span>' : '') +
+    '</span>' : "";
     return (
       '<div class="aa-cal-cell '+(c.outside?"outside":"")+'" '+(c.iso ? 'data-action="add-on-day" data-date="'+c.iso+'"' : "")+'>' +
         '<span class="aa-cal-daynum '+(c.iso===today?"today":"")+'">'+c.day+'</span>' +
-        '<div class="aa-cal-tasks">'+holidayChips+chips+more+'</div>' +
+        '<div class="aa-cal-tasks">'+holidayChips+gameChip+chips+more+'</div>' +
       '</div>'
     );
   }).join("");
@@ -83,8 +94,9 @@ function dayTasks(iso){
 }
 function dayModalListHTML(iso){
   var tasks = dayTasks(iso);
-  var holidays = getUpcomingHolidays(iso, iso);
-  var holidaysHTML = holidays.map(function(h){
+  var holidays = getUpcomingHolidays(iso, iso).filter(function(h){ return !nflDuplicatesEvent(h); });
+  var gamesHTML = nflGamesBetween(iso, iso).map(nflTimelineRowHTML).join("");
+  var holidaysHTML = gamesHTML + holidays.map(function(h){
     return '<div class="aa-day-holiday'+(h.id ? " custom" : "")+'"'+(h.id ? ' data-action="edit-user-holiday" data-id="'+escapeHtml(h.id)+'"' : '')+'>' +
       '<span class="aa-day-holiday-name">'+escapeHtml(h.name)+'</span><span class="aa-mono aa-muted">Feriado · '+escapeHtml(h.scope)+'</span></div>';
   }).join("");

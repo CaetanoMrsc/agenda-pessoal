@@ -668,6 +668,16 @@ html.aa-cal-dragging, html.aa-cal-dragging * { cursor: grabbing !important; user
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
 }
 .aa-cal-holiday.custom { border-left-color: var(--accent); color: var(--text); cursor: pointer; }
+/* Jogo do Broncos no calendário */
+.aa-cal-game {
+  font-size: 11px; padding: 2px 6px; border-left: 2px solid var(--nfl, #FB4F14); color: var(--text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+}
+.aa-cal-game-result { font-family: var(--f-mono); font-size: 10px; font-weight: 600; color: var(--muted); }
+.aa-cal-game-result.win { color: var(--gain); }
+.aa-cal-game-result.loss { color: var(--late); }
+.aa-cal-game.live .aa-cal-game-result { color: var(--nfl, #FB4F14); }
+.aa-day-modal-list .aa-tl-game { margin-left: 0; padding-left: 4px; border-bottom: 1px solid var(--line); border-radius: 0; }
 .aa-cal-more { font-size: 11px; color: var(--muted); padding-left: 2px; }
 
 /* ---------------- Notas ---------------- */
@@ -992,7 +1002,7 @@ html.aa-cal-dragging, html.aa-cal-dragging * { cursor: grabbing !important; user
   .aa-cal-cell { min-height: 66px; padding: 4px 3px 3px; }
   .aa-cal-weekday { padding: 8px 0; font-size: 9px; letter-spacing: 0.04em; }
   .aa-cal-daynum { width: 20px; height: 20px; font-size: 11px; }
-  .aa-cal-chip, .aa-cal-holiday { font-size: 9.5px; padding: 1px 3px; }
+  .aa-cal-chip, .aa-cal-holiday, .aa-cal-game { font-size: 9.5px; padding: 1px 3px; }
 
   .aa-modal-overlay { padding: 12px; align-items: flex-start; overflow-y: auto; }
   .aa-dialog-overlay { align-items: center; }
