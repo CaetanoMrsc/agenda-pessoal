@@ -134,11 +134,16 @@ function nflDuplicatesEvent(holiday){
 
 /* ---------------- HTML ---------------- */
 // Linha do jogo na linha do tempo (mesmo formato dos eventos).
-function nflTimelineRowHTML(game){
+function nflDismissKey(game){ return "nfl:" + game.id + "@" + game.date; }
+// opts.dismissible: o círculo vira botão (Painel); opts.dismissed: já dispensado.
+function nflTimelineRowHTML(game, opts){
+  opts = opts && typeof opts === "object" ? opts : {};
   var live = game.state === "in";
   var detail = live ? "NFL · ao vivo · " + game.us + "–" + game.them : game.state === "post" ? "NFL · " + nflResult(game) : "NFL";
+  if (opts.dismissed) detail += " · " + formatDayMonth(game.date);
+  var label = escapeHtml(NFL_TEAM.name + " " + nflMatchup(game));
   return '<div class="aa-tl-event aa-tl-game'+(live ? " live" : "")+'" title="'+escapeHtml(NFL_TEAM.fullName+" "+nflMatchup(game)+" · "+nflWhen(game))+'">' +
-    '<span class="aa-tl-event-dot aa-nfl-dot" aria-hidden="true"></span>' +
+    (opts.dismissible ? timelineCheckHTML(nflDismissKey(game), label, !!opts.dismissed, "aa-nfl-dot") : '<span class="aa-tl-event-dot aa-nfl-dot" aria-hidden="true"></span>') +
     '<span class="aa-tl-event-text">' +
       '<span class="aa-tl-event-name">'+escapeHtml(NFL_TEAM.name + " " + nflMatchup(game))+'</span>' +
       '<span class="aa-tl-event-kind">'+escapeHtml(detail)+'</span>' +

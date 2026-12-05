@@ -57,11 +57,32 @@ document.addEventListener("click", function(e){
     openHolidayModal(el.getAttribute("data-id"));
   } else if (action === "dismiss-upcoming-holiday") {
     var dismissedHolidayKey = el.getAttribute("data-id");
-    if (dismissedHolidayKey && state.dashboardDismissedHolidays.indexOf(dismissedHolidayKey) === -1) {
-      state.dashboardDismissedHolidays.push(dismissedHolidayKey);
-      saveDashboardDismissedHolidays();
-      renderContent();
-    }
+    if (!dismissedHolidayKey || el.classList.contains("done") || state.dashboardDismissedHolidays.indexOf(dismissedHolidayKey) !== -1) return;
+    var dismissedRow = el.closest(".aa-tl-event");
+    var dismissedName = dismissedRow ? dismissedRow.querySelector(".aa-tl-event-name").textContent : "";
+    el.classList.add("done", "checking");
+    el.setAttribute("aria-pressed", "true");
+    setTimeout(function(){
+      if (!loaded || state.dashboardDismissedHolidays.indexOf(dismissedHolidayKey) !== -1) return;
+      var finish = function(){
+        state.dashboardDismissedHolidays.push(dismissedHolidayKey);
+        saveDashboardDismissedHolidays();
+        renderContent();
+        showToast("“"+dismissedName+"” saiu do painel", { label: "Desfazer", run: function(){
+          if (!loaded) return;
+          state.dashboardDismissedHolidays = state.dashboardDismissedHolidays.filter(function(key){ return key !== dismissedHolidayKey; });
+          saveDashboardDismissedHolidays();
+          renderContent();
+        }});
+      };
+      // A linha recolhe antes de sair, como as tarefas concluídas.
+      if (dismissedRow && dismissedRow.isConnected && !prefersReducedMotion()) {
+        dismissedRow.style.height = dismissedRow.offsetHeight + "px";
+        dismissedRow.offsetHeight;
+        dismissedRow.classList.add("anim-leave");
+        setTimeout(finish, COLLAPSE_MS);
+      } else finish();
+    }, prefersReducedMotion() ? 0 : 450);
   } else if (action === "restore-upcoming-holiday") {
     var restoredHolidayKey = el.getAttribute("data-id");
     if (restoredHolidayKey) {

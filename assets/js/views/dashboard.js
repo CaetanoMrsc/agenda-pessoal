@@ -68,19 +68,22 @@ function timelineWeekLabel(iso){
   return "Semana " + isoWeekNumber(iso) + " · " + range;
 }
 
+/* O círculo de eventos, feriados e jogos funciona como a caixa das tarefas:
+   marcar tira o item do Painel ("Dispensados"); desmarcar, lá, traz de volta. */
+function timelineCheckHTML(key, label, dismissed, extraClass){
+  return '<button type="button" class="aa-tl-event-dot aa-tl-event-check'+(extraClass ? " "+extraClass : "")+(dismissed ? " done" : "")+'" data-action="'+(dismissed ? "restore-upcoming-holiday" : "dismiss-upcoming-holiday")+'" data-id="'+escapeHtml(key)+'"' +
+    ' aria-pressed="'+!!dismissed+'" aria-label="'+(dismissed ? "Trazer de volta: " : "Marcar como visto: ")+label+'" title="'+(dismissed ? "Trazer de volta ao painel" : "Marcar como visto")+'">'+ICONS.check+'</button>';
+}
+
 function timelineEventHTML(holiday, dismissed){
   var custom = !!holiday.id;
   var name = escapeHtml(holiday.name);
-  var action = dismissed
-    ? '<button type="button" class="aa-tl-action" data-action="restore-upcoming-holiday" data-id="'+escapeHtml(holiday.dismissKey)+'" aria-label="Restaurar '+name+'" title="Restaurar no painel">'+ICONS.undo+'</button>'
-    : '<button type="button" class="aa-tl-action" data-action="dismiss-upcoming-holiday" data-id="'+escapeHtml(holiday.dismissKey)+'" aria-label="Dispensar '+name+'" title="Dispensar do painel">'+ICONS.x+'</button>';
   return '<div class="aa-tl-event'+(custom ? " custom" : "")+'"'+(custom ? ' data-action="edit-user-holiday" data-id="'+escapeHtml(holiday.id)+'"' : '')+' title="'+(custom ? "Evento pessoal · clique para editar" : "Feriado · "+escapeHtml(holiday.scope))+'">' +
-    '<span class="aa-tl-event-dot" aria-hidden="true"></span>' +
+    timelineCheckHTML(holiday.dismissKey, name, dismissed) +
     '<span class="aa-tl-event-text">' +
       '<span class="aa-tl-event-name">'+name+'</span>' +
       '<span class="aa-tl-event-kind">'+(custom ? "Evento" : "Feriado · "+escapeHtml(holiday.scope))+(dismissed ? ' · '+formatDayMonth(holiday.date) : '')+'</span>' +
     '</span>' +
-    action +
   '</div>';
 }
 
@@ -110,7 +113,7 @@ function upcomingTimelineHTML(tasks, holidays, games){
           (date === tomorrow ? '<span class="aa-tl-tomorrow aa-mono">amanhã</span>' : '') +
         '</div>' +
         '<div class="aa-tl-items">' +
-          entry.games.map(nflTimelineRowHTML).join("") +
+          entry.games.map(function(g){ return nflTimelineRowHTML(g, { dismissible: true }); }).join("") +
           entry.holidays.map(function(h){ return timelineEventHTML(h, false); }).join("") +
           entry.tasks.map(function(t){ return taskRowHTML(t); }).join("") +
         '</div>' +
@@ -161,7 +164,9 @@ function dashboardHTML(){
   var allHolidays = getUpcomingHolidays(tomorrow, horizon);
   // Eventos pessoais que repetem um jogo do Broncos saem: o jogo já aparece.
   var activeHolidays = allHolidays.filter(function(h){ return state.dashboardDismissedHolidays.indexOf(h.dismissKey) === -1 && !nflDuplicatesEvent(h); });
-  var upcomingGames = nflGamesBetween(tomorrow, horizon);
+  var allGames = nflGamesBetween(tomorrow, horizon);
+  var upcomingGames = allGames.filter(function(g){ return state.dashboardDismissedHolidays.indexOf(nflDismissKey(g)) === -1; });
+  var dismissedGames = allGames.filter(function(g){ return state.dashboardDismissedHolidays.indexOf(nflDismissKey(g)) !== -1; });
   var dismissedHolidays = allHolidays.filter(function(h){ return state.dashboardDismissedHolidays.indexOf(h.dismissKey) !== -1; });
 
   // Contagens ignoram as tarefas que acabaram de ser concluídas e ainda
@@ -205,8 +210,9 @@ function dashboardHTML(){
   var todayTitle = formatLongDate(today);
   todayTitle = todayTitle.charAt(0).toUpperCase() + todayTitle.slice(1).replace("-feira", "");
 
-  var dismissedToggle = dismissedHolidays.length
-    ? '<button type="button" class="aa-text-btn aa-mono" data-action="toggle-dismissed-holidays" aria-expanded="'+dashboardShowDismissedHolidays+'">'+(dashboardShowDismissedHolidays ? "Ocultar dispensados" : "Dispensados ("+dismissedHolidays.length+")")+'</button>'
+  var dismissedCount = dismissedHolidays.length + dismissedGames.length;
+  var dismissedToggle = dismissedCount
+    ? '<button type="button" class="aa-text-btn aa-mono" data-action="toggle-dismissed-holidays" aria-expanded="'+dashboardShowDismissedHolidays+'">'+(dashboardShowDismissedHolidays ? "Ocultar dispensados" : "Dispensados ("+dismissedCount+")")+'</button>'
     : '';
 
   // Ordem: Hoje → Próximos 14 dias → Sem data (do mais urgente ao "algum dia").
@@ -231,7 +237,10 @@ function dashboardHTML(){
         boardHeadHTML("col-prox", "Próximos "+UPCOMING_DAYS+" dias", upcomingCountText) +
         '<div class="aa-board-body">' +
           upcomingTimelineHTML(upcomingTasks, activeHolidays, upcomingGames) +
-          (dashboardShowDismissedHolidays && dismissedHolidays.length ? '<div class="aa-dismissed-holidays">'+dismissedHolidays.map(function(h){ return timelineEventHTML(h, true); }).join("")+'</div>' : '') +
+          (dashboardShowDismissedHolidays && dismissedCount ? '<div class="aa-dismissed-holidays">' +
+            dismissedGames.map(function(g){ return nflTimelineRowHTML(g, { dismissible: true, dismissed: true }); }).join("") +
+            dismissedHolidays.map(function(h){ return timelineEventHTML(h, true); }).join("") +
+          '</div>' : '') +
           '<div class="aa-board-foot">' +
             '<button type="button" class="aa-text-btn aa-mono" data-action="goto-view" data-view="calendar">Calendário →</button>' +
             dismissedToggle +
