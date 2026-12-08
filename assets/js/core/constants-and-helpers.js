@@ -239,7 +239,14 @@ function sanitizeNoteHtml(html){
         node.type = isCheck ? "checkbox" : "text";
         node.className = isCheck ? "aa-note-check" : "aa-note-check-label-input";
         if (isCheck && checked) node.setAttribute("checked", "checked");
-        if (isLabel) { node.setAttribute("value", value); node.setAttribute("autocomplete", "off"); }
+        if (isLabel) {
+          node.setAttribute("value", value);
+          node.setAttribute("autocomplete", "off");
+          // Sem correção automática nem sublinhado de ortografia nas notas.
+          node.setAttribute("spellcheck", "false");
+          node.setAttribute("autocorrect", "off");
+          node.setAttribute("autocapitalize", "off");
+        }
         return;
       }
       if (!allowedTags[tag]) {

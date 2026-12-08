@@ -112,7 +112,7 @@ function insertNoteCheckboxAfterRow(body, row){
   var newRow = document.createElement("div");
   newRow.className = "aa-note-check-row";
   newRow.setAttribute("contenteditable", "false");
-  newRow.innerHTML = '<input type="checkbox" class="aa-note-check"><input type="text" class="aa-note-check-label-input" value="" placeholder="" autocomplete="off">';
+  newRow.innerHTML = '<input type="checkbox" class="aa-note-check"><input type="text" class="aa-note-check-label-input" value="" placeholder="" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off">';
   row.parentNode.insertBefore(newRow, row.nextSibling);
 
   var label = newRow.querySelector(".aa-note-check-label-input");
@@ -130,7 +130,7 @@ function insertNoteCheckboxAtCaret(body){
   var row = document.createElement("div");
   row.className = "aa-note-check-row";
   row.setAttribute("contenteditable", "false");
-  row.innerHTML = '<input type="checkbox" class="aa-note-check"><input type="text" class="aa-note-check-label-input" value="" placeholder="" autocomplete="off">';
+  row.innerHTML = '<input type="checkbox" class="aa-note-check"><input type="text" class="aa-note-check-label-input" value="" placeholder="" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off">';
 
   var range = null;
   if (savedNoteRange && savedNoteRange.body === body) {

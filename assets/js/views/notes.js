@@ -84,14 +84,14 @@ function notesHTML(){
             '<button type="button" class="aa-del-btn" data-action="delete-note" data-id="'+n.id+'" title="Excluir nota" aria-label="Excluir nota">'+ICONS.trash+'</button>' +
           '</div>' +
         '</div>' +
-        '<div class="aa-note-body" contenteditable="true" data-id="'+n.id+'" data-placeholder="Escreva algo…">'+contentHtml+'</div>' +
+        '<div class="aa-note-body" contenteditable="true" spellcheck="false" autocorrect="off" autocapitalize="off" data-id="'+n.id+'" data-placeholder="Escreva algo…">'+contentHtml+'</div>' +
         '<div class="aa-note-resize" data-id="'+n.id+'"></div>' +
       '</div>'
     );
   }).join("");
   return (
     '<div class="aa-quickadd" style="margin-bottom:16px;max-width:520px">' +
-      '<input type="text" id="note-quickadd-input" aria-label="Nova nota" placeholder="Nova nota rápida…">' +
+      '<input type="text" id="note-quickadd-input" spellcheck="false" autocorrect="off" autocapitalize="off" aria-label="Nova nota" placeholder="Nova nota rápida…">' +
       '<button type="button" data-action="quick-add-note">Adicionar</button>' +
     '</div>' +
     (state.notes.length ? "" : '<div class="empty">Nenhuma nota ainda.</div>') +
