@@ -317,9 +317,6 @@ document.addEventListener("click", function(e){
   } else if (action === "filter-fin-type") {
     state.finFilter.type = el.getAttribute("data-value");
     renderContent();
-  } else if (action === "filter-fin-cat") {
-    state.finFilter.cat = el.getAttribute("data-value");
-    renderContent();
   } else if (action === "edit-budget") {
     var budgetCatId = el.getAttribute("data-id");
     var bCat = finCatById(budgetCatId);
@@ -377,19 +374,6 @@ document.addEventListener("click", function(e){
       colorPickerFor = null; colorPickerKind = null;
       colorPickerHexEnterApplied = false;
       openCatManager(akind, applyScrollTop);
-    }
-  } else if (action === "pick-cat-color") {
-    /* Mantido para compatibilidade com versões antigas do HTML. */
-    var pkind = el.getAttribute("data-kind"), pid = el.getAttribute("data-id"), pcolor = el.getAttribute("data-color");
-    var parr = pkind === "fin" ? state.finCategories : state.categories;
-    var pcat = parr.find(function(c){ return c.id === pid; });
-    if (pcat) {
-      var pickList = document.querySelector(".aa-catmgr-overlay .aa-catmgr-list");
-      var pickScrollTop = pickList ? pickList.scrollTop : 0;
-      pcat.color = pcolor;
-      if (pkind === "fin") saveFinCategories(); else saveCategories();
-      colorPickerFor = null;
-      openCatManager(pkind, pickScrollTop);
     }
   } else if (action === "delete-cat") {
     var dkind = el.getAttribute("data-kind"), did = el.getAttribute("data-id");

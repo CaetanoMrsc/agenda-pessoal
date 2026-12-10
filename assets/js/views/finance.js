@@ -17,10 +17,6 @@ function monthTransactions(y, m){
 function sumByType(list, type){
   return list.filter(function(t){ return t.type === type; }).reduce(function(s,t){ return s + t.amount; }, 0);
 }
-function monthResult(y, m){
-  var tx = monthTransactions(y, m);
-  return sumByType(tx, "income") - sumByType(tx, "expense");
-}
 // Saldo acumulado de tudo o que veio antes do mês: é o que "sobra" e passa adiante.
 function balanceBefore(y, m){
   var cutoff = monthPrefix(y, m) + "-01";

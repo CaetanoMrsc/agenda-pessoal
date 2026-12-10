@@ -159,11 +159,6 @@ function isoWeekNumber(iso){
   var firstThursday = new Date(target.getFullYear(), 0, 4);
   return 1 + Math.round(((target - firstThursday) / 86400000 - 3 + ((firstThursday.getDay() + 6) % 7)) / 7);
 }
-// "Sáb · 07.11.2026 · Semana 45" (o CSS coloca em caixa alta)
-function formatKickerDate(iso){
-  var d = fromISO(iso);
-  return WEEKDAYS[d.getDay()]+" · "+pad(d.getDate())+"."+pad(d.getMonth()+1)+"."+d.getFullYear()+" · Semana "+isoWeekNumber(iso);
-}
 // "08.11"
 function formatDayMonth(iso){ var d = fromISO(iso); return pad(d.getDate())+"."+pad(d.getMonth()+1); }
 function formatShortDate(iso){ var d = fromISO(iso); return pad(d.getDate())+" "+MONTHS[d.getMonth()].slice(0,3).toLowerCase(); }

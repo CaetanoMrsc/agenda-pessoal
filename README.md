@@ -81,7 +81,6 @@ Em Finanças, "Importar CSV" abre o arquivo exportado pelo banco. O separador, o
   - `animations.js`: animações de concluir, criar e remover tarefas e transições de navegação.
   - `notes/editor.js`: edição das notas.
 - `docs/database.md`: estrutura do banco de dados e formato de cada coleção.
-- `backup/index-before-reorganization.html`: cópia do HTML anterior à reorganização em pastas.
 
 Os scripts são carregados em sequência pelo `index.html`. Dependências externas, ambas por CDN: **Supabase JS** (autenticação e sincronização) e as fontes **Barlow** e **Barlow Condensed** (Google Fonts). Se as fontes não carregarem, o app usa as do sistema; sem o Supabase, não é possível entrar.
 

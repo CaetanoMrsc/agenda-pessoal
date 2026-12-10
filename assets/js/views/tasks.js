@@ -24,9 +24,9 @@ function tasksViewHTML(){
     });
 
   var statusFilters =
-    filterChip("pending","Pendentes", f.status==="pending","status") +
-    filterChip("done","Concluídas", f.status==="done","status") +
-    filterChip("all","Todas", f.status==="all","status");
+    filterChip("pending","Pendentes", f.status==="pending") +
+    filterChip("done","Concluídas", f.status==="done") +
+    filterChip("all","Todas", f.status==="all");
 
   var selectedCat = f.cat === "all" ? null : catById(f.cat);
   var categoryLabel = selectedCat ? selectedCat.name : "Todas categorias";
@@ -105,8 +105,8 @@ function tasksViewHTML(){
     '<h2 class="aa-section-title aa-mono">Sem data<span class="aa-section-count">'+noDateList.length+'</span></h2><div class="aa-task-list">'+noDateRows+'</div>' +
     '<h2 class="aa-section-title aa-mono">Com data<span class="aa-section-count">'+withDateList.length+'</span></h2><div class="aa-task-list">'+withDateRows+'</div>';
 }
-function filterChip(value, label, active, kind){
-  var action = kind === "status" ? "filter-status" : "filter-cat";
-  return '<button type="button" class="aa-seg-btn '+(active?"active":"")+'" data-action="'+action+'" data-value="'+value+'" aria-pressed="'+active+'">'+label+'</button>';
+// Botão do filtro de status (Pendentes, Concluídas, Todas).
+function filterChip(value, label, active){
+  return '<button type="button" class="aa-seg-btn '+(active?"active":"")+'" data-action="filter-status" data-value="'+value+'" aria-pressed="'+active+'">'+label+'</button>';
 }
 
