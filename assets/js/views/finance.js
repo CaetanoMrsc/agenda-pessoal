@@ -18,11 +18,24 @@ function sumByType(list, type){
   return list.filter(function(t){ return t.type === type; }).reduce(function(s,t){ return s + t.amount; }, 0);
 }
 // Saldo acumulado de tudo o que veio antes do mês: é o que "sobra" e passa adiante.
+// Saldo que entra no mês: a sobra dos meses anteriores, mês a mês. Um mês que fecha
+// negativo não passa dívida adiante: o mês seguinte começa do zero.
 function balanceBefore(y, m){
-  var cutoff = monthPrefix(y, m) + "-01";
+  var cutoff = monthPrefix(y, m);
+  var netByMonth = {};
+  state.finTransactions.forEach(function(t){
+    if (!t.date) return;
+    var key = t.date.slice(0, 7);
+    if (key < cutoff) netByMonth[key] = (netByMonth[key] || 0) + (t.type === "income" ? t.amount : -t.amount);
+  });
+  return Object.keys(netByMonth).sort().reduce(function(carry, key){ return Math.max(0, carry + netByMonth[key]); }, 0);
+}
+// Saldo no fim do mês (pode ser negativo; só não passa para o seguinte).
+function balanceAtEnd(y, m){
+  var key = monthPrefix(y, m);
   return state.finTransactions.reduce(function(sum, t){
-    return t.date && t.date < cutoff ? sum + (t.type === "income" ? t.amount : -t.amount) : sum;
-  }, 0);
+    return t.date && t.date.slice(0, 7) === key ? sum + (t.type === "income" ? t.amount : -t.amount) : sum;
+  }, balanceBefore(y, m));
 }
 function getFinMonthTransactions(){
   return monthTransactions(state.finMonth.y, state.finMonth.m);
@@ -48,7 +61,7 @@ function balanceHistoryHTML(){
   var data = [];
   for (var i = 5; i >= 0; i--) {
     var d = new Date(base.getFullYear(), base.getMonth() - i, 1);
-    data.push({ label: MONTHS[d.getMonth()].slice(0,3).toLowerCase(), year: d.getFullYear(), balance: balanceBefore(d.getFullYear(), d.getMonth() + 1) });
+    data.push({ label: MONTHS[d.getMonth()].slice(0,3).toLowerCase(), year: d.getFullYear(), balance: balanceAtEnd(d.getFullYear(), d.getMonth()) });
   }
   var maxAbs = data.reduce(function(mx,d){ return Math.max(mx, Math.abs(d.balance)); }, 0);
   return '<div class="aa-balance" role="list">' + data.map(function(d){
@@ -87,10 +100,10 @@ function financeHTML(){
   var topCat = catIds.length ? finCatById(catIds[0]) : null;
 
   var kpis =
-    kpiHTML("Saldo anterior", formatSignedAmount(carry), Math.abs(carry) < 0.005 ? "nada veio de "+previousMonth : (carry > 0 ? "sobra de " : "dívida de ")+previousMonth, { tone: carry < -0.005 ? "late" : "" }) +
+    kpiHTML("Saldo anterior", formatSignedAmount(carry), carry < 0.005 ? "nada veio de "+previousMonth : "sobra de "+previousMonth) +
     kpiHTML("Entradas", formatAmount(income), incomeTx.length + (incomeTx.length === 1 ? " lançamento" : " lançamentos"), { tone: "gain" }) +
     kpiHTML("Saídas", formatAmount(expense), expenseTx.length + (expenseTx.length === 1 ? " lançamento" : " lançamentos")) +
-    kpiHTML("Saldo final", formatSignedAmount(finalBalance), "resultado do mês "+formatSignedAmount(balance), { tone: finalBalance < -0.005 ? "late" : "" });
+    kpiHTML("Saldo final", formatSignedAmount(finalBalance), finalBalance < -0.005 ? "o mês seguinte começa do zero" : "resultado do mês "+formatSignedAmount(balance), { tone: finalBalance < -0.005 ? "late" : "" });
 
   var barsHTML = catIds.length ? catIds.map(function(catId){
     var cat = finCatById(catId);

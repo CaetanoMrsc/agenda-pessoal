@@ -129,7 +129,7 @@ function dashboardBalanceHTML(){
   var data = [];
   for (var i = 5; i >= 0; i--) {
     var d = new Date(base.getFullYear(), base.getMonth() - i, 1);
-    data.push({ label: MONTHS[d.getMonth()].slice(0, 3).toLowerCase(), year: d.getFullYear(), value: balanceBefore(d.getFullYear(), d.getMonth() + 1) });
+    data.push({ label: MONTHS[d.getMonth()].slice(0, 3).toLowerCase(), year: d.getFullYear(), value: balanceAtEnd(d.getFullYear(), d.getMonth()) });
   }
   var current = data[data.length - 1];
   var max = data.reduce(function(m, x){ return Math.max(m, Math.abs(x.value)); }, 0);
