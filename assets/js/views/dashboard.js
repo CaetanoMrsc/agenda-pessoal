@@ -121,7 +121,9 @@ function upcomingTimelineHTML(tasks, holidays, games){
   }).join("") + '</div>';
 }
 
-/* Saldo do mês num cartão pequeno: o valor acumulado e seis barrinhas. */
+/* Saldo do mês num cartão pequeno: o valor acumulado e seis barrinhas.
+   Fora do Painel por enquanto (dez/2026); para voltar, chame dashboardBalanceHTML()
+   numa das colunas de dashboardHTML(). */
 function dashboardBalanceHTML(){
   var base = fromISO(today);
   var data = [];
@@ -231,6 +233,7 @@ function dashboardHTML(){
             '<button type="button" data-action="quick-add">Adicionar</button>' +
           '</div>' +
           todayHabitsHTML() +
+          nflCardHTML() +
         '</div>' +
       '</section>' +
       '<section class="aa-board-col aa-board-upcoming" aria-labelledby="col-prox">' +
@@ -258,8 +261,7 @@ function dashboardHTML(){
             '<input type="text" id="quickadd-nodate-input" aria-label="Nova tarefa sem data" placeholder="Adicionar sem data">' +
             '<button type="button" data-action="quick-add-nodate">Adicionar</button>' +
           '</div>' +
-          nflCardHTML() +
-          dashboardBalanceHTML() +
+          // dashboardBalanceHTML() +  // cartão de saldo: desligado por enquanto
         '</div>' +
       '</section>' +
     '</div>'

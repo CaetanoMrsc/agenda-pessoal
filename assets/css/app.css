@@ -566,9 +566,15 @@ html.vt-prev::view-transition-new(aa-content) { animation: aa-vt-in-left 220ms c
 .aa-nfl-line-sub { grid-column: 2; font-size: 12px; color: var(--muted); }
 /* Selo do resultado: V, D, E, GG (vitória por 17+) e RIP (derrota por 17+) */
 .aa-nfl-badge {
-  display: inline-block; margin-left: 6px; padding: 1px 5px; border-radius: 4px; vertical-align: 1px;
-  font-family: var(--f-mono); font-size: 11px; font-weight: 700; letter-spacing: 0.04em; line-height: 1.35;
+  /* Centro ótico: a altura da caixa vem só das maiúsculas (text-box), com o mesmo
+     respiro em cima e embaixo; sem suporte, um pixel a mais embaixo sobe o texto. */
+  display: inline-flex; align-items: center; justify-content: center; height: 17px; margin-left: 6px; padding: 0 5px 1px;
+  border-radius: 4px; vertical-align: middle; position: relative; top: -1px;
+  font-family: var(--f-mono); font-size: 11px; font-weight: 700; letter-spacing: 0.04em; line-height: 1;
   color: var(--muted); background: var(--surface-2);
+}
+@supports (text-box: trim-both cap alphabetic) {
+  .aa-nfl-badge { display: inline-block; height: auto; padding: 4px 5px; text-box: trim-both cap alphabetic; }
 }
 .aa-nfl-line-main .aa-nfl-badge { margin-left: 0; }
 .aa-nfl-badge.win { color: var(--gain); background: color-mix(in srgb, var(--gain) 14%, transparent); }
@@ -699,7 +705,10 @@ html.aa-cal-dragging, html.aa-cal-dragging * { cursor: grabbing !important; user
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
 }
 .aa-cal-game-result { margin-left: 6px; font-family: var(--f-mono); font-size: 11px; font-weight: 700; color: var(--nfl, #FB4F14); }
-.aa-cal-game .aa-nfl-badge { font-size: 10px; padding: 0 4px; }
+.aa-cal-game .aa-nfl-badge { font-size: 10px; height: 15px; padding: 0 4px 1px; }
+@supports (text-box: trim-both cap alphabetic) {
+  .aa-cal-game .aa-nfl-badge { height: auto; padding: 3px 4px; }
+}
 .aa-day-modal-list .aa-tl-game { margin-left: 0; padding-left: 4px; border-bottom: 1px solid var(--line); border-radius: 0; }
 .aa-cal-more { font-size: 11px; color: var(--muted); padding-left: 2px; }
 
