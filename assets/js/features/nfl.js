@@ -107,10 +107,26 @@ function nflStanding(text){
   var m = /^(\d+)(?:st|nd|rd|th) in (.+)$/i.exec(text || "");
   return m ? m[1] + "º na " + m[2] : text;
 }
+/* Resultado de um jogo encerrado. Placar elástico (17 pontos ou mais, mais de
+   duas posses de bola) ganha selo próprio: GG na vitória, RIP na derrota. */
+var NFL_BLOWOUT = 17;
+function nflOutcome(game){
+  if (game.us == null || game.them == null) return null;
+  var margin = Math.abs(game.us - game.them);
+  if (game.won === true) return margin >= NFL_BLOWOUT ? { label: "GG", tone: "gg", text: "vitória por " + margin } : { label: "V", tone: "win", text: "vitória" };
+  if (game.won === false) return margin >= NFL_BLOWOUT ? { label: "RIP", tone: "rip", text: "derrota por " + margin } : { label: "D", tone: "loss", text: "derrota" };
+  return { label: "E", tone: "", text: "empate" };
+}
 function nflResult(game){
-  if (game.us == null || game.them == null) return "";
-  var letter = game.won === true ? "V" : game.won === false ? "D" : "E";
-  return letter + " " + game.us + "–" + game.them;
+  var o = nflOutcome(game);
+  return o ? o.label + " " + game.us + "–" + game.them : "";
+}
+// Selo colorido do resultado (calendário e cartão).
+function nflBadgeHTML(game, withScore){
+  var o = nflOutcome(game);
+  if (!o) return "";
+  return '<span class="aa-nfl-badge '+o.tone+'" title="'+escapeHtml(o.text)+'">'+o.label+'</span>' +
+    (withScore ? ' <span class="aa-nfl-score">'+game.us+'–'+game.them+'</span>' : '');
 }
 function nflWhen(game){
   var d = fromISO(game.date);
@@ -191,7 +207,7 @@ function nflCardHTML(){
     : '<div class="aa-nfl-line"><span class="aa-mono aa-muted">Próximo</span><span class="aa-nfl-line-main">Temporada regular encerrada</span></div>';
   var lastHTML = last
     ? '<div class="aa-nfl-line"><span class="aa-mono aa-muted">Último</span>' +
-        '<span class="aa-nfl-line-main"><span class="aa-nfl-result '+(last.won === true ? "win" : last.won === false ? "loss" : "")+'">'+escapeHtml(nflResult(last))+'</span> '+escapeHtml(nflMatchup(last))+'</span>' +
+        '<span class="aa-nfl-line-main">'+nflBadgeHTML(last, true)+' '+escapeHtml(nflMatchup(last))+'</span>' +
         '<span class="aa-nfl-line-sub">'+escapeHtml(WEEKDAYS[fromISO(last.date).getDay()]+" "+formatDayMonth(last.date))+'</span></div>'
     : '';
   var stale = nflState.retryAt && now < nflState.retryAt ? '<p class="aa-nfl-stale">Sem conexão com a ESPN · mostrando os dados guardados</p>' : '';

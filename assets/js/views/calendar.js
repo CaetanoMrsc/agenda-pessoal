@@ -58,7 +58,7 @@ function calendarHTML(){
     var game = c.iso ? gamesByDate[c.iso] : null;
     var gameChip = game ? '<span class="aa-cal-game'+(game.state === "in" ? " live" : "")+'" title="'+escapeHtml(NFL_TEAM.fullName+" "+nflMatchup(game)+(game.state === "post" ? " · "+nflResult(game) : ""))+'">' +
       escapeHtml(NFL_TEAM.name+" "+nflMatchup(game)) +
-      (game.state === "post" ? ' <span class="aa-cal-game-result '+(game.won === true ? "win" : game.won === false ? "loss" : "")+'">'+escapeHtml(nflResult(game).split(" ")[0])+'</span>' : game.state === "in" ? ' <span class="aa-cal-game-result">ao vivo</span>' : '') +
+      (game.state === "post" ? nflBadgeHTML(game, false) : game.state === "in" ? ' <span class="aa-cal-game-result">ao vivo</span>' : '') +
     '</span>' : "";
     return (
       '<div class="aa-cal-cell '+(c.outside?"outside":"")+'" '+(c.iso ? 'data-action="add-on-day" data-date="'+c.iso+'"' : "")+'>' +
