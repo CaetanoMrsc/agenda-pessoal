@@ -244,7 +244,10 @@ button.aa-kpi:hover .aa-kpi-label { color: var(--text); }
 .aa-today-date { margin: 0 0 14px; font-size: 21px; font-weight: 700; letter-spacing: -0.01em; }
 .aa-empty-box { padding: 16px; border: 1px dashed var(--line-strong); border-radius: 6px; color: var(--muted); font-size: 14px; }
 .aa-nodate-list { border-top: 1px solid var(--line-strong); }
-.aa-board-body { padding-top: 0; }
+.aa-board-body { padding-top: 0; padding-bottom: 32px; }
+/* No Painel, o quadro ocupa a altura toda: as divisórias das colunas vão até o fim da tela. */
+.aa-content:has(> .aa-board) { display: flex; flex-direction: column; padding-bottom: 0; }
+.aa-content > .aa-board { flex: 1 0 auto; }
 .aa-col-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .aa-col-head h2 { margin: 0; color: var(--text); }
 .aa-col-head-tools { flex-wrap: wrap; align-items: center; }
@@ -988,6 +991,7 @@ html.aa-cal-dragging, html.aa-cal-dragging * { cursor: grabbing !important; user
   .aa-kpi-value { font-size: 24px; }
 
   .aa-board { grid-template-columns: minmax(0, 1fr); border-top: none; }
+  .aa-content:has(> .aa-board) { padding-bottom: 24px; }
   .aa-board-col, .aa-board-col:first-child, .aa-board-col:last-child { padding: 0; border-right: none; border-top: 1px solid var(--line-strong); margin-bottom: 18px; }
   .aa-col-block { margin-top: 28px; }
 
