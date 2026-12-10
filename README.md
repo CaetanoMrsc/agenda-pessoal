@@ -54,6 +54,7 @@ Em Finanças, "Importar CSV" abre o arquivo exportado pelo banco. O separador, o
 - **Modais**: **Ctrl+Enter** salva de qualquer campo; **Esc** fecha uma camada por vez (primeiro o gerenciador de categorias, depois o modal).
 - **Concluir**: clique na caixa ou aperte Enter com a linha selecionada. Nas listas de pendentes, a tarefa some depois de um instante, o que dá tempo de desmarcar.
 - **Adição rápida**: os campos "Adicionar…" no fim das colunas do Painel criam a tarefa com Enter e mantêm o cursor no campo para a próxima.
+- **Visual**: tema "Mile High", em azul-marinho e laranja do Denver Broncos, com Barlow no texto e Barlow Condensed nos rótulos, em versão clara e escura. A data completa aparece uma vez só, na coluna Hoje do Painel; o topo de cada tela mostra o título e a semana, e o monograma do menu mostra o dia ao passar o mouse.
 - **Opções** (rodapé do menu): tema claro ou escuro, cor de destaque, status da sincronização e sair. Um ponto vermelho no botão avisa quando a nuvem não responde. O tema escolhido fica lembrado no aparelho e já vale na tela de login.
 
 ## Organização do projeto
@@ -82,7 +83,7 @@ Em Finanças, "Importar CSV" abre o arquivo exportado pelo banco. O separador, o
 - `docs/database.md`: estrutura do banco de dados e formato de cada coleção.
 - `backup/index-before-reorganization.html`: cópia do HTML anterior à reorganização em pastas.
 
-Os scripts são carregados em sequência pelo `index.html`. Dependências externas, ambas por CDN: **Supabase JS** (autenticação e sincronização) e as fontes **IBM Plex Sans/Mono** (Google Fonts). Se as fontes não carregarem, o app usa as do sistema; sem o Supabase, não é possível entrar.
+Os scripts são carregados em sequência pelo `index.html`. Dependências externas, ambas por CDN: **Supabase JS** (autenticação e sincronização) e as fontes **Barlow** e **Barlow Condensed** (Google Fonts). Se as fontes não carregarem, o app usa as do sistema; sem o Supabase, não é possível entrar.
 
 ## Supabase
 

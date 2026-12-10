@@ -93,8 +93,8 @@ function renderShell(){
       (syncStatus === "not-configured" ? '<div class="aa-banner">Sincronização com a nuvem não configurada — dados salvos só neste navegador.</div>' : "") +
       '<header class="aa-topbar">' +
         '<div class="aa-topbar-title">' +
-          '<p class="aa-mono">'+formatKickerDate(today)+'</p>' +
           '<h1>'+viewTitle()+'</h1>' +
+          '<span class="aa-mono aa-topbar-week">Semana '+isoWeekNumber(today)+'</span>' +
         '</div>' +
         '<div class="aa-topbar-actions">' +
         '<button type="button" class="aa-cmd-trigger" data-action="open-command" aria-label="Buscar ou criar tarefa (Ctrl+K)">'+ICONS.search+'<span class="aa-cmd-trigger-label">Buscar ou criar</span><kbd class="aa-kbd">Ctrl K</kbd></button>' +

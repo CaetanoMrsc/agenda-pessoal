@@ -33,7 +33,7 @@ var state = {
   dayModal: null, // { date } — painel do dia aberto no calendário
   focusSessions: [], // sessões de Pomodoro concluídas (features/focus.js)
   habits: [], // hábitos diários (features/focus.js)
-  accentColor: "amber"
+  accentColor: DEFAULT_ACCENT
 };
 
 /* Categorias arquivadas (archived: true) saem das listas de escolha e dos filtros,
@@ -55,6 +55,9 @@ function saveFinTransactions(){ persist("agenda-fin-transactions", state.finTran
 function saveNotes(){ persist("agenda-notes", state.notes); }
 function saveUserHolidays(){ persist("agenda-holidays", state.userHolidays); }
 function saveDashboardDismissedHolidays(){ persist("agenda-dashboard-holiday-dismissals", state.dashboardDismissedHolidays); }
+// Tema Mile High (dez/2026): a cor de destaque antiga vira o laranja Broncos uma vez por conta.
+function accentMigrated(){ try { return localStorage.getItem("agenda-device-accent-mh:" + (currentUser ? currentUser.id : "local")) === "1"; } catch(e){ return false; } }
+function markAccentMigrated(){ try { localStorage.setItem("agenda-device-accent-mh:" + (currentUser ? currentUser.id : "local"), "1"); } catch(e){} }
 function saveAccentColor(){ persist("agenda-accent-color", state.accentColor); }
 function saveCourses(){ persist("agenda-courses", state.courses); }
 function saveFocusSessions(){ persist("agenda-focus-sessions", state.focusSessions); }
@@ -90,7 +93,7 @@ function resetAccountState(){
   state.focusSessions = [];
   state.habits = [];
   if (typeof suspendFocusTimer === "function") suspendFocusTimer();
-  state.accentColor = "amber";
+  state.accentColor = DEFAULT_ACCENT;
   state.modal = null;
   state.finModal = null;
   state.holidayModal = null;
@@ -170,7 +173,7 @@ async function initApp(){
       loadData("agenda-fin-transactions", []),
       loadData("agenda-fin-categories", FIN_DEFAULT_CATEGORIES),
       loadData("agenda-notes", []),
-      loadData("agenda-accent-color", "amber"),
+      loadData("agenda-accent-color", DEFAULT_ACCENT),
       loadData("agenda-holidays", []),
       loadData("agenda-dashboard-holiday-dismissals", []),
       loadData("agenda-courses", []),
@@ -184,12 +187,17 @@ async function initApp(){
     state.finTransactions = validRecords(r[3]);
     state.finCategories = cloneCategories(r[4], FIN_DEFAULT_CATEGORIES);
     state.notes = validRecords(r[5]);
-    state.accentColor = ACCENT_PRESETS[r[6]] ? r[6] : "amber";
+    state.accentColor = ACCENT_PRESETS[r[6]] ? r[6] : DEFAULT_ACCENT;
     state.userHolidays = validRecords(r[7]);
     state.dashboardDismissedHolidays = Array.isArray(r[8]) ? r[8].filter(function(key){ return typeof key === "string"; }) : [];
     state.courses = validCourses(r[9]);
     state.focusSessions = validFocusSessions(r[10]);
     state.habits = validHabits(r[11]);
+    if (state.accentColor !== DEFAULT_ACCENT && r[6] !== DEFAULT_ACCENT && ["amber", "graphite"].indexOf(state.accentColor) !== -1 && !accentMigrated()) {
+      state.accentColor = DEFAULT_ACCENT;
+      saveAccentColor();
+    }
+    markAccentMigrated();
     var migrated = false;
     state.notes.forEach(function(n, i){
       if (n.x === undefined || n.x === null) {
@@ -288,7 +296,7 @@ function subscribeRealtime(userId){
           notesDirtyFromRemote = true;
         }
       }
-      else if (key === "agenda-accent-color" && value != null) { state.accentColor = ACCENT_PRESETS[value] ? value : "amber"; save(key, state.accentColor); }
+      else if (key === "agenda-accent-color" && value != null) { state.accentColor = ACCENT_PRESETS[value] ? value : DEFAULT_ACCENT; save(key, state.accentColor); }
       else if (key === "agenda-holidays") { state.userHolidays = validRecords(value); save(key, state.userHolidays); }
       else if (key === "agenda-dashboard-holiday-dismissals") { state.dashboardDismissedHolidays = Array.isArray(value) ? value.filter(function(item){ return typeof item === "string"; }) : []; save(key, state.dashboardDismissedHolidays); }
       else if (key === "agenda-courses") { state.courses = validCourses(value); save(key, state.courses); ensureCourseCategories(false); }

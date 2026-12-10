@@ -16,7 +16,9 @@ var NOTE_COLOR_NAMES = [
   "Terracota", "Coral", "Lavanda", "Índigo claro", "Turquesa", "Menta",
   "Areia", "Salmão", "Cinza azulado", "Cinza", "Sálvia", "Rosa antigo"
 ];
+var DEFAULT_ACCENT = "broncos";
 var ACCENT_PRESETS = {
+  broncos: { light: "#FB4F14", dark: "#FF6A33" },
   amber:  { light: "#9A5B00", dark: "#E3A13B" },
   graphite: { light: "#16181B", dark: "#E7E9EC" },
   blue:   { light: "#007AFF", dark: "#0A84FF" },
@@ -34,11 +36,11 @@ function hexToRgba(hex, alpha){
   return "rgba("+r+","+g+","+b+","+alpha+")";
 }
 var ACCENT_LABELS = {
-  amber: "Âmbar", graphite: "Grafite", blue: "Azul", indigo: "Índigo", purple: "Roxo",
+  broncos: "Broncos", amber: "Âmbar", graphite: "Grafite", blue: "Azul", indigo: "Índigo", purple: "Roxo",
   pink: "Rosa", red: "Vermelho", orange: "Laranja", green: "Verde", teal: "Turquesa"
 };
 function accentHex(key){
-  var preset = ACCENT_PRESETS[key] || ACCENT_PRESETS.amber;
+  var preset = ACCENT_PRESETS[key] || ACCENT_PRESETS[DEFAULT_ACCENT];
   return state.theme === "dark" ? preset.dark : preset.light;
 }
 // Escolhe texto claro ou escuro sobre a cor de destaque (luminância relativa WCAG).
@@ -49,7 +51,7 @@ function readableTextOn(hex){
     return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
   });
   var lum = 0.2126*lin[0] + 0.7152*lin[1] + 0.0722*lin[2];
-  return (lum + 0.05) / 0.05 > 1.05 / (lum + 0.05) ? "#14110B" : "#FFFFFF";
+  return (lum + 0.05) / 0.05 > 1.05 / (lum + 0.05) ? "#0B1F3A" : "#FFFFFF";
 }
 function applyAccentColor(){
   var hex = accentHex(state.accentColor);
@@ -65,6 +67,7 @@ function uiColor(color){
   if (typeof color !== "string" || !/^#[0-9a-fA-F]{6}$/.test(color)) return color;
   var dark = state.theme === "dark";
   var key = (dark ? "d" : "l") + color;
+  // Fundo do tema Mile High: claro #F1F4F8, escuro #0A1628.
   if (uiColorCache[key]) return uiColorCache[key];
   var r = parseInt(color.slice(1, 3), 16) / 255, g = parseInt(color.slice(3, 5), 16) / 255, b = parseInt(color.slice(5, 7), 16) / 255;
   var max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, h = 0, s = 0;
