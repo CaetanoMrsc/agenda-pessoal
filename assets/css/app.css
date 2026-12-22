@@ -102,7 +102,10 @@ button:disabled { cursor: default; }
 
 /* ---------------- Estrutura ---------------- */
 /* O app ocupa exatamente a janela: o menu fica parado e só o conteúdo rola. */
-#app { display: flex; height: 100vh; height: 100dvh; overflow: hidden; }
+#app { display: flex; height: 100vh; height: 100dvh; overflow: hidden; padding-top: env(safe-area-inset-top); }
+/* App instalado no iPhone: o conteúdo começa abaixo do relógio e da bateria, e uma
+   faixa da cor do fundo fica atrás deles enquanto a página rola. */
+body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; z-index: 45; height: env(safe-area-inset-top); background: var(--bg); pointer-events: none; }
 
 .aa-loading {
   flex: 1; min-height: 100vh; display: flex; align-items: center; justify-content: center;
@@ -713,6 +716,15 @@ html.aa-cal-dragging, html.aa-cal-dragging * { cursor: grabbing !important; user
 }
 .aa-day-modal-list .aa-tl-game { margin-left: 0; padding-left: 4px; border-bottom: 1px solid var(--line); border-radius: 0; }
 .aa-cal-more { font-size: 11px; color: var(--muted); padding-left: 2px; }
+/* Celular: pontinhos no lugar dos nomes e a lista do dia escolhido embaixo do mês. */
+.aa-cal-marks, .aa-cal-daylist { display: none; }
+.aa-cal-mark { width: 6px; height: 6px; flex-shrink: 0; border-radius: 50%; background: var(--mark, var(--line-strong)); }
+.aa-cal-mark.done { opacity: 0.35; }
+.aa-cal-mark-more { font-size: 9px; font-weight: 600; line-height: 6px; color: var(--muted); }
+.aa-cal-daylist-head { display: flex; flex-direction: column; gap: 4px; padding: 0 2px 12px; }
+.aa-cal-daylist-head h3 { margin: 0; font-size: 17px; font-weight: 600; }
+.aa-cal-daylist .aa-day-modal-list { overflow: visible; }
+.aa-cal-daylist-add { display: block; margin-top: 12px; padding: 6px 2px; }
 
 /* ---------------- Notas ---------------- */
 .aa-notes-canvas { position: relative; width: 100%; }
@@ -991,14 +1003,14 @@ html.aa-cal-dragging, html.aa-cal-dragging * { cursor: grabbing !important; user
   .aa-settings-panel { left: auto; right: 4px; width: 240px; bottom: calc(100% + 8px); }
   .aa-sync-dot { position: absolute; top: 8px; right: 12px; }
 
-  .aa-topbar { padding: calc(20px + env(safe-area-inset-top)) 16px 14px; align-items: center; }
+  .aa-topbar { padding: 20px 16px 14px; align-items: center; }
   .aa-topbar h1 { font-size: 24px; }
   .aa-add-btn { width: 44px; min-width: 0; height: 44px; padding: 0; }
   .aa-add-btn .aa-icon { width: 18px; height: 18px; }
   .aa-add-btn-label { display: none; }
   .aa-cmd-trigger { width: 44px; height: 44px; padding: 0; justify-content: center; }
   .aa-cmd-trigger-label, .aa-cmd-trigger .aa-kbd { display: none; }
-  .aa-cmd-overlay { padding-top: 16px; }
+  .aa-cmd-overlay { padding-top: max(16px, env(safe-area-inset-top)); }
   .aa-cmd-kind { width: auto; }
   .aa-cmd-example { flex-direction: column; gap: 2px; }
   .aa-toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
@@ -1034,12 +1046,16 @@ html.aa-cal-dragging, html.aa-cal-dragging * { cursor: grabbing !important; user
   .aa-category-filter-menu { width: 100%; max-width: none; }
   .aa-task-filter-manager { margin-left: 0; }
 
-  .aa-cal-cell { min-height: 66px; padding: 4px 3px 3px; }
-  .aa-cal-weekday { padding: 8px 0; font-size: 9px; letter-spacing: 0.04em; }
-  .aa-cal-daynum { width: 20px; height: 20px; font-size: 11px; }
-  .aa-cal-chip, .aa-cal-holiday, .aa-cal-game { font-size: 9.5px; padding: 1px 3px; }
+  .aa-cal-cell { min-height: 52px; padding: 6px 2px 5px; align-items: center; }
+  .aa-cal-cell.selected { background: var(--accent-soft); }
+  .aa-cal-cell.selected .aa-cal-daynum:not(.today) { box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .aa-cal-weekday { padding: 8px 0; font-size: 10px; letter-spacing: 0.04em; }
+  .aa-cal-daynum { width: 26px; height: 26px; font-size: 13px; border-radius: 50%; }
+  .aa-cal-tasks { display: none; }
+  .aa-cal-marks { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 3px; max-width: 36px; margin-top: 5px; }
+  .aa-cal-daylist { display: block; margin-top: 20px; }
 
-  .aa-modal-overlay { padding: 12px; align-items: flex-start; overflow-y: auto; }
+  .aa-modal-overlay { padding: max(12px, env(safe-area-inset-top)) 12px 12px; align-items: flex-start; overflow-y: auto; }
   .aa-dialog-overlay { align-items: center; }
   .aa-dialog-btn { min-height: 42px; }
   .aa-modal { --modal-pad: 18px; max-width: none; max-height: calc(100dvh - 24px); overflow-y: auto; }

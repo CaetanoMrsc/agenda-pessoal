@@ -50,6 +50,10 @@ document.addEventListener("click", function(e){
     else openModal(null, state.view === "calendar" ? null : today);
   } else if (action === "add-on-day") {
     if (e.target.closest('[data-stop="1"]')) return;
+    // No celular o toque só escolhe o dia: a lista dele aparece embaixo do mês.
+    if (window.matchMedia("(max-width: 760px)").matches) { state.calSelected = el.getAttribute("data-date"); renderContent(); return; }
+    openDayModal(el.getAttribute("data-date"));
+  } else if (action === "open-day-panel") {
     openDayModal(el.getAttribute("data-date"));
   } else if (action === "open-holiday-modal") {
     openHolidayModal(null);

@@ -41,6 +41,11 @@ function calendarHTML(){
   var gamesByDate = {};
   nflGamesBetween(toISO(new Date(y, m, 1)), toISO(new Date(y, m + 1, 0))).forEach(function(g){ gamesByDate[g.date] = g; });
 
+  // Dia escolhido (no celular a lista dele aparece embaixo do mês): o tocado, senão hoje, senão o dia 1.
+  var monthKey = y+"-"+pad(m+1);
+  var selected = state.calSelected && state.calSelected.slice(0, 7) === monthKey ? state.calSelected
+    : today.slice(0, 7) === monthKey ? today : monthKey+"-01";
+
   var grid = WEEKDAYS.map(function(w){ return '<div class="aa-cal-weekday">'+w+'</div>'; }).join("");
   grid += cells.map(function(c){
     var dayTasks = c.iso ? (tasksByDate[c.iso] || []) : [];
@@ -60,10 +65,17 @@ function calendarHTML(){
       escapeHtml(NFL_TEAM.name+" "+nflMatchup(game)) +
       (game.state === "post" ? nflBadgeHTML(game, false) : game.state === "in" ? ' <span class="aa-cal-game-result">ao vivo</span>' : '') +
     '</span>' : "";
+    // Versão do celular: um pontinho por item, na cor dele (até 5).
+    var marks = dayHolidays.map(function(h){ return { color: h.id ? "var(--accent)" : "var(--line-strong)" }; })
+      .concat(game ? [{ color: "var(--nfl, #FB4F14)" }] : [])
+      .concat(dayTasks.map(function(t){ return { color: uiColor(catById(t.category).color), done: t.done }; }));
+    var marksHTML = marks.slice(0, 5).map(function(mk){ return '<span class="aa-cal-mark'+(mk.done ? " done" : "")+'" style="--mark:'+mk.color+'"></span>'; }).join("") +
+      (marks.length > 5 ? '<span class="aa-cal-mark-more">+</span>' : "");
     return (
-      '<div class="aa-cal-cell '+(c.outside?"outside":"")+'" '+(c.iso ? 'data-action="add-on-day" data-date="'+c.iso+'"' : "")+'>' +
+      '<div class="aa-cal-cell '+(c.outside?"outside":"")+(c.iso && c.iso === selected ? " selected" : "")+'" '+(c.iso ? 'data-action="add-on-day" data-date="'+c.iso+'"' : "")+'>' +
         '<span class="aa-cal-daynum '+(c.iso===today?"today":"")+'">'+c.day+'</span>' +
         '<div class="aa-cal-tasks">'+holidayChips+gameChip+chips+more+'</div>' +
+        (marks.length ? '<div class="aa-cal-marks" aria-hidden="true">'+marksHTML+'</div>' : '') +
       '</div>'
     );
   }).join("");
@@ -79,8 +91,19 @@ function calendarHTML(){
         '<button type="button" class="aa-seg-btn aa-seg-icon" data-action="next-month" aria-label="Próximo mês">'+ICONS.right+'</button>' +
       '</div>' +
     '</div>' +
-    '<div class="aa-cal-grid">'+grid+'</div>'
+    '<div class="aa-cal-grid">'+grid+'</div>' +
+    calendarDayListHTML(selected)
   );
+}
+// Lista do dia escolhido, embaixo do mês (só aparece no celular).
+function calendarDayListHTML(iso){
+  var title = formatLongDate(iso);
+  return '<section class="aa-cal-daylist" aria-label="Dia escolhido">' +
+    '<div class="aa-cal-daylist-head"><h3>'+escapeHtml(title.charAt(0).toUpperCase() + title.slice(1))+'</h3>' +
+      '<span class="aa-mono aa-muted">'+dayModalSummary(iso)+'</span></div>' +
+    '<div class="aa-day-modal-list">'+dayModalListHTML(iso)+'</div>' +
+    '<button type="button" class="aa-text-btn aa-mono aa-cal-daylist-add" data-action="open-day-panel" data-date="'+iso+'">+ Adicionar neste dia</button>' +
+  '</section>';
 }
 
 

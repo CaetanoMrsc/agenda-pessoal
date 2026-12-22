@@ -4,7 +4,7 @@
    versão velha depois de um deploy; a cópia guardada só é usada sem internet.
    Biblioteca do Supabase e fontes (CDN): usa a cópia guardada e atualiza por trás.
    Dados (Supabase, ESPN) não passam por aqui: vão sempre direto para a rede. */
-var CACHE = "agenda-v1";
+var CACHE = "agenda-v2";
 var CDN_HOSTS = ["cdn.jsdelivr.net", "fonts.googleapis.com", "fonts.gstatic.com"];
 
 self.addEventListener("install", function(event){
@@ -26,7 +26,9 @@ self.addEventListener("fetch", function(event){
 
   if (url.origin === self.location.origin) {
     event.respondWith(
-      fetch(request).then(function(response){
+      // no-cache: confere com o servidor a cada vez (resposta curta se nada mudou), em vez de
+      // usar a cópia do navegador, que no GitHub Pages pode ficar até 10 minutos desatualizada.
+      fetch(request, { cache: "no-cache" }).then(function(response){
         if (response.ok) { var copy = response.clone(); caches.open(CACHE).then(function(cache){ cache.put(request, copy); }); }
         return response;
       }).catch(function(){
