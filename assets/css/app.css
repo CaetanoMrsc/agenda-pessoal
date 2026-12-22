@@ -69,6 +69,8 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
 html, body { margin: 0; padding: 0; }
 body {
+  /* Nas laterais do iPhone deitado (notch), o conteúdo não fica embaixo da câmera. */
+  padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);
   font-family: var(--f-sans);
   font-variant-numeric: tabular-nums;
   color: var(--text);
@@ -970,7 +972,8 @@ html.aa-cal-dragging, html.aa-cal-dragging * { cursor: grabbing !important; user
 
   .aa-sidebar {
     position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 40; width: 100%; height: auto;
-    flex-direction: row; align-items: stretch; padding: 4px 4px calc(6px + env(safe-area-inset-bottom));
+    flex-direction: row; align-items: stretch;
+    padding: 4px calc(4px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(4px + env(safe-area-inset-left));
     border-right: none; border-top: 1px solid var(--side-line); background: var(--side-bg);
   }
   .aa-brand, .aa-nav-count { display: none; }
@@ -988,7 +991,7 @@ html.aa-cal-dragging, html.aa-cal-dragging * { cursor: grabbing !important; user
   .aa-settings-panel { left: auto; right: 4px; width: 240px; bottom: calc(100% + 8px); }
   .aa-sync-dot { position: absolute; top: 8px; right: 12px; }
 
-  .aa-topbar { padding: 20px 16px 14px; align-items: center; }
+  .aa-topbar { padding: calc(20px + env(safe-area-inset-top)) 16px 14px; align-items: center; }
   .aa-topbar h1 { font-size: 24px; }
   .aa-add-btn { width: 44px; min-width: 0; height: 44px; padding: 0; }
   .aa-add-btn .aa-icon { width: 18px; height: 18px; }

@@ -46,6 +46,9 @@ Cadastre cada disciplina com nome, cor, horários das aulas (dia, início, fim e
 ### Importar extrato (CSV)
 Em Finanças, "Importar CSV" abre o arquivo exportado pelo banco. O separador, o cabeçalho e as colunas de data, descrição e valor são descobertos automaticamente (inclusive crédito e débito em colunas separadas). A prévia permite desmarcar linhas, trocar a categoria de cada uma e **inverter os sinais** (faturas de cartão trazem os gastos como valores positivos). Lançamentos que já existem na agenda vêm desmarcados, e a categoria é sugerida a partir de transações anteriores com a mesma descrição. O arquivo é lido só no navegador.
 
+### App no celular (PWA)
+Com a agenda publicada em **https**, ela pode ser instalada como app. No iPhone: abra no Safari, toque em **Compartilhar → Adicionar à Tela de Início**. No Android: menu do Chrome → **Instalar app**. Ela abre em tela cheia, com o ícone "CM", e a barra de status acompanha o tema claro/escuro. No iPhone, o app instalado guarda os dados separado do Safari: é preciso entrar com e-mail e senha uma vez dentro dele. O service worker (`sw.js`) busca os arquivos do site sempre na rede primeiro (um deploy novo aparece na hora) e só usa a cópia guardada sem internet; os dados do Supabase nunca passam por ele.
+
 ### Outras ações
 - **Arquivar categorias**: no gerenciador de categorias (de tarefas ou de finanças), o ícone de caixa ao lado da lixeira arquiva a categoria. Ela sai da lista principal, dos seletores e dos filtros, mas as tarefas e transações que já a usam continuam com ela. As arquivadas ficam no link discreto "Arquivadas" no fim do gerenciador, de onde dá para desarquivar ou excluir. Categorias de disciplinas não podem ser arquivadas.
 - **Arrastar**: no Calendário, segure uma tarefa e arraste até outro dia; no Painel, arraste entre "Sem data", "Hoje" e os dias de "Próximos 14 dias". No celular, segure o dedo por um instante antes de arrastar. **Esc** cancela e o aviso no rodapé oferece **Desfazer**.
@@ -60,6 +63,7 @@ Em Finanças, "Importar CSV" abre o arquivo exportado pelo banco. O separador, o
 ## Organização do projeto
 
 - `index.html`: ponto de entrada e ordem de carregamento dos scripts.
+- `manifest.webmanifest`, `sw.js` e `assets/icons/`: o que torna a agenda instalável como app (nome, ícones e funcionamento sem internet).
 - `assets/css/app.css`: todos os estilos, incluindo a versão para celular e as animações.
 - `assets/js/app.js`: inicialização e atualização da data ao voltar para a aba.
 - `assets/js/core/`: constantes (cores, presets de destaque, ícones, monograma `BRAND_INITIALS`) e funções auxiliares de data, formatação e sanitização.
