@@ -48,20 +48,22 @@ function renderShell(){
   });
   app.insertAdjacentHTML("afterbegin",
     '<div class="aa-sidebar">' +
-      '<div class="aa-brand" title="'+formatLongDate(today)+'">' +
+      // No computador, o logo é o botão do Painel; no celular, o Painel é o primeiro item da barra.
+      '<button type="button" class="aa-brand'+(state.view === "dashboard" ? " active" : "")+'" data-action="set-view" data-view="dashboard" aria-label="Painel" title="Ir para o Painel"'+(state.view === "dashboard" ? ' aria-current="page"' : '')+'>' +
         '<span class="aa-brand-mark" aria-hidden="true">' +
           '<span class="aa-brand-initials">'+BRAND_INITIALS+'</span>' +
-          '<span class="aa-brand-day">'+pad(fromISO(today).getDate())+'</span>' +
+          '<span class="aa-brand-home">'+ICONS.home+'</span>' +
         '</span>Agenda' +
-      '</div>' +
+      '</button>' +
+      // Em ordem alfabética (fora o Painel).
       '<nav class="aa-nav" aria-label="Principal">' +
         navBtn("dashboard","dashboard","Painel") +
         navBtn("calendar","calendar","Calendário") +
         navBtn("college","school","Faculdade") +
         navBtn("finance","wallet","Finanças") +
+        navBtn("focus","timer","Foco") +
         navBtn("notes","notes","Notas") +
         navBtn("tasks","tasks","Tarefas") +
-        navBtn("focus","timer","Foco") +
         navBtn("training","training","Treino") +
       '</nav>' +
       '<div class="aa-settings">' +
@@ -73,7 +75,7 @@ function renderShell(){
         '</button>' +
         (settingsOpen ? '<div class="aa-settings-panel">' +
           '<nav class="aa-more-nav" aria-label="Mais telas">' +
-            moreBtn("training","training","Treino") + moreBtn("college","school","Faculdade") + moreBtn("notes","notes","Notas") + moreBtn("finance","wallet","Finanças") +
+            moreBtn("college","school","Faculdade") + moreBtn("finance","wallet","Finanças") + moreBtn("notes","notes","Notas") + moreBtn("training","training","Treino") +
           '</nav>' +
           '<button class="aa-settings-item" data-action="toggle-theme">' +
             '<span class="aa-settings-item-icon">'+(state.theme==="light" ? ICONS.moon : ICONS.sun)+'</span>' +

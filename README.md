@@ -64,7 +64,7 @@ Com a agenda publicada em **https**, ela pode ser instalada como app. No iPhone:
 - **Modais**: **Ctrl+Enter** salva de qualquer campo; **Esc** fecha uma camada por vez (primeiro o gerenciador de categorias, depois o modal).
 - **Concluir**: clique na caixa ou aperte Enter com a linha selecionada. Nas listas de pendentes, a tarefa some depois de um instante, o que dá tempo de desmarcar.
 - **Adição rápida**: os campos "Adicionar…" no fim das colunas do Painel criam a tarefa com Enter e mantêm o cursor no campo para a próxima.
-- **Visual**: tema "Mile High", em azul-marinho e laranja do Denver Broncos, com Barlow no texto e Barlow Condensed nos rótulos, em versão clara e escura. A data completa aparece uma vez só, na coluna Hoje do Painel; o topo de cada tela mostra o título e a semana, e o monograma do menu mostra o dia ao passar o mouse.
+- **Visual**: tema "Mile High", em azul-marinho e laranja do Denver Broncos, com Barlow no texto e Barlow Condensed nos rótulos, em versão clara e escura. A data completa aparece uma vez só, na coluna Hoje do Painel; o topo de cada tela mostra o título e a semana, e o monograma do menu leva ao Painel (vira uma casa ao passar o mouse). As outras telas ficam em ordem alfabética.
 - **Barra do celular**: Painel, Calendário, Tarefas, Foco e Mais. O "Mais" abre Treino, Faculdade, Notas, Finanças e as opções. No computador, o menu lateral mostra todas as telas.
 - **Opções** (rodapé do menu; no celular, dentro do "Mais"): tema claro ou escuro, cor de destaque, status da sincronização e sair. Um ponto vermelho no botão avisa quando a nuvem não responde. O tema escolhido fica lembrado no aparelho e já vale na tela de login.
 

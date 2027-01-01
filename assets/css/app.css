@@ -117,19 +117,30 @@ body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; z-index:
   display: flex; flex-direction: column; padding: 24px 0 14px;
   border-right: 1px solid var(--side-line); background: var(--side-bg); color: var(--side-text);
 }
-.aa-brand { display: flex; align-items: center; gap: 10px; padding: 0 24px 22px; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
-/* Monograma que vira o dia de hoje ao passar o mouse */
-.aa-brand { cursor: default; }
+/* Logo: leva ao Painel; o monograma vira uma casa ao passar o mouse */
+.aa-brand {
+  display: flex; align-items: center; gap: 10px; width: 100%; margin: -6px 0 16px; padding: 6px 24px 6px 22px;
+  border: none; border-left: 2px solid transparent; background: transparent; color: inherit;
+  font-size: 16px; font-weight: 700; letter-spacing: -0.01em; text-align: left;
+}
+.aa-brand.active { border-left-color: var(--accent); }
+.aa-nav-btn[data-view="dashboard"] { display: none; } /* só na barra do celular */
 .aa-brand-mark {
   display: grid; place-items: center; width: 30px; height: 30px; flex-shrink: 0;
   border: none; border-radius: 6px; background: var(--accent); color: var(--on-accent);
   font-family: var(--f-mono); font-size: 12.5px; font-weight: 500; letter-spacing: 0.02em; line-height: 1;
   overflow: hidden; transition: border-color 0.18s ease;
 }
-.aa-brand-initials, .aa-brand-day { grid-area: 1 / 1; transition: opacity 0.18s ease, transform 0.18s ease; }
-.aa-brand-day { font-size: 15px; font-weight: 700; color: var(--on-accent); opacity: 0; transform: translateY(6px); }
-.aa-brand:hover .aa-brand-initials { opacity: 0; transform: translateY(-6px); }
-.aa-brand:hover .aa-brand-day { opacity: 1; transform: none; }
+.aa-brand-initials, .aa-brand-home { grid-area: 1 / 1; transition: opacity 0.18s ease, transform 0.18s ease; }
+.aa-brand-home { display: grid; opacity: 0; transform: translateY(6px); }
+.aa-brand-home .aa-icon { width: 17px; height: 17px; }
+.aa-brand:hover .aa-brand-initials, .aa-brand:focus-visible .aa-brand-initials { opacity: 0; transform: translateY(-6px); }
+.aa-brand:hover .aa-brand-home, .aa-brand:focus-visible .aa-brand-home { opacity: 1; transform: none; }
+/* Em tela de toque não há mouse: a casa aparece sempre que se está fora do Painel. */
+@media (hover: none) {
+  .aa-brand:not(.active) .aa-brand-initials { opacity: 0; }
+  .aa-brand:not(.active) .aa-brand-home { opacity: 1; transform: none; }
+}
 .aa-nav { display: flex; flex-direction: column; }
 .aa-nav-btn {
   display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 24px 0 22px;
@@ -996,6 +1007,8 @@ html.aa-cal-dragging, html.aa-cal-dragging * { cursor: grabbing !important; user
     border-left: none; border-top: 2px solid transparent; font-size: 12px;
   }
   .aa-nav-btn .aa-icon { display: block; width: 22px; height: 22px; }
+  .aa-nav-btn[data-view="dashboard"] { display: flex; }
+  .aa-nav-btn[data-view="focus"] { order: 1; } /* a barra mantém Tarefas antes de Foco */
   /* Cinco itens: as outras telas ficam no painel do "Mais" (MORE_VIEWS, shell.js) */
   .aa-nav-btn[data-view="training"], .aa-nav-btn[data-view="college"], .aa-nav-btn[data-view="notes"], .aa-nav-btn[data-view="finance"], .aa-settings-label { display: none; }
   .aa-nav-btn .aa-label { flex: none; }
