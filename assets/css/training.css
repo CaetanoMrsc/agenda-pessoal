@@ -138,10 +138,43 @@
 .aa-tr-row.head .aa-tr-row-main { min-height: 32px; font-size: inherit; }
 .aa-tr-row.head .aa-tr-row-main > :nth-child(n+3) { font-size: inherit; }
 
+/* O que vem agora: próximo treino, previsões e dicas */
+.aa-tr-next-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; width: 100%; padding: 13px 0; border: none; border-bottom: 1px solid var(--line); background: transparent; text-align: left; font-size: 14.5px; }
+.aa-tr-next-line .aa-mono { color: var(--muted); }
+.aa-tr-next-line strong { font-weight: 600; }
+.aa-tr-next-line:hover strong { color: var(--accent); }
+.aa-tr-coach-section { outline: none; scroll-margin-top: 20px; }
+.aa-tr-coach { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); border-bottom: 1px solid var(--line); }
+.aa-tr-coach-col { min-width: 0; padding: 18px 26px 24px; border-right: 1px solid var(--line); }
+.aa-tr-coach-col:first-child { padding-left: 0; }
+.aa-tr-coach-col:last-child { padding-right: 0; border-right: none; }
+.aa-tr-coach h3 { margin: 0 0 14px; color: var(--muted); }
+.aa-tr-coach p { margin: 12px 0 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.aa-tr-coach p strong { color: var(--text); font-weight: 600; }
+.aa-tr-coach .aa-tr-coach-title { margin: 0 0 14px; font-family: var(--f-mono); font-size: 32px; font-weight: 700; line-height: 1; color: var(--text); }
+.aa-tr-coach dl { margin: 0; }
+.aa-tr-coach dl > div { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14.5px; line-height: 1.4; }
+.aa-tr-coach dt { color: var(--muted); }
+.aa-tr-coach dd { margin: 0; font-weight: 500; }
+.aa-tr-races { width: 100%; border-collapse: collapse; }
+.aa-tr-races th, .aa-tr-races td { padding: 8px 0; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; font-size: 13.5px; }
+.aa-tr-races th { text-align: left; font-size: 14.5px; font-weight: 500; }
+.aa-tr-races small { margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--muted); }
+.aa-tr-races td:nth-child(2) { padding-right: 16px; font-family: var(--f-mono); font-size: 24px; font-weight: 600; line-height: 1; }
+.aa-tr-coach .aa-tr-coach-note { font-size: 12.5px; }
+.aa-tr-tips { margin: 0; padding: 0; list-style: none; }
+.aa-tr-tips li { padding: 12px 0; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.5; color: var(--muted); }
+.aa-tr-tips li:first-child { padding-top: 0; border-top: none; }
+.aa-tr-tips strong { display: block; margin-bottom: 3px; font-size: 15px; font-weight: 600; color: var(--text); }
+.aa-tr-coach-foot { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); }
+
 @media (max-width: 1100px) {
   .aa-tr-detail { grid-template-columns: minmax(0, 1fr); gap: 32px; }
 }
 @media (max-width: 760px) {
+  .aa-tr-coach { grid-template-columns: minmax(0, 1fr); }
+  .aa-tr-coach-col, .aa-tr-coach-col:first-child, .aa-tr-coach-col:last-child { padding: 18px 0 20px; border-right: none; border-bottom: 1px solid var(--line); }
+  .aa-tr-coach-col:last-child { border-bottom: none; }
   .aa-tr { --tr-gutter: 40px; }
   .aa-tr-empty dl > div { grid-template-columns: minmax(0, 1fr); }
   .aa-tr-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }

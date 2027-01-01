@@ -307,6 +307,10 @@ document.addEventListener("click", function(e){
   else if (action === "training-edit") openTrainingDialog(el.getAttribute("data-id"));
   else if (action === "training-delete") deleteWorkout(el.getAttribute("data-id"));
   else if (action === "training-close") closeTrainingDialog();
+  else if (action === "training-next") {
+    var coach = document.getElementById("training-coach");
+    if (coach) { coach.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" }); coach.focus({ preventScroll: true }); }
+  }
   else if (action === "training-save") saveTrainingDialog();
   else if (action === "training-manual" && trainingDialog) {
     trainingDialog.workout = { source: "manual", type: "Corrida ao ar livre", date: today, series: {}, zones: [], splits: [], route: null };

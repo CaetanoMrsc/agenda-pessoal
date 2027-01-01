@@ -240,6 +240,19 @@ function trvEffectHTML(w){
 }
 
 /* ---------------- Leituras: só contas em cima dos dados ---------------- */
+// Caminhadas no meio de uma corrida, pela queda da cadência; null quando não dá para saber.
+function trvWalks(w){
+  var cadence = w.series && w.series.cadence;
+  if (!cadence || !(w.cadence >= TRAINING_WALK_CADENCE + 10) || !w.duration) return null;
+  var out = { spells: 0, seconds: 0, firstAt: null }, walking = false, slot = w.duration / cadence.length;
+  cadence.forEach(function(c, i){
+    if (c == null) return;
+    var walk = c < TRAINING_WALK_CADENCE;
+    if (walk) { out.seconds += slot; if (!walking) out.spells++; if (out.firstAt == null) out.firstAt = i * slot; }
+    walking = walk;
+  });
+  return out;
+}
 function trvReadings(w, list){
   var out = [], zones = w.zones || [], splits = w.splits || [];
   var total = zones.reduce(function(sum, z){ return sum + (z || 0); }, 0);
@@ -252,17 +265,8 @@ function trvReadings(w, list){
     var best = Math.min.apply(null, splits), worst = Math.max.apply(null, splits);
     out.push(best === worst ? ["0 s", "de diferença entre os quilômetros."] : [trvSpan(worst - best), "separam o km mais rápido (" + (splits.indexOf(best) + 1) + "º, " + trvPace(best) + ") do mais lento (" + (splits.indexOf(worst) + 1) + "º, " + trvPace(worst) + ")."]);
   }
-  var cadence = w.series && w.series.cadence;
-  if (cadence && w.cadence >= TRAINING_WALK_CADENCE + 10 && w.duration) {
-    var spells = 0, points = 0, walking = false;
-    cadence.forEach(function(c){
-      if (c == null) return;
-      var walk = c < TRAINING_WALK_CADENCE;
-      if (walk) { points++; if (!walking) spells++; }
-      walking = walk;
-    });
-    out.push(spells ? [String(spells), (spells === 1 ? "trecho" : "trechos") + " caminhando, pela queda da cadência: cerca de " + trvSpan(points / cadence.length * w.duration) + " no total."] : ["Sem pausa", "A cadência não caiu para caminhada em nenhum momento."]);
-  }
+  var walks = trvWalks(w);
+  if (walks) out.push(walks.spells ? [String(walks.spells), (walks.spells === 1 ? "trecho" : "trechos") + " caminhando, pela queda da cadência: cerca de " + trvSpan(walks.seconds) + " no total."] : ["Sem pausa", "A cadência não caiu para caminhada em nenhum momento."]);
   var efficiency = trvEfficiency(w);
   if (efficiency) {
     var others = list.filter(function(x){ return x.id !== w.id && trvType(x) === trvType(w) && trvEfficiency(x); });
@@ -274,6 +278,30 @@ function trvReadings(w, list){
 function trvReadingsHTML(w, list){
   var items = trvReadings(w, list);
   return items.length ? '<section class="aa-tr-readings" aria-label="Leituras do treino">' + items.map(function(r){ return '<p><strong>'+escapeHtml(r[0])+'</strong>'+escapeHtml(r[1])+'</p>'; }).join("") + '</section>' : "";
+}
+
+/* ---------------- O que vem agora (contas em features/training-coach.js) ---------------- */
+function trvNextLineHTML(next){
+  return next ? '<button type="button" class="aa-tr-next-line" data-action="training-next"><span class="aa-mono">Próximo treino</span><strong>'+escapeHtml(next.title)+'</strong>' +
+    '<span>'+escapeHtml([next.distance, next.when].filter(Boolean).join(" · "))+'</span></button>' : "";
+}
+function trvCoachHTML(list, next){
+  var races = coachRaces(list), month = coachMonth(list), tips = coachTips(list);
+  if (!next && !races && !month && !tips.length) return "";
+  var facts = next ? [["Quando", next.when], ["Distância", next.distance], ["Ritmo", next.pace]].filter(function(f){ return f[1]; }) : [];
+  var nextHTML = next ? '<div class="aa-tr-coach-col"><h3 class="aa-mono">Próximo treino</h3><p class="aa-tr-coach-title">'+escapeHtml(next.title)+'</p>' +
+    '<dl>' + facts.map(function(f){ return '<div><dt>'+f[0]+'</dt><dd>'+escapeHtml(f[1])+'</dd></div>'; }).join("") + '</dl><p>'+escapeHtml(next.why.join(" "))+'</p></div>' : "";
+  var raceHTML = races ? '<table class="aa-tr-races"><thead class="aa-sr-only"><tr><th>Prova</th><th>Tempo previsto</th><th>Ritmo</th></tr></thead><tbody>' + races.races.map(function(r){
+      return '<tr><th scope="row">'+r.name+(r.loose ? '<small>menos certo</small>' : '')+'</th><td>'+trvClock(r.seconds)+'</td><td class="aa-muted">'+trvPace(r.pace)+'/km</td></tr>';
+    }).join("") + '</tbody></table>' +
+    (races.change != null && Math.abs(races.change) >= 5 ? '<p>O 5 km previsto está <strong>'+trvSpan(Math.abs(races.change))+(races.change < 0 ? " mais rápido" : " mais lento")+'</strong> que 6 semanas antes.</p>' : '') +
+    (races.goal > 0 ? '<p>Para baixar de <strong>'+trvClock(races.goal)+'</strong> no 5 km, o ritmo é '+trvPace(races.goalPace)+'/km: '+trvSpan(Math.max(1, races.goalGap))+' por km a menos.</p>' : '') +
+    '<p class="aa-tr-coach-note">Pela corrida de '+formatShortDate(races.base.date)+' ('+trvNum(races.base.distance, 2)+' km em '+trvClock(races.base.duration)+'), com esforço parecido.</p>' : '';
+  var monthHTML = month ? '<p class="aa-tr-month"><strong>'+trvNum(month.total)+' km</strong> é como '+month.name+' deve fechar, no passo das últimas 4 semanas. Até agora: '+trvNum(month.done, 1)+' km.</p>' : '';
+  return '<section id="training-coach" class="aa-tr-coach-section" tabindex="-1" aria-labelledby="training-coach-h"><h2 class="aa-section-title aa-mono" id="training-coach-h">O que vem agora</h2><div class="aa-tr-coach">' + nextHTML +
+    (raceHTML || monthHTML ? '<div class="aa-tr-coach-col"><h3 class="aa-mono">Previsões</h3>'+raceHTML+monthHTML+'</div>' : '') +
+    (tips.length ? '<div class="aa-tr-coach-col"><h3 class="aa-mono">Dicas</h3><ul class="aa-tr-tips">' + tips.map(function(t){ return '<li><strong>'+escapeHtml(t[0])+'</strong>'+escapeHtml(t[1])+'</li>'; }).join("") + '</ul></div>' : '') +
+  '</div><p class="aa-tr-coach-foot">Sugestões gerais, calculadas dos seus números. Não substituem um treinador nem orientação médica; com dor ou mal-estar, pare.</p></section>';
 }
 
 /* ---------------- Evolução ---------------- */
@@ -366,10 +394,11 @@ function trainingHTML(){
   if (!list.length) { state.trainingType = "all"; list = trvWorkouts(); } // o tipo filtrado deixou de existir
   var w = list.find(function(x){ return x.id === state.trainingSelected; }) || list[0];
   var curves = trvCurvesHTML(w), side = trvZonesHTML(w) + trvSplitsHTML(w) + trvEffectHTML(w);
-  return '<div class="aa-tr">' + trvTypeFilterHTML() + trvPeriodHTML(list) +
+  var next = coachNext(list);
+  return '<div class="aa-tr">' + trvTypeFilterHTML() + trvPeriodHTML(list) + trvNextLineHTML(next) +
     '<article class="aa-tr-workout">' + trvHeroHTML(w, w === list[0]) + trvReadingsHTML(w, list) +
       (curves || side ? '<div class="aa-tr-detail'+(curves && side ? "" : " single")+'">' + curves + (side ? '<div class="aa-tr-side">'+side+'</div>' : '') + '</div>' : '') +
-    '</article>' + trvEvolutionHTML(list) + trvRecordsHTML(list) + trvListHTML(list, w.id) + '</div>';
+    '</article>' + trvCoachHTML(list, next) + trvEvolutionHTML(list) + trvRecordsHTML(list) + trvListHTML(list, w.id) + '</div>';
 }
 
 /* ---------------- Cursor das curvas ---------------- */

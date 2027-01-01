@@ -49,6 +49,7 @@ Cadastre cada disciplina com nome, cor, horários das aulas (dia, início, fim e
 - **Conferir**: antes de salvar, os campos aparecem para revisão, e os que a leitura da imagem não garantiu vêm marcados com "conferir".
 - **Privacidade**: a leitura é feita no aparelho. Nem a imagem, nem o arquivo, nem as coordenadas são guardados; do percurso fica só o desenho. O leitor de texto (Tesseract.js) é baixado da internet na primeira imagem.
 - **Painel**: resumo de 28 dias, curvas de FC, ritmo e cadência no mesmo cursor de tempo, zonas, ritmo por km, evolução e recordes.
+- **O que vem agora**: sugestão do próximo treino (usa a recuperação pedida pelo relógio e a intensidade do último), previsão de tempo em provas pela fórmula de Riegel (melhor corrida das últimas 6 semanas, até 4 vezes a distância dela), km previstos para o mês e até três dicas, cada uma com o número que a motivou. São regras gerais, não orientação médica.
 
 ### Importar extrato (CSV)
 Em Finanças, "Importar CSV" abre o arquivo exportado pelo banco. O separador, o cabeçalho e as colunas de data, descrição e valor são descobertos automaticamente (inclusive crédito e débito em colunas separadas). A prévia permite desmarcar linhas, trocar a categoria de cada uma e **inverter os sinais** (faturas de cartão trazem os gastos como valores positivos). Lançamentos que já existem na agenda vêm desmarcados, e a categoria é sugerida a partir de transações anteriores com a mesma descrição. O arquivo é lido só no navegador.
@@ -89,7 +90,7 @@ Com a agenda publicada em **https**, ela pode ser instalada como app. No iPhone:
   - `calendar-drag.js`: arrastar tarefas entre dias no calendário e entre colunas do Painel.
   - `focus.js`: cronômetro Pomodoro, sessões de foco e hábitos.
   - `rewind.js`: retrospectiva do mês e do ano.
-  - `training.js`: dados dos treinos, união das fontes e janela de importação; `training-track.js` lê TCX e GPX e `training-image.js` lê a imagem do Mi Fitness.
+  - `training.js`: dados dos treinos, união das fontes e janela de importação; `training-coach.js` calcula o próximo treino, as previsões e as dicas; `training-track.js` lê TCX e GPX e `training-image.js` lê a imagem do Mi Fitness.
   - `csv-import.js`: leitura do extrato em CSV e prévia da importação.
   - `courses.js`: disciplinas da faculdade (grade de aulas, faltas, notas e o modal de edição).
   - `animations.js`: animações de concluir, criar e remover tarefas e transições de navegação.
