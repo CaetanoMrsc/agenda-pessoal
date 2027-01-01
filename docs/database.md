@@ -264,9 +264,10 @@ O código atualmente utiliza estas chaves:
   `agenda-courses`            Disciplinas (faculdade) array de objetos
   `agenda-focus-sessions`     Sessões de foco         array de objetos
   `agenda-habits`             Hábitos                 array de objetos
+  `agenda-workouts`           Treinos                 array de objetos
   ---------------------------------------------------------------------------
 
-O código carrega esses doze conjuntos de dados na inicialização.
+O código carrega esses treze conjuntos de dados na inicialização.
 
 ------------------------------------------------------------------------
 
@@ -446,7 +447,30 @@ menos `goal` datas. A sequência é calculada na tela,
 não é gravada. O rewind do mês e do ano também não grava nada: é
 calculado a partir dos dados existentes (`assets/js/features/rewind.js`).
 
-## 7.8 Campo `importBatchId` em transações
+## 7.8 Treinos --- `agenda-workouts`
+
+``` json
+[
+  {
+    "id": "uuid", "source": "arquivo+imagem", "type": "Corrida ao ar livre",
+    "date": "2027-02-10", "time": "07:30",
+    "distance": 5.0, "duration": 1800, "pace": 360, "paceMax": 300,
+    "hr": 150, "hrMax": 175, "zones": [60, 300, 900, 480, 60],
+    "splits": [365, 360, 358, 362, 355],
+    "series": { "hr": [], "pace": [], "cadence": [] },
+    "route": { "w": 1000, "h": 718, "points": [] }
+  }
+]
+```
+
+Distância em km, tempos em segundos, ritmo em segundos por km. `series`
+guarda 80 pontos por curva e `route`, 320 pontos da forma do percurso,
+encaixada numa caixa de 1000 de lado: as coordenadas do lugar não são
+gravadas, nem a imagem ou o arquivo importado. Um campo que a origem não
+traz fica `null`. A lista completa está em
+`assets/js/features/training.js`.
+
+## 7.9 Campo `importBatchId` em transações
 
 Transações criadas por "Importar CSV" levam `importBatchId` (um uuid por
 importação), usado para desfazer a importação inteira. Não há chave nova:
@@ -1156,6 +1180,10 @@ no Supabase antes de atualizar esta documentação.
   -----------------------------------------------------------------------
   Data                                Alteração
   ----------------------------------- -----------------------------------
+  2027-01-01                          Nova chave `agenda-workouts` (treinos
+                                      importados do Mi Fitness ou
+                                      digitados). Sem mudança no esquema
+                                      SQL.
   2027-01-01                          Campo opcional `freq` em
                                       `agenda-habits` (diário, semanal ou
                                       mensal) e `goal` (vezes por semana ou
@@ -1245,6 +1273,7 @@ agenda-dashboard-holiday-dismissals
 agenda-courses
 agenda-focus-sessions
 agenda-habits
+agenda-workouts
 ```
 
 Persistência:

@@ -17,7 +17,8 @@ function closeAllModals(){
   state.catManager = null;
   state.courseModal = null;
   colorPickerFor = null;
-  ["aa-task-overlay", "aa-fin-overlay", "aa-holiday-overlay", "aa-catmgr-overlay", "aa-course-overlay", "aa-import-overlay"].forEach(removeOverlay);
+  ["aa-task-overlay", "aa-fin-overlay", "aa-holiday-overlay", "aa-catmgr-overlay", "aa-course-overlay", "aa-import-overlay", "aa-training-overlay"].forEach(removeOverlay);
+  if (typeof trainingDialog !== "undefined") trainingDialog = null;
   if (typeof csvImportState !== "undefined") csvImportState = null;
 }
 

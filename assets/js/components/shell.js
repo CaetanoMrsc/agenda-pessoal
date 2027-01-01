@@ -35,7 +35,7 @@ function renderShell(){
   var restoreFocus = captureFocus();
 
   var statusLabel = syncStatusLabel();
-  var addLabel = state.view === "finance" ? "Nova transação" : state.view === "notes" ? "Nova nota" : state.view === "college" ? "Nova disciplina" : state.view === "focus" ? "Novo hábito" : "Nova tarefa";
+  var addLabel = state.view === "finance" ? "Nova transação" : state.view === "notes" ? "Nova nota" : state.view === "college" ? "Nova disciplina" : state.view === "focus" ? "Novo hábito" : state.view === "training" ? "Novo treino" : "Nova tarefa";
   var accentSwatches = Object.keys(ACCENT_PRESETS).map(function(key){
     var label = ACCENT_LABELS[key] || key;
     return '<button type="button" class="aa-accent-swatch '+(state.accentColor===key?"selected":"")+'" style="background:'+accentHex(key)+'" data-action="set-accent" data-accent="'+key+'" title="'+label+'" aria-label="'+label+'"></button>';
@@ -62,6 +62,7 @@ function renderShell(){
         navBtn("notes","notes","Notas") +
         navBtn("tasks","tasks","Tarefas") +
         navBtn("focus","timer","Foco") +
+        navBtn("training","training","Treino") +
       '</nav>' +
       '<div class="aa-settings">' +
         '<button class="aa-settings-trigger'+(settingsOpen?" open":"")+(MORE_VIEWS.indexOf(state.view) !== -1 ? " in-more" : "")+'" data-action="toggle-settings" aria-expanded="'+(settingsOpen?"true":"false")+'">' +
@@ -72,7 +73,7 @@ function renderShell(){
         '</button>' +
         (settingsOpen ? '<div class="aa-settings-panel">' +
           '<nav class="aa-more-nav" aria-label="Mais telas">' +
-            moreBtn("college","school","Faculdade") + moreBtn("notes","notes","Notas") + moreBtn("finance","wallet","Finanças") +
+            moreBtn("training","training","Treino") + moreBtn("college","school","Faculdade") + moreBtn("notes","notes","Notas") + moreBtn("finance","wallet","Finanças") +
           '</nav>' +
           '<button class="aa-settings-item" data-action="toggle-theme">' +
             '<span class="aa-settings-item-icon">'+(state.theme==="light" ? ICONS.moon : ICONS.sun)+'</span>' +
@@ -195,7 +196,7 @@ function navBtn(view, icon, label){
 }
 /* No celular a barra de baixo tem cinco itens: estas telas saem dela e ficam no
    painel do botão "Mais", que é o mesmo painel de Opções do computador. */
-var MORE_VIEWS = ["college", "notes", "finance"];
+var MORE_VIEWS = ["training", "college", "notes", "finance"];
 function moreBtn(view, icon, label){
   var active = state.view === view;
   return '<button type="button" class="aa-more-btn'+(active?" active":"")+'" data-action="set-view" data-view="'+view+'"'+(active?' aria-current="page"':'')+'>'+ICONS[icon]+'<span>'+label+'</span></button>';
@@ -212,6 +213,7 @@ function viewTitle(){
   if (state.view === "calendar") return "Calendário";
   if (state.view === "college") return "Faculdade";
   if (state.view === "focus") return "Foco";
+  if (state.view === "training") return "Treino";
   if (state.view === "finance") return "Finanças";
   if (state.view === "notes") return "Notas";
   return "Tarefas";
@@ -222,6 +224,7 @@ function contentHTMLForView(){
   if (state.view === "calendar") return calendarHTML();
   if (state.view === "college") return collegeHTML();
   if (state.view === "focus") return focusHTML();
+  if (state.view === "training") return trainingHTML();
   if (state.view === "finance") return financeHTML();
   if (state.view === "notes") return notesHTML();
   return tasksViewHTML();

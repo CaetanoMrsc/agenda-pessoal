@@ -33,6 +33,9 @@ var state = {
   dayModal: null, // { date } — painel do dia aberto no calendário
   focusSessions: [], // sessões de Pomodoro concluídas (features/focus.js)
   habits: [], // hábitos diários, semanais ou mensais (features/focus.js)
+  workouts: [], // treinos (features/training.js)
+  trainingSelected: null, // id do treino em destaque (null = o mais recente)
+  trainingType: "all",
   accentColor: DEFAULT_ACCENT
 };
 
@@ -92,6 +95,10 @@ function resetAccountState(){
   state.dayModal = null;
   state.focusSessions = [];
   state.habits = [];
+  state.workouts = [];
+  state.trainingSelected = null;
+  state.trainingType = "all";
+  if (typeof closeTrainingDialog === "function") closeTrainingDialog();
   if (typeof suspendFocusTimer === "function") suspendFocusTimer();
   if (typeof closeRewind === "function") closeRewind();
   state.accentColor = DEFAULT_ACCENT;
@@ -179,7 +186,8 @@ async function initApp(){
       loadData("agenda-dashboard-holiday-dismissals", []),
       loadData("agenda-courses", []),
       loadData("agenda-focus-sessions", []),
-      loadData("agenda-habits", [])
+      loadData("agenda-habits", []),
+      loadData("agenda-workouts", [])
     ]);
     if (generation !== appLoadGeneration || (supabaseClient && (!currentUser || currentUser.id !== ownerId))) return;
     state.theme = (r[0] === "dark" || r[0] === "light") ? r[0] : deviceTheme();
@@ -194,6 +202,7 @@ async function initApp(){
     state.courses = validCourses(r[9]);
     state.focusSessions = validFocusSessions(r[10]);
     state.habits = validHabits(r[11]);
+    state.workouts = validWorkouts(r[12]);
     if (state.accentColor !== DEFAULT_ACCENT && r[6] !== DEFAULT_ACCENT && ["amber", "graphite"].indexOf(state.accentColor) !== -1 && !accentMigrated()) {
       state.accentColor = DEFAULT_ACCENT;
       saveAccentColor();
@@ -274,7 +283,8 @@ function subscribeRealtime(userId){
         key === "agenda-dashboard-holiday-dismissals" ? state.dashboardDismissedHolidays :
         key === "agenda-courses" ? state.courses :
         key === "agenda-focus-sessions" ? state.focusSessions :
-        key === "agenda-habits" ? state.habits : undefined;
+        key === "agenda-habits" ? state.habits :
+        key === "agenda-workouts" ? state.workouts : undefined;
       if (payload.new && stableJson(localValue) === stableJson(value)) return;
       if (key === "agenda-theme" && value != null) { state.theme = value === "dark" ? "dark" : "light"; save(key, state.theme); }
       else if (key === "agenda-tasks") { state.tasks = validRecords(value); save(key, state.tasks); }
@@ -303,6 +313,7 @@ function subscribeRealtime(userId){
       else if (key === "agenda-courses") { state.courses = validCourses(value); save(key, state.courses); ensureCourseCategories(false); }
       else if (key === "agenda-focus-sessions") { state.focusSessions = validFocusSessions(value); save(key, state.focusSessions); }
       else if (key === "agenda-habits") { state.habits = validHabits(value); save(key, state.habits); }
+      else if (key === "agenda-workouts") { state.workouts = validWorkouts(value); save(key, state.workouts); }
       // Só evita o re-render se o usuário estiver de fato editando/arrastando uma nota.
       var activeEl = document.activeElement;
       var isEditingNote = activeEl && activeEl.closest ? activeEl.closest(".aa-note-body") : null;

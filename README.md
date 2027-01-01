@@ -44,6 +44,12 @@ Cadastre cada disciplina com nome, cor, horários das aulas (dia, início, fim e
 - **Hábitos**: crie hábitos (Academia, Leitura…) e escolha se cada um é diário, semanal ou mensal (dá para mudar depois, clicando no nome). Marque na grade dos últimos 14 dias, semanas ou meses ou pelos botões "Hábitos" do Painel. Nos semanais e mensais você escolhe também quantas vezes (ex.: 3× por semana); o hábito está feito quando a semana (segunda a domingo) ou o mês chega nessa quantidade de dias. Com mais de uma vez, o quadrado enche aos poucos e clicar nele abre os dias para marcar; o botão do Painel marca o dia de hoje. A sequência conta os períodos seguidos até o atual — se ele ainda não foi marcado, vale até o anterior. Mudar a frequência não apaga os dias já marcados.
 - **Rewind**: no último dia de cada mês fica pronta uma retrospectiva em telas cheias: tarefas concluídas, categorias, foco, hábitos, gastos e jogos dos Broncos. Em 31 de dezembro sai também a do ano, com quantas vezes cada hábito foi feito. O aviso aparece no Painel (até o dia 7; o do ano, durante janeiro) e os anteriores ficam na tela Foco. As telas passam sozinhas; toque ou use as setas para andar, segure para pausar e Esc para fechar. Tarefas excluídas não entram na conta.
 
+### Treino
+- **Importar**: no Mi Fitness, exporte o treino em **TCX ou GPX** e compartilhe a **imagem** dele. Em "Novo treino", escolha os dois juntos (ou um agora e o outro depois): eles viram um treino só. O arquivo traz percurso, ritmo e tempo de cada km; a imagem traz frequência cardíaca, zonas, cadência, VO₂ e efeito. Também dá para preencher à mão.
+- **Conferir**: antes de salvar, os campos aparecem para revisão, e os que a leitura da imagem não garantiu vêm marcados com "conferir".
+- **Privacidade**: a leitura é feita no aparelho. Nem a imagem, nem o arquivo, nem as coordenadas são guardados; do percurso fica só o desenho. O leitor de texto (Tesseract.js) é baixado da internet na primeira imagem.
+- **Painel**: resumo de 28 dias, curvas de FC, ritmo e cadência no mesmo cursor de tempo, zonas, ritmo por km, evolução e recordes.
+
 ### Importar extrato (CSV)
 Em Finanças, "Importar CSV" abre o arquivo exportado pelo banco. O separador, o cabeçalho e as colunas de data, descrição e valor são descobertos automaticamente (inclusive crédito e débito em colunas separadas). A prévia permite desmarcar linhas, trocar a categoria de cada uma e **inverter os sinais** (faturas de cartão trazem os gastos como valores positivos). Lançamentos que já existem na agenda vêm desmarcados, e a categoria é sugerida a partir de transações anteriores com a mesma descrição. O arquivo é lido só no navegador.
 
@@ -59,19 +65,19 @@ Com a agenda publicada em **https**, ela pode ser instalada como app. No iPhone:
 - **Concluir**: clique na caixa ou aperte Enter com a linha selecionada. Nas listas de pendentes, a tarefa some depois de um instante, o que dá tempo de desmarcar.
 - **Adição rápida**: os campos "Adicionar…" no fim das colunas do Painel criam a tarefa com Enter e mantêm o cursor no campo para a próxima.
 - **Visual**: tema "Mile High", em azul-marinho e laranja do Denver Broncos, com Barlow no texto e Barlow Condensed nos rótulos, em versão clara e escura. A data completa aparece uma vez só, na coluna Hoje do Painel; o topo de cada tela mostra o título e a semana, e o monograma do menu mostra o dia ao passar o mouse.
-- **Barra do celular**: Painel, Calendário, Tarefas, Foco e Mais. O "Mais" abre Faculdade, Notas, Finanças e as opções. No computador, o menu lateral mostra todas as telas.
+- **Barra do celular**: Painel, Calendário, Tarefas, Foco e Mais. O "Mais" abre Treino, Faculdade, Notas, Finanças e as opções. No computador, o menu lateral mostra todas as telas.
 - **Opções** (rodapé do menu; no celular, dentro do "Mais"): tema claro ou escuro, cor de destaque, status da sincronização e sair. Um ponto vermelho no botão avisa quando a nuvem não responde. O tema escolhido fica lembrado no aparelho e já vale na tela de login.
 
 ## Organização do projeto
 
 - `index.html`: ponto de entrada e ordem de carregamento dos scripts.
 - `manifest.webmanifest`, `sw.js` e `assets/icons/`: o que torna a agenda instalável como app (nome, ícones e funcionamento sem internet).
-- `assets/css/app.css`: todos os estilos, incluindo a versão para celular e as animações.
+- `assets/css/app.css`: os estilos do app, incluindo a versão para celular e as animações; `training.css` tem os do painel de treino.
 - `assets/js/app.js`: inicialização e atualização da data ao voltar para a aba.
 - `assets/js/core/`: constantes (cores, presets de destaque, ícones, monograma `BRAND_INITIALS`) e funções auxiliares de data, formatação e sanitização.
 - `assets/js/services/`: cache local e sincronização com o Supabase.
 - `assets/js/state/`: estado da aplicação, carregamento dos dados e atualizações em tempo real.
-- `assets/js/views/`: conteúdo das telas (painel, calendário, faculdade, tarefas, finanças, notas e foco).
+- `assets/js/views/`: conteúdo das telas (painel, calendário, faculdade, tarefas, finanças, notas, foco e treino).
 - `assets/js/components/`: estrutura da interface (`shell.js`), linha de tarefa, modais, atalhos de teclado, avisos curtos com "Desfazer" (`toast.js`) e diálogos de confirmação (`dialog.js`, no lugar de `confirm`/`prompt`).
 - `assets/js/components/buttons/`: ações dos botões e eventos da interface.
 - `assets/js/features/`:
@@ -82,13 +88,15 @@ Com a agenda publicada em **https**, ela pode ser instalada como app. No iPhone:
   - `postpone.js`: menu de adiar.
   - `calendar-drag.js`: arrastar tarefas entre dias no calendário e entre colunas do Painel.
   - `focus.js`: cronômetro Pomodoro, sessões de foco e hábitos.
+  - `rewind.js`: retrospectiva do mês e do ano.
+  - `training.js`: dados dos treinos, união das fontes e janela de importação; `training-track.js` lê TCX e GPX e `training-image.js` lê a imagem do Mi Fitness.
   - `csv-import.js`: leitura do extrato em CSV e prévia da importação.
   - `courses.js`: disciplinas da faculdade (grade de aulas, faltas, notas e o modal de edição).
   - `animations.js`: animações de concluir, criar e remover tarefas e transições de navegação.
   - `notes/editor.js`: edição das notas.
 - `docs/database.md`: estrutura do banco de dados e formato de cada coleção.
 
-Os scripts são carregados em sequência pelo `index.html`. Dependências externas, ambas por CDN: **Supabase JS** (autenticação e sincronização) e as fontes **Barlow** e **Barlow Condensed** (Google Fonts). Se as fontes não carregarem, o app usa as do sistema; sem o Supabase, não é possível entrar.
+Os scripts são carregados em sequência pelo `index.html`. Dependências externas, todas por CDN: **Supabase JS** (autenticação e sincronização), as fontes **Barlow** e **Barlow Condensed** (Google Fonts) e o **Tesseract.js** (leitura de texto, baixado só ao importar a imagem de um treino). Se as fontes não carregarem, o app usa as do sistema; sem o Supabase, não é possível entrar.
 
 ## Supabase
 

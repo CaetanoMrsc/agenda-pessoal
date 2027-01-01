@@ -134,6 +134,7 @@ var ICONS = {
   notes: '<svg class="aa-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="12" y2="17"/></svg>',
   school: '<svg class="aa-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 9 12 4 2 9l10 5 10-5z"/><path d="M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5"/><line x1="22" y1="9" x2="22" y2="15"/></svg>',
   timer: '<svg class="aa-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="14" r="7.5"/><polyline points="12 10.5 12 14 14.5 15.5"/><line x1="9.5" y1="2.5" x2="14.5" y2="2.5"/><line x1="12" y1="2.5" x2="12" y2="6.5"/></svg>',
+  training: '<svg class="aa-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2 12 7 12 10 4 14 20 17 12 22 12"/></svg>',
   play: '<svg class="aa-icon" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="7 4.5 19 12 7 19.5"/></svg>',
   pause: '<svg class="aa-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="8.5" y1="5" x2="8.5" y2="19"/><line x1="15.5" y1="5" x2="15.5" y2="19"/></svg>',
   stop: '<svg class="aa-icon" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>',
@@ -216,7 +217,7 @@ function getPortoAlegreHolidays(year){
   return holidays;
 }
 function makeId(){ if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); return "id-"+Math.random().toString(36).slice(2,11); }
-function escapeHtml(s){ var d = document.createElement("div"); d.innerText = s == null ? "" : s; return d.innerHTML; }
+function escapeHtml(s){ var d = document.createElement("div"); d.innerText = s == null ? "" : s; return d.innerHTML.replace(/"/g, "&quot;"); } // aspas: também vai em atributos
 function sanitizeNoteHtml(html){
   var template = document.createElement("template");
   template.innerHTML = String(html || "");
