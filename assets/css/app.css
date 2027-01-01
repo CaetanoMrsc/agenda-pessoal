@@ -157,7 +157,7 @@ body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; z-index:
 .aa-settings-trigger.open .aa-settings-chevron { transform: rotate(180deg); }
 .aa-settings-panel {
   position: absolute; left: 12px; right: 12px; bottom: calc(100% + 6px); z-index: 40;
-  background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
   box-shadow: var(--shadow-lg); padding: 4px;
 }
 .aa-settings-item {
@@ -174,6 +174,7 @@ body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; z-index:
 .aa-settings-sync { pointer-events: none; color: var(--muted); }
 .aa-settings-sync.error, .aa-settings-sync.error .aa-settings-item-icon { color: var(--late); }
 .aa-settings-logout, .aa-settings-logout .aa-settings-item-icon { color: var(--late); }
+.aa-more-nav, .aa-more-label { display: none; } /* só no celular */
 /* Cor de destaque: as amostras ficam dentro do próprio painel */
 .aa-settings-group { padding: 8px 9px 10px; }
 .aa-settings-group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; font-size: 13px; }
@@ -992,16 +993,31 @@ html.aa-cal-dragging, html.aa-cal-dragging * { cursor: grabbing !important; user
   .aa-nav { flex: 1; flex-direction: row; min-width: 0; }
   .aa-nav-btn {
     flex: 1; min-width: 0; min-height: 56px; padding: 6px 0 4px; flex-direction: column; justify-content: center; gap: 4px;
-    border-left: none; border-top: 2px solid transparent; font-size: 11px;
+    border-left: none; border-top: 2px solid transparent; font-size: 12px;
   }
-  .aa-nav-btn .aa-icon { display: block; width: 20px; height: 20px; }
+  .aa-nav-btn .aa-icon { display: block; width: 22px; height: 22px; }
+  /* Cinco itens: as outras telas ficam no painel do "Mais" (MORE_VIEWS, shell.js) */
+  .aa-nav-btn[data-view="college"], .aa-nav-btn[data-view="notes"], .aa-nav-btn[data-view="finance"], .aa-settings-label { display: none; }
   .aa-nav-btn .aa-label { flex: none; }
   .aa-nav-btn.active { border-top-color: var(--accent); border-left-color: transparent; }
-  .aa-settings { flex: none; width: 58px; padding: 0; }
-  .aa-settings-trigger { height: 100%; min-height: 56px; padding: 6px 0 4px; flex-direction: column; justify-content: center; gap: 4px; font-size: 11px; border-radius: 0; }
+  .aa-settings { position: static; flex: none; width: 20%; margin: 0; padding: 0; }
+  .aa-settings-trigger { position: relative; height: 100%; min-height: 56px; padding: 6px 0 4px; flex-direction: column; justify-content: center; gap: 4px; border-top: 2px solid transparent; font-size: 12px; border-radius: 0; }
+  .aa-settings-trigger.in-more { border-top-color: var(--accent); color: var(--side-text); font-weight: 600; }
+  .aa-settings-bars { width: 22px; height: 22px; align-items: center; gap: 4px; }
+  .aa-settings-bars span { width: 18px; height: 2px; }
+  .aa-more-label { display: block; }
+  .aa-more-nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 4px 4px 8px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+  .aa-more-btn { min-height: 76px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; border: none; border-radius: 6px; background: var(--bg); color: var(--text); font-size: 14px; }
+  .aa-more-btn .aa-icon { width: 22px; height: 22px; }
+  .aa-more-btn.active { background: var(--accent-soft); font-weight: 600; }
+  .aa-more-btn.active .aa-icon { color: var(--accent); }
+  .aa-settings-item { min-height: 46px; font-size: 15px; }
+  .aa-settings-group-head { font-size: 15px; }
+  .aa-accent-grid { grid-template-columns: repeat(6, 30px); }
+  .aa-accent-swatch { width: 30px; height: 30px; }
   .aa-settings-chevron { display: none; }
-  .aa-settings-panel { left: auto; right: 4px; width: 240px; bottom: calc(100% + 8px); }
-  .aa-sync-dot { position: absolute; top: 8px; right: 12px; }
+  .aa-settings-panel { left: 8px; right: 8px; bottom: calc(100% + 8px); padding: 6px; }
+  .aa-sync-dot { position: absolute; top: 8px; right: calc(50% - 16px); }
 
   .aa-topbar { padding: 20px 16px 14px; align-items: center; }
   .aa-topbar h1 { font-size: 24px; }
@@ -1202,9 +1218,6 @@ html.aa-cal-dragging, html.aa-cal-dragging * { cursor: grabbing !important; user
   .aa-course-main { grid-column: 1 / -1; }
 }
 @media (max-width: 760px) {
-  .aa-nav-btn { font-size: 10px; letter-spacing: -0.01em; }
-  .aa-settings { width: 50px; }
-  .aa-settings-trigger { font-size: 10px; }
   .aa-week { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; border-bottom: none; }
   .aa-week-day { display: block; grid-row: auto; padding: 12px 0 10px; border-bottom: 1px solid var(--line); }
   .aa-week-day .aa-class-block { margin-bottom: 8px; }
@@ -1448,10 +1461,6 @@ html.aa-cal-dragging, html.aa-cal-dragging * { cursor: grabbing !important; user
   .aa-habit-days { grid-column: 1 / -1; grid-row: 2; width: auto; }
 }
 @media (max-width: 760px) {
-  .aa-nav-btn { font-size: 9.5px; letter-spacing: -0.02em; }
-  .aa-nav-btn .aa-label { max-width: 100%; overflow: hidden; text-overflow: clip; }
-  .aa-settings { width: 44px; }
-  .aa-settings-trigger { font-size: 9.5px; letter-spacing: -0.02em; }
   .aa-focus-top { grid-template-columns: minmax(0, 1fr); }
   .aa-focus-panel { padding: 18px 0 20px; border-right: none; border-bottom: 1px solid var(--line); }
   .aa-focus-clock { font-size: 56px; }

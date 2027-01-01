@@ -64,13 +64,16 @@ function renderShell(){
         navBtn("focus","timer","Foco") +
       '</nav>' +
       '<div class="aa-settings">' +
-        '<button class="aa-settings-trigger '+(settingsOpen?"open":"")+'" data-action="toggle-settings" aria-expanded="'+(settingsOpen?"true":"false")+'" aria-label="Abrir opções">' +
+        '<button class="aa-settings-trigger'+(settingsOpen?" open":"")+(MORE_VIEWS.indexOf(state.view) !== -1 ? " in-more" : "")+'" data-action="toggle-settings" aria-expanded="'+(settingsOpen?"true":"false")+'">' +
           '<span class="aa-settings-bars" aria-hidden="true"><span></span><span></span><span></span></span>' +
-          '<span class="aa-settings-label">Opções</span>' +
+          '<span class="aa-settings-label">Opções</span><span class="aa-more-label">Mais</span>' +
           '<span class="aa-sync-dot'+(syncStatus==="error"?" show":"")+'" title="Sem conexão com a nuvem"></span>' +
           '<svg class="aa-settings-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>' +
         '</button>' +
         (settingsOpen ? '<div class="aa-settings-panel">' +
+          '<nav class="aa-more-nav" aria-label="Mais telas">' +
+            moreBtn("college","school","Faculdade") + moreBtn("notes","notes","Notas") + moreBtn("finance","wallet","Finanças") +
+          '</nav>' +
           '<button class="aa-settings-item" data-action="toggle-theme">' +
             '<span class="aa-settings-item-icon">'+(state.theme==="light" ? ICONS.moon : ICONS.sun)+'</span>' +
             '<span class="aa-settings-item-label">'+(state.theme==="light" ? "Modo escuro" : "Modo claro")+'</span>' +
@@ -188,6 +191,13 @@ function navBtn(view, icon, label){
   var active = state.view === view;
   var count = navCount(view);
   return '<button class="aa-nav-btn '+(active?"active":"")+'" data-action="set-view" data-view="'+view+'"'+(active?' aria-current="page"':'')+'>'+ICONS[icon]+'<span class="aa-label">'+label+'</span><span class="aa-nav-count" data-count-for="'+view+'">'+(count || "")+'</span></button>';
+}
+/* No celular a barra de baixo tem cinco itens: estas telas saem dela e ficam no
+   painel do botão "Mais", que é o mesmo painel de Opções do computador. */
+var MORE_VIEWS = ["college", "notes", "finance"];
+function moreBtn(view, icon, label){
+  var active = state.view === view;
+  return '<button type="button" class="aa-more-btn'+(active?" active":"")+'" data-action="set-view" data-view="'+view+'"'+(active?' aria-current="page"':'')+'>'+ICONS[icon]+'<span>'+label+'</span></button>';
 }
 // Atualiza os contadores do menu sem recriar a interface inteira.
 function updateNavCounts(){
