@@ -263,6 +263,79 @@ function applyPendingRemoteNotes(preserveId){
   return true;
 }
 
+/* O aviso do Supabase tem limite de tamanho (1.024 KB): acima dele chega só com os campos
+   curtos, sem o `value`. Isso não é uma lista vazia: busca o valor completo na tabela.
+   Se algo for salvo aqui durante a busca, ela é descartada, porque a gravação gera outro aviso. */
+var REFETCH_WAIT_MS = 400;
+var REFETCH_RETRY_MS = 5000;
+var REFETCH_TRIES = 4;
+var refetchTimers = Object.create(null);
+function refetchRemote(userId, key, attempt){
+  attempt = attempt || 1;
+  clearTimeout(refetchTimers[key]);
+  refetchTimers[key] = setTimeout(async function(){
+    var active = function(){ return loaded && currentUser && currentUser.id === userId; };
+    if (!active()) return;
+    var queueKey = userId+":"+key;
+    await (saveQueues[queueKey] || Promise.resolve()); // primeiro termina o que está sendo salvo
+    var version = saveVersions[queueKey];
+    var remote = await fetchKV(key, userId);
+    if (!active() || version !== saveVersions[queueKey]) return;
+    if (remote.ok) { if (remote.found && remote.value != null) applyRemoteChange(key, remote.value); }
+    else if (attempt < REFETCH_TRIES) refetchRemote(userId, key, attempt + 1);
+  }, attempt === 1 ? REFETCH_WAIT_MS : REFETCH_RETRY_MS);
+}
+
+// Aplica neste aparelho um valor que mudou na nuvem.
+function applyRemoteChange(key, value){
+  var localValue = key === "agenda-theme" ? state.theme :
+    key === "agenda-tasks" ? state.tasks :
+    key === "agenda-categories" ? state.categories :
+    key === "agenda-fin-transactions" ? state.finTransactions :
+    key === "agenda-fin-categories" ? state.finCategories :
+    key === "agenda-notes" ? state.notes :
+    key === "agenda-accent-color" ? state.accentColor :
+    key === "agenda-holidays" ? state.userHolidays :
+    key === "agenda-dashboard-holiday-dismissals" ? state.dashboardDismissedHolidays :
+    key === "agenda-courses" ? state.courses :
+    key === "agenda-focus-sessions" ? state.focusSessions :
+    key === "agenda-habits" ? state.habits :
+    key === "agenda-workouts" ? state.workouts : undefined;
+  if (stableJson(localValue) === stableJson(value)) return;
+  if (key === "agenda-theme" && value != null) { state.theme = value === "dark" ? "dark" : "light"; save(key, state.theme); }
+  else if (key === "agenda-tasks") { state.tasks = validRecords(value); save(key, state.tasks); }
+  else if (key === "agenda-categories") { state.categories = cloneCategories(value, DEFAULT_CATEGORIES); save(key, state.categories); }
+  else if (key === "agenda-fin-transactions") { state.finTransactions = validRecords(value); save(key, state.finTransactions); }
+  else if (key === "agenda-fin-categories") { state.finCategories = cloneCategories(value, FIN_DEFAULT_CATEGORIES); save(key, state.finCategories); }
+  else if (key === "agenda-notes") {
+    // Durante a edição de uma nota, não substitui o estado/DOM local por
+    // um evento realtime que possa chegar enquanto o usuário digita.
+    var ae = document.activeElement;
+    var editingNote = ae && ae.closest ? ae.closest(".aa-note-body") : null;
+    var gesturing = noteDragState || noteResizeState;
+    if (!editingNote && !gesturing) {
+      state.notes = validRecords(value);
+      save(key, state.notes);
+      notesDirtyFromRemote = false;
+    } else {
+      // Marca para atualizar assim que o usuário terminar de editar.
+      pendingRemoteNotes = Array.isArray(value) ? value : [];
+      notesDirtyFromRemote = true;
+    }
+  }
+  else if (key === "agenda-accent-color" && value != null) { state.accentColor = ACCENT_PRESETS[value] ? value : DEFAULT_ACCENT; save(key, state.accentColor); }
+  else if (key === "agenda-holidays") { state.userHolidays = validRecords(value); save(key, state.userHolidays); }
+  else if (key === "agenda-dashboard-holiday-dismissals") { state.dashboardDismissedHolidays = Array.isArray(value) ? value.filter(function(item){ return typeof item === "string"; }) : []; save(key, state.dashboardDismissedHolidays); }
+  else if (key === "agenda-courses") { state.courses = validCourses(value); save(key, state.courses); ensureCourseCategories(false); }
+  else if (key === "agenda-focus-sessions") { state.focusSessions = validFocusSessions(value); save(key, state.focusSessions); }
+  else if (key === "agenda-habits") { state.habits = validHabits(value); save(key, state.habits); }
+  else if (key === "agenda-workouts") { state.workouts = validWorkouts(value); save(key, state.workouts); }
+  // Só evita o re-render se o usuário estiver de fato editando/arrastando uma nota.
+  var activeEl = document.activeElement;
+  var isEditingNote = activeEl && activeEl.closest ? activeEl.closest(".aa-note-body") : null;
+  if (key !== "agenda-notes" || (!isEditingNote && !noteDragState && !noteResizeState)) renderShell();
+}
+
 function subscribeRealtime(userId){
   unsubscribeRealtime();
   if (!supabaseClient || !userId || !currentUser || currentUser.id !== userId) return;
@@ -272,52 +345,8 @@ function subscribeRealtime(userId){
       if (!row) return;
       if (!currentUser || currentUser.id !== userId || row.user_id !== userId) return;
       var key = row.key, value = payload.new ? payload.new.value : null;
-      var localValue = key === "agenda-theme" ? state.theme :
-        key === "agenda-tasks" ? state.tasks :
-        key === "agenda-categories" ? state.categories :
-        key === "agenda-fin-transactions" ? state.finTransactions :
-        key === "agenda-fin-categories" ? state.finCategories :
-        key === "agenda-notes" ? state.notes :
-        key === "agenda-accent-color" ? state.accentColor :
-        key === "agenda-holidays" ? state.userHolidays :
-        key === "agenda-dashboard-holiday-dismissals" ? state.dashboardDismissedHolidays :
-        key === "agenda-courses" ? state.courses :
-        key === "agenda-focus-sessions" ? state.focusSessions :
-        key === "agenda-habits" ? state.habits :
-        key === "agenda-workouts" ? state.workouts : undefined;
-      if (payload.new && stableJson(localValue) === stableJson(value)) return;
-      if (key === "agenda-theme" && value != null) { state.theme = value === "dark" ? "dark" : "light"; save(key, state.theme); }
-      else if (key === "agenda-tasks") { state.tasks = validRecords(value); save(key, state.tasks); }
-      else if (key === "agenda-categories") { state.categories = cloneCategories(value, DEFAULT_CATEGORIES); save(key, state.categories); }
-      else if (key === "agenda-fin-transactions") { state.finTransactions = validRecords(value); save(key, state.finTransactions); }
-      else if (key === "agenda-fin-categories") { state.finCategories = cloneCategories(value, FIN_DEFAULT_CATEGORIES); save(key, state.finCategories); }
-      else if (key === "agenda-notes") {
-        // Durante a edição de uma nota, não substitui o estado/DOM local por
-        // um evento realtime que possa chegar enquanto o usuário digita.
-        var ae = document.activeElement;
-        var editingNote = ae && ae.closest ? ae.closest(".aa-note-body") : null;
-        var gesturing = noteDragState || noteResizeState;
-        if (!editingNote && !gesturing) {
-          state.notes = validRecords(value);
-          save(key, state.notes);
-          notesDirtyFromRemote = false;
-        } else {
-          // Marca para atualizar assim que o usuário terminar de editar.
-          pendingRemoteNotes = Array.isArray(value) ? value : [];
-          notesDirtyFromRemote = true;
-        }
-      }
-      else if (key === "agenda-accent-color" && value != null) { state.accentColor = ACCENT_PRESETS[value] ? value : DEFAULT_ACCENT; save(key, state.accentColor); }
-      else if (key === "agenda-holidays") { state.userHolidays = validRecords(value); save(key, state.userHolidays); }
-      else if (key === "agenda-dashboard-holiday-dismissals") { state.dashboardDismissedHolidays = Array.isArray(value) ? value.filter(function(item){ return typeof item === "string"; }) : []; save(key, state.dashboardDismissedHolidays); }
-      else if (key === "agenda-courses") { state.courses = validCourses(value); save(key, state.courses); ensureCourseCategories(false); }
-      else if (key === "agenda-focus-sessions") { state.focusSessions = validFocusSessions(value); save(key, state.focusSessions); }
-      else if (key === "agenda-habits") { state.habits = validHabits(value); save(key, state.habits); }
-      else if (key === "agenda-workouts") { state.workouts = validWorkouts(value); save(key, state.workouts); }
-      // Só evita o re-render se o usuário estiver de fato editando/arrastando uma nota.
-      var activeEl = document.activeElement;
-      var isEditingNote = activeEl && activeEl.closest ? activeEl.closest(".aa-note-body") : null;
-      if (key !== "agenda-notes" || (!isEditingNote && !noteDragState && !noteResizeState)) renderShell();
+      if (payload.new && value == null) refetchRemote(userId, key);
+      else applyRemoteChange(key, value);
     })
     .subscribe();
 }

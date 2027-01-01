@@ -470,6 +470,12 @@ gravadas, nem a imagem ou o arquivo importado. Um campo que a origem não
 traz fica `null`. A lista completa está em
 `assets/js/features/training.js`.
 
+Cada treino ocupa cerca de 4 KB. O aviso do Realtime tem limite de
+1.024 KB por mudança; acima disso ele chega sem o `value` (com os
+treinos, perto de 260 registros). Nesse caso o app busca a linha completa
+na tabela (`refetchRemote`, em `assets/js/state/app-state.js`) em vez de
+tratar a coleção como vazia. Vale para todas as chaves.
+
 ## 7.9 Campo `importBatchId` em transações
 
 Transações criadas por "Importar CSV" levam `importBatchId` (um uuid por
