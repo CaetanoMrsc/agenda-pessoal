@@ -224,6 +224,7 @@ function dashboardHTML(){
         boardHeadHTML("col-hoje", "Hoje", todayCount) +
         '<div class="aa-board-body">' +
           '<p class="aa-today-date">'+todayTitle+'</p>' +
+          rewindNoticeHTML() +
           nflTodayHTML() +
           todayClassesHTML +
           (todayRows || '<div class="aa-empty-box">Nada marcado para hoje.</div>') +

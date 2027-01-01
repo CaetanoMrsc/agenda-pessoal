@@ -433,12 +433,16 @@ sincronizado; fica no `localStorage` do aparelho
 
 ``` json
 [
-  { "id": "uuid", "name": "Academia", "color": "#46A758", "days": ["2026-11-13", "2026-11-14"] }
+  { "id": "uuid", "name": "Academia", "color": "#46A758", "freq": "daily", "days": ["2026-11-13", "2026-11-14"] }
 ]
 ```
 
-`days` lista as datas (`AAAA-MM-DD`) em que o hábito foi feito. A
-sequência de dias é calculada na tela, não é gravada.
+`days` lista as datas (`AAAA-MM-DD`) em que o hábito foi feito. `freq` é
+`"daily"`, `"weekly"` ou `"monthly"`; ausente ou desconhecido vale
+`"daily"`. Um hábito semanal ou mensal está feito se houver qualquer data
+na semana (segunda a domingo) ou no mês. A sequência é calculada na tela,
+não é gravada. O rewind do mês e do ano também não grava nada: é
+calculado a partir dos dados existentes (`assets/js/features/rewind.js`).
 
 ## 7.8 Campo `importBatchId` em transações
 
@@ -596,6 +600,10 @@ Exemplo:
 
 Portanto, o código deve continuar tratando esses campos como
 potencialmente ausentes.
+
+`doneAt` (`AAAA-MM-DD`) é gravado ao concluir uma tarefa e removido ao
+desmarcar. Tarefas concluídas antes de 2027-01-01 não têm o campo; para
+elas o rewind usa `date`.
 
 ------------------------------------------------------------------------
 
@@ -1146,6 +1154,11 @@ no Supabase antes de atualizar esta documentação.
   -----------------------------------------------------------------------
   Data                                Alteração
   ----------------------------------- -----------------------------------
+  2027-01-01                          Campo opcional `freq` em
+                                      `agenda-habits` (diário, semanal ou
+                                      mensal) e campo opcional `doneAt` em
+                                      `agenda-tasks` (dia da conclusão).
+                                      Sem mudança no esquema SQL.
   2026-12-04                          Campo opcional `archived: true` em
                                       `agenda-categories` e
                                       `agenda-fin-categories` (categoria

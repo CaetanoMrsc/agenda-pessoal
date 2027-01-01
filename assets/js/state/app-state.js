@@ -32,7 +32,7 @@ var state = {
   courseModal: null, // { editingId: string|null }
   dayModal: null, // { date } — painel do dia aberto no calendário
   focusSessions: [], // sessões de Pomodoro concluídas (features/focus.js)
-  habits: [], // hábitos diários (features/focus.js)
+  habits: [], // hábitos diários, semanais ou mensais (features/focus.js)
   accentColor: DEFAULT_ACCENT
 };
 
@@ -93,6 +93,7 @@ function resetAccountState(){
   state.focusSessions = [];
   state.habits = [];
   if (typeof suspendFocusTimer === "function") suspendFocusTimer();
+  if (typeof closeRewind === "function") closeRewind();
   state.accentColor = DEFAULT_ACCENT;
   state.modal = null;
   state.finModal = null;

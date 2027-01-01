@@ -1,9 +1,11 @@
-/* Foco: cronômetro Pomodoro ligado a uma tarefa e hábitos diários.
+/* Foco: cronômetro Pomodoro ligado a uma tarefa e hábitos (diários, semanais ou mensais).
 
    Coleções sincronizadas:
    - `agenda-focus-sessions`: [{ id, taskId, title, category, date (AAAA-MM-DD), start (ms), minutes }]
      title e category são copiados da tarefa, para o relatório não depender dela existir.
-   - `agenda-habits`: [{ id, name, color, days: [AAAA-MM-DD, …] }]  (dias em que o hábito foi feito)
+   - `agenda-habits`: [{ id, name, color, freq, days: [AAAA-MM-DD, …] }]  (dias em que o hábito foi feito)
+     freq é "daily" (padrão), "weekly" ou "monthly". Os dias não mudam com ela: um hábito semanal
+     está feito se houver qualquer dia marcado naquela semana (segunda a domingo).
 
    O cronômetro em andamento fica só neste aparelho (localStorage), para
    sobreviver a um recarregamento da página. */
@@ -12,6 +14,14 @@ var FOCUS_TIMER_KEY = "agenda-device-focus-timer";
 var FOCUS_MINUTES_KEY = "agenda-device-focus-minutes";
 var FOCUS_OPTIONS = [15, 25, 50];
 var FOCUS_BREAKS = { 15: 3, 25: 5, 50: 10 };
+// one/many: unidade da sequência; now: o período atual, como aparece nos textos.
+var HABIT_FREQS = {
+  daily: { label: "Diário", group: "Diários", one: "dia seguido", many: "dias seguidos", now: "hoje" },
+  weekly: { label: "Semanal", group: "Semanais", one: "semana seguida", many: "semanas seguidas", now: "esta semana" },
+  monthly: { label: "Mensal", group: "Mensais", one: "mês seguido", many: "meses seguidos", now: "este mês" }
+};
+var HABIT_FREQ_ORDER = ["daily", "weekly", "monthly"];
+var habitNewFreq = "daily"; // escolha do campo "Novo hábito"
 var ISO_DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 var focusMinutes = (function(){
@@ -33,6 +43,7 @@ function validHabits(value){
     return {
       id: h.id, name: h.name,
       color: typeof h.color === "string" ? h.color : PALETTE[0],
+      freq: HABIT_FREQS[h.freq] ? h.freq : "daily",
       days: (Array.isArray(h.days) ? h.days : []).filter(function(d){ return ISO_DAY_RE.test(d || ""); })
     };
   });
@@ -233,41 +244,74 @@ function focusByCategory(list){
 
 /* ---------------- Hábitos ---------------- */
 function habitById(id){ return state.habits.find(function(h){ return h.id === id; }) || null; }
-// Sequência atual: dias seguidos até hoje (ou até ontem, se hoje ainda não foi marcado).
-function habitStreak(habit){
+/* Período de uma data, identificado pelo primeiro dia dele: o próprio dia, a
+   segunda-feira da semana ou o dia 1º do mês. */
+function habitPeriod(freq, iso){
+  if (freq === "weekly") return addDaysToISO(iso, -((fromISO(iso).getDay() + 6) % 7));
+  if (freq === "monthly") return iso.slice(0, 8) + "01";
+  return iso;
+}
+function shiftHabitPeriod(freq, period, n){
+  if (freq === "weekly") return addDaysToISO(period, n * 7);
+  if (freq === "monthly") { var d = fromISO(period); return toISO(new Date(d.getFullYear(), d.getMonth() + n, 1)); }
+  return addDaysToISO(period, n);
+}
+// Períodos feitos: { "AAAA-MM-DD": true }
+function habitDonePeriods(habit){
   var done = {};
-  habit.days.forEach(function(d){ done[d] = true; });
-  var cursor = done[today] ? today : addDaysToISO(today, -1);
+  habit.days.forEach(function(d){ done[habitPeriod(habit.freq, d)] = true; });
+  return done;
+}
+function habitDoneNow(habit){ return !!habitDonePeriods(habit)[habitPeriod(habit.freq, today)]; }
+// Sequência atual: períodos seguidos até o atual (ou até o anterior, se o atual ainda não foi marcado).
+function habitStreak(habit){
+  var done = habitDonePeriods(habit);
+  var cursor = habitPeriod(habit.freq, today);
+  if (!done[cursor]) cursor = shiftHabitPeriod(habit.freq, cursor, -1);
   var count = 0;
-  while (done[cursor]) { count++; cursor = addDaysToISO(cursor, -1); }
+  while (done[cursor]) { count++; cursor = shiftHabitPeriod(habit.freq, cursor, -1); }
   return count;
 }
 function habitBestStreak(habit){
-  var days = habit.days.slice().sort();
   var best = 0, run = 0, previous = null;
-  days.forEach(function(d){
-    if (d === previous) return;
-    run = previous && addDaysToISO(previous, 1) === d ? run + 1 : 1;
+  Object.keys(habitDonePeriods(habit)).sort().forEach(function(p){
+    run = previous && shiftHabitPeriod(habit.freq, previous, 1) === p ? run + 1 : 1;
     if (run > best) best = run;
-    previous = d;
+    previous = p;
   });
   return best;
 }
-function toggleHabitDay(id, iso){
+/* Marca ou desmarca o período da data. No período atual grava o dia de hoje; num
+   período passado, a data recebida. Desmarcar tira todos os dias daquele período. */
+function toggleHabitPeriod(id, iso){
   var habit = habitById(id);
   if (!habit || iso > today) return;
-  var index = habit.days.indexOf(iso);
-  if (index === -1) { habit.days.push(iso); habit.days.sort(); }
-  else habit.days.splice(index, 1);
+  var period = habitPeriod(habit.freq, iso);
+  var inPeriod = habit.days.filter(function(d){ return habitPeriod(habit.freq, d) === period; });
+  if (!inPeriod.length) {
+    habit.days.push(period === habitPeriod(habit.freq, today) ? today : iso);
+    habit.days.sort();
+  } else {
+    habit.days = habit.days.filter(function(d){ return inPeriod.indexOf(d) === -1; });
+    // Mais de um dia de uma vez (o hábito já foi diário): dá para voltar atrás.
+    if (inPeriod.length > 1) showToast(inPeriod.length + " dias desmarcados", { label: "Desfazer", run: function(){
+      var current = loaded && habitById(id);
+      if (!current) return;
+      inPeriod.forEach(function(d){ if (current.days.indexOf(d) === -1) current.days.push(d); });
+      current.days.sort();
+      saveHabits();
+      renderContent();
+    }});
+  }
   saveHabits();
   renderContent();
 }
-function addHabit(name){
+function addHabit(name, freq){
   name = String(name || "").trim();
   if (!name) return;
   var used = state.habits.map(function(h){ return h.color; });
   var color = PALETTE.find(function(p){ return used.indexOf(p) === -1; }) || PALETTE[state.habits.length % PALETTE.length];
-  state.habits.push({ id: makeId(), name: name.slice(0, 60), color: color, days: [] });
+  state.habits.push({ id: makeId(), name: name.slice(0, 60), color: color, freq: HABIT_FREQS[freq] ? freq : "daily", days: [] });
   saveHabits();
 }
 var HABIT_DELETE = { remove: true }; // valor do botão Excluir (não se confunde com um nome digitado)
@@ -277,6 +321,7 @@ function editHabit(id){
   showDialog({
     title: "Hábito",
     input: { label: "Nome", value: habit.name, placeholder: "Ex.: Academia" },
+    choice: { label: "Frequência", value: habit.freq, options: HABIT_FREQ_ORDER.map(function(f){ return { value: f, label: HABIT_FREQS[f].label }; }) },
     actions: [{ label: "Cancelar", value: null }, { label: "Excluir", value: HABIT_DELETE, kind: "danger" }, { label: "Salvar", value: "save", kind: "primary" }]
   }).then(function(result){
     if (result === null || !loaded) return;
@@ -295,8 +340,12 @@ function editHabit(id){
       }});
       return;
     }
-    var name = String(result).trim();
-    if (name && name !== current.name) { current.name = name.slice(0, 60); saveHabits(); renderContent(); }
+    var name = result.text.trim().slice(0, 60) || current.name;
+    if (name === current.name && result.choice === current.freq) return;
+    current.name = name;
+    current.freq = result.choice;
+    saveHabits();
+    renderContent();
   });
 }
 
@@ -336,12 +385,19 @@ document.addEventListener("click", function(e){
       saveFocusSessions();
       renderContent();
     }});
-  } else if (action === "habit-toggle") toggleHabitDay(el.getAttribute("data-id"), el.getAttribute("data-date"));
+  } else if (action === "habit-toggle") toggleHabitPeriod(el.getAttribute("data-id"), el.getAttribute("data-date"));
   else if (action === "habit-edit") editHabit(el.getAttribute("data-id"));
-  else if (action === "habit-add") {
+  else if (action === "habit-new-freq") {
+    // Sem redesenhar a tela: o nome já digitado continua no campo.
+    habitNewFreq = el.getAttribute("data-value");
+    el.parentNode.querySelectorAll("[data-action]").forEach(function(b){
+      b.classList.toggle("active", b === el);
+      b.setAttribute("aria-pressed", b === el);
+    });
+  } else if (action === "habit-add") {
     var input = document.getElementById("habit-quickadd-input");
     if (!input || !input.value.trim()) { if (input) input.focus(); return; }
-    addHabit(input.value);
+    addHabit(input.value, habitNewFreq);
     input.value = "";
     renderContent();
     var next = document.getElementById("habit-quickadd-input");

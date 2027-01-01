@@ -1,5 +1,5 @@
-/* Tela Foco: cronômetro Pomodoro, tempo por categoria e hábitos. */
-var HABIT_GRID_DAYS = 14;
+/* Tela Foco: cronômetro Pomodoro, tempo por categoria, hábitos e rewinds do mês. */
+var HABIT_GRID = 14; // dias, semanas ou meses em cada linha
 
 // Tarefas abertas para o seletor: atrasadas e de hoje primeiro, depois por data, sem data no fim.
 function focusTaskOptionsHTML(selectedId){
@@ -78,36 +78,55 @@ function focusReportHTML(){
   '</section>';
 }
 
+// Texto do quadrado: inicial do dia da semana, dia da segunda-feira ou inicial do mês.
+function habitCellText(freq, period){
+  var d = fromISO(period);
+  return freq === "daily" ? { mark: WEEKDAYS[d.getDay()].charAt(0), label: WEEKDAYS[d.getDay()] + " " + formatDayMonth(period) }
+    : freq === "weekly" ? { mark: String(d.getDate()), label: "Semana de " + formatDayMonth(period) + " a " + formatDayMonth(addDaysToISO(period, 6)) }
+    : { mark: MONTHS[d.getMonth()].charAt(0), label: MONTHS[d.getMonth()] + " de " + d.getFullYear() };
+}
 function habitRowHTML(habit){
-  var done = {};
-  habit.days.forEach(function(d){ done[d] = true; });
+  var freq = HABIT_FREQS[habit.freq], done = habitDonePeriods(habit);
   var name = escapeHtml(habit.name);
+  var now = habitPeriod(habit.freq, today);
   var cells = "";
-  for (var i = HABIT_GRID_DAYS - 1; i >= 0; i--) {
-    var iso = addDaysToISO(today, -i);
-    var d = fromISO(iso);
-    var label = WEEKDAYS[d.getDay()]+" "+formatDayMonth(iso)+(done[iso] ? ": feito" : ": não feito");
-    cells += '<button type="button" class="aa-habit-day'+(done[iso] ? " done" : "")+(iso === today ? " today" : "")+'" style="--cat:'+uiColor(habit.color)+'" data-action="habit-toggle" data-id="'+habit.id+'" data-date="'+iso+'" aria-pressed="'+!!done[iso]+'" aria-label="'+name+' · '+label+'" title="'+label+'">' +
-      '<span class="aa-habit-day-letter" aria-hidden="true">'+WEEKDAYS[d.getDay()].charAt(0)+'</span></button>';
+  for (var i = HABIT_GRID - 1; i >= 0; i--) {
+    var period = shiftHabitPeriod(habit.freq, now, -i);
+    var text = habitCellText(habit.freq, period);
+    var label = text.label + (done[period] ? ": feito" : ": não feito");
+    cells += '<button type="button" class="aa-habit-day'+(done[period] ? " done" : "")+(period === now ? " today" : "")+'" style="--cat:'+uiColor(habit.color)+'" data-action="habit-toggle" data-id="'+habit.id+'" data-date="'+period+'" aria-pressed="'+!!done[period]+'" aria-label="'+name+' · '+label+'" title="'+label+'">' +
+      '<span class="aa-habit-day-letter" aria-hidden="true">'+text.mark+'</span></button>';
   }
   var streak = habitStreak(habit), best = habitBestStreak(habit);
   return '<div class="aa-habit">' +
-    '<button type="button" class="aa-course-title aa-habit-name" data-action="habit-edit" data-id="'+habit.id+'" title="Renomear ou excluir"><span class="aa-cat-tick" style="background:'+uiColor(habit.color)+'"></span><span class="aa-cat-name">'+name+'</span></button>' +
-    '<div class="aa-habit-days" role="group" aria-label="Últimos '+HABIT_GRID_DAYS+' dias de '+name+'">'+cells+'</div>' +
+    '<button type="button" class="aa-course-title aa-habit-name" data-action="habit-edit" data-id="'+habit.id+'" title="Renomear, mudar a frequência ou excluir"><span class="aa-cat-tick" style="background:'+uiColor(habit.color)+'"></span><span class="aa-cat-name">'+name+'</span></button>' +
+    '<div class="aa-habit-days" role="group" aria-label="Histórico de '+name+'">'+cells+'</div>' +
     '<div class="aa-habit-streak'+(streak >= 3 ? " hot" : "")+'"><span class="aa-course-figure">'+streak+'</span>' +
-      '<span class="aa-habit-streak-label">'+(streak === 1 ? "dia seguido" : "dias seguidos")+(best > streak ? ' · recorde '+best : '')+'</span></div>' +
+      '<span class="aa-habit-streak-label">'+(streak === 1 ? freq.one : freq.many)+(best > streak ? ' · recorde '+best : '')+'</span></div>' +
   '</div>';
 }
 
 function habitsSectionHTML(){
-  var doneToday = state.habits.filter(function(h){ return h.days.indexOf(today) !== -1; }).length;
-  return '<h2 class="aa-section-title aa-mono">Hábitos<span class="aa-section-count">'+(state.habits.length ? doneToday+'/'+state.habits.length+' hoje' : '0')+'</span></h2>' +
-    (state.habits.length ? '<div class="aa-habit-list">'+state.habits.map(habitRowHTML).join("")+'</div>'
-      : '<div class="aa-empty">Nenhum hábito ainda. Crie um abaixo e marque os dias em que fizer.</div>') +
-    '<div class="aa-quickadd aa-habit-add">' +
-      '<span class="aa-quickadd-plus" aria-hidden="true">+</span>' +
-      '<input type="text" id="habit-quickadd-input" aria-label="Novo hábito" placeholder="Novo hábito — ex.: Academia, Leitura" maxlength="60">' +
-      '<button type="button" data-action="habit-add">Adicionar</button>' +
+  var doneNow = state.habits.filter(habitDoneNow).length;
+  var onlyDaily = state.habits.every(function(h){ return h.freq === "daily"; });
+  var groups = HABIT_FREQ_ORDER.map(function(f){
+    var list = state.habits.filter(function(h){ return h.freq === f; });
+    if (!list.length) return "";
+    return (onlyDaily ? "" : '<h3 class="aa-mono aa-habit-group">'+HABIT_FREQS[f].group+'</h3>') + list.map(habitRowHTML).join("");
+  }).join("");
+  var freqButtons = HABIT_FREQ_ORDER.map(function(f){
+    return '<button type="button" class="aa-seg-btn'+(f === habitNewFreq ? " active" : "")+'" data-action="habit-new-freq" data-value="'+f+'" aria-pressed="'+(f === habitNewFreq)+'">'+HABIT_FREQS[f].label+'</button>';
+  }).join("");
+  return '<h2 class="aa-section-title aa-mono">Hábitos<span class="aa-section-count">'+(state.habits.length ? doneNow+'/'+state.habits.length+(onlyDaily ? ' hoje' : ' em dia') : '0')+'</span></h2>' +
+    (state.habits.length ? '<div class="aa-habit-list">'+groups+'</div>'
+      : '<div class="aa-empty">Nenhum hábito ainda. Crie um abaixo e marque quando fizer.</div>') +
+    '<div class="aa-habit-new">' +
+      '<div class="aa-quickadd aa-habit-add">' +
+        '<span class="aa-quickadd-plus" aria-hidden="true">+</span>' +
+        '<input type="text" id="habit-quickadd-input" aria-label="Novo hábito" placeholder="Novo hábito — ex.: Academia, Leitura" maxlength="60">' +
+        '<button type="button" data-action="habit-add">Adicionar</button>' +
+      '</div>' +
+      '<div class="aa-segmented" role="group" aria-label="Frequência do novo hábito">'+freqButtons+'</div>' +
     '</div>';
 }
 
@@ -117,16 +136,17 @@ function todayHabitsHTML(){
   return '<div class="aa-today-habits" role="group" aria-label="Hábitos de hoje">' +
     '<div class="aa-mono aa-muted aa-today-classes-head">Hábitos</div>' +
     '<div class="aa-habit-chips">' + state.habits.map(function(h){
-      var done = h.days.indexOf(today) !== -1;
+      var done = habitDoneNow(h);
       var streak = habitStreak(h);
       return '<button type="button" class="aa-habit-chip'+(done ? " done" : "")+'" style="--cat:'+uiColor(h.color)+'" data-action="habit-toggle" data-id="'+h.id+'" data-date="'+today+'" aria-pressed="'+done+'">' +
         '<span class="aa-habit-box" aria-hidden="true">'+(done ? ICONS.check : "")+'</span>' +
         '<span class="aa-cat-name">'+escapeHtml(h.name)+'</span>' +
-        (streak ? '<span class="aa-habit-chip-streak" title="Sequência de dias">'+streak+'</span>' : '') +
+        (h.freq === "daily" ? '' : '<span class="aa-habit-chip-freq">'+HABIT_FREQS[h.freq].now+'</span>') +
+        (streak ? '<span class="aa-habit-chip-streak" title="'+streak+' '+(streak === 1 ? HABIT_FREQS[h.freq].one : HABIT_FREQS[h.freq].many)+'">'+streak+'</span>' : '') +
       '</button>';
     }).join("") + '</div></div>';
 }
 
 function focusHTML(){
-  return '<div class="aa-focus-top">' + focusTimerPanelHTML() + focusReportHTML() + '</div>' + habitsSectionHTML();
+  return '<div class="aa-focus-top">' + focusTimerPanelHTML() + focusReportHTML() + '</div>' + habitsSectionHTML() + rewindSectionHTML();
 }

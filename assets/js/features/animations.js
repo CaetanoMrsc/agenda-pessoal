@@ -51,6 +51,8 @@ function toggleTaskDone(taskId){
   var t = state.tasks.find(function(x){ return x.id === taskId; });
   if (!t) return;
   t.done = !t.done;
+  // Dia da conclusão: é o que o rewind do mês conta.
+  if (t.done) t.doneAt = todayISO(); else delete t.doneAt;
   saveTasks();
   if (!t.done || prefersReducedMotion()) {
     delete leavingTaskIds[taskId];
