@@ -2,8 +2,8 @@
    sozinhas ou com toque, setas do teclado e botões.
 
    O período é uma chave: "2026-12" (mês) ou "2026" (ano). Nada é gravado: tudo é
-   calculado na hora com o que já existe (tarefas, sessões de foco, hábitos,
-   finanças e jogos dos Broncos), e só entram as telas que têm o que contar.
+   calculado na hora com o que já existe (tarefas, sessões de foco, treinos,
+   hábitos, finanças e jogos dos Broncos), e só entram as telas que têm o que contar.
    O período fica pronto no último dia dele; o aviso no Painel aparece até o dia 7
    do mês seguinte (até o fim de janeiro, para o ano), ou até ser aberto ou
    dispensado neste aparelho. */
@@ -80,11 +80,13 @@ function rewindSeries(list, dateOf, valueOf, key){
   return series;
 }
 function rewindOne(){ return 1; }
+function rewindKm(list){ return Math.round(list.reduce(function(sum, w){ return sum + (w.distance || 0); }, 0) * 100) / 100; }
 function rewindPeak(series){ return series.indexOf(Math.max.apply(null, series)); }
 function rewindData(key){
   var tasks = rewindDoneTasks(key), sessions = rewindSessions(key);
   var transactions = state.finTransactions.filter(function(t){ return rewindIn(t.date, key); });
   var spent = transactions.filter(function(t){ return t.type === "expense"; });
+  var workouts = state.workouts.filter(function(w){ return rewindIn(w.date, key); });
   return {
     key: key,
     tasks: tasks.length,
@@ -104,6 +106,14 @@ function rewindData(key){
         ? function(a, b){ return b.times - a.times; }
         // No mês, um hábito mensal de uma vez é sempre 1/1: fica depois dos outros.
         : function(a, b){ return rewindOnce(a) - rewindOnce(b) || b.done / b.total - a.done / a.total || b.done - a.done; }),
+    workouts: workouts.length,
+    km: rewindKm(workouts),
+    kmBefore: rewindKm(state.workouts.filter(function(w){ return rewindIn(w.date, rewindShift(key, -1)); })),
+    workoutSeconds: workouts.reduce(function(sum, w){ return sum + (w.duration || 0); }, 0),
+    kmSeries: rewindSeries(workouts, function(w){ return w.date; }, function(w){ return w.distance || 0; }, key),
+    longest: workouts.reduce(function(best, w){ return w.distance && (!best || w.distance > best.distance) ? w : best; }, null),
+    // Corridas de 1 km ou mais: numa distância menor o ritmo não diz muito.
+    fastest: workouts.filter(function(w){ return coachIsRun(w) && w.distance >= 1 && trvPaceOf(w); }).reduce(function(best, w){ return !best || trvPaceOf(w) < trvPaceOf(best) ? w : best; }, null),
     spent: sumByType(spent, "expense"),
     earned: sumByType(transactions, "income"),
     spentCategories: rewindRank(spent, function(t){ return finCatById(t.category).name; }, function(t){ return t.amount; }),
@@ -112,7 +122,7 @@ function rewindData(key){
   };
 }
 // Os jogos sozinhos não fazem um rewind: precisa ter algo seu no período.
-function rewindHasData(d){ return !!(d.tasks || d.focus || d.habits.length || d.spent || d.earned); }
+function rewindHasData(d){ return !!(d.tasks || d.focus || d.workouts || d.habits.length || d.spent || d.earned); }
 
 /* ---------------- Telas ---------------- */
 function rewindDayName(iso, withMonth){
@@ -159,6 +169,30 @@ function rewindHabitUnit(habit, n){
   if (habit.goal > 1) return plural(n, "vez", "vezes");
   var unit = { daily: ["dia", "dias"], weekly: ["semana", "semanas"], monthly: ["mês", "meses"] }[habit.freq];
   return plural(n, unit[0], unit[1]);
+}
+// Desenho do percurso de um treino.
+function rewindRoute(w){
+  var r = w && w.route, line = [];
+  if (!r || !(r.w > 0) || !(r.h > 0)) return "";
+  for (var i = 0; i < r.points.length; i += 2) line.push(r.points[i] + "," + r.points[i + 1]);
+  return '<svg class="aa-rw-route" viewBox="-12 -12 '+(r.w + 24)+' '+(r.h + 24)+'" role="img" aria-label="Desenho do percurso"><polyline points="'+line.join(" ")+'"/></svg>';
+}
+function rewindWorkoutSlides(d, name, before){
+  var year = rewindIsYear(d.key), one = d.workouts === 1, slides = [];
+  var km = function(n){ return trvNum(n, 1) + " km"; }, distance = function(w){ return trvNum(w.distance, 2) + " km"; };
+  var time = formatDuration(d.workoutSeconds / 60).replace(" ", "&nbsp;"); // "2h 52" não quebra de linha
+  if (!d.km) return [rewindSlide(String(d.workouts), one ? "treino" : "treinos", time + " em movimento.", "")];
+  var round = function(n){ return Math.round(n * 10) / 10; };
+  slides.push(rewindSlide(one ? distance(d.longest) : trvNum(d.km, d.km < 100 ? 1 : 0) + " km", one ? "em um treino" : "em " + d.workouts + " treinos",
+    [rewindCompare(round(d.km), round(d.kmBefore), km, before),
+     "Foram " + time + " em movimento.",
+     d.fastest ? (one ? "Ritmo: " : "Melhor ritmo: ") + trvPace(trvPaceOf(d.fastest)) + "/km" + (one ? "." : ", " + rewindDayName(d.fastest.date, year) + ".") : ""].filter(Boolean).join(" "),
+    one ? rewindRoute(d.longest) : rewindColumns(d.kmSeries)));
+  if (!one) {
+    var route = rewindRoute(d.longest);
+    if (route) slides.push(rewindSlide(distance(d.longest), "foi o mais longo", rewindDayName(d.longest.date, true).replace(/^./, function(c){ return c.toUpperCase(); }) + ", em " + trvClock(d.longest.duration) + ".", route));
+  }
+  return slides;
 }
 // No ano, os hábitos mais feitos ganham uma tela cada; no mês, uma tela para todos.
 function rewindHabitSlides(d, name){
@@ -220,6 +254,10 @@ function rewindSlides(d){
        d.focusCategories.length ? "Onde o tempo mais foi: " + escapeHtml(d.focusCategories[0].name) + "." : ""].filter(Boolean).join(" "),
       rewindColumns(d.focusSeries)));
     tiles.push([formatDuration(d.focus), "de foco"]);
+  }
+  if (d.workouts) {
+    slides = slides.concat(rewindWorkoutSlides(d, name, before));
+    tiles.push(d.km ? [trvNum(d.km, d.km < 100 ? 1 : 0) + " km", plural(d.workouts, "treino", "treinos")] : [d.workouts, d.workouts === 1 ? "treino" : "treinos"]);
   }
   if (d.habits.length) {
     slides = slides.concat(rewindHabitSlides(d, name));
@@ -295,6 +333,10 @@ function goToRewindSlide(index){
   overlay.className = "tone-" + REWIND_TONES[index % REWIND_TONES.length] + (rewindState.paused ? " paused" : "") + (last ? " last" : "");
   overlay.querySelectorAll(".aa-rw-progress > span").forEach(function(bar, i){ bar.className = i < index ? "past" : i === index ? "current" : ""; });
   overlay.querySelector(".aa-rw-stage").innerHTML = '<div class="aa-rw-slide">'+rewindState.slides[index]+'</div>';
+  // Números longos ("27,0 km", "12h 30") encolhem até caber na largura da tela.
+  overlay.querySelectorAll(".aa-rw-big, .aa-rw-cover-month, .aa-rw-tile-value").forEach(function(el){
+    if (el.scrollWidth > el.clientWidth) el.style.fontSize = Math.floor(parseFloat(getComputedStyle(el).fontSize) * el.clientWidth / el.scrollWidth * 0.98) + "px";
+  });
   overlay.querySelector(".aa-rw-count").textContent = (index + 1) + " de " + rewindState.slides.length;
   overlay.querySelector('[data-action="rewind-prev"]').disabled = index === 0;
   overlay.querySelector('[data-action="rewind-next"]').disabled = last;
@@ -351,7 +393,7 @@ function rewindSectionHTML(){
   var rows = keys.map(function(key){
     var d = rewindData(key);
     if (!rewindHasData(d)) return "";
-    var parts = [d.tasks ? plural(d.tasks, "tarefa", "tarefas") : "", d.focus ? formatDuration(d.focus) + " de foco" : "", d.habits.length ? plural(d.habits.length, "hábito", "hábitos") : ""].filter(Boolean);
+    var parts = [d.tasks ? plural(d.tasks, "tarefa", "tarefas") : "", d.focus ? formatDuration(d.focus) + " de foco" : "", d.workouts ? (d.km ? trvNum(d.km, 1) + " km de treino" : plural(d.workouts, "treino", "treinos")) : "", d.habits.length ? plural(d.habits.length, "hábito", "hábitos") : ""].filter(Boolean);
     return '<button type="button" class="aa-rewind-row'+(rewindIsYear(key) ? " year" : "")+'" data-action="rewind-open" data-value="'+key+'">' +
       '<span class="aa-rewind-row-month">'+(rewindIsYear(key) ? key + ' <span class="aa-muted">o ano</span>' : MONTHS[Number(key.slice(5)) - 1] + ' <span class="aa-muted">' + key.slice(0, 4) + '</span>')+'</span>' +
       '<span class="aa-rewind-row-sum">'+(parts.join(" · ") || "Finanças")+'</span>' +

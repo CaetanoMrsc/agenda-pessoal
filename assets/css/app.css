@@ -571,6 +571,13 @@ html.vt-prev::view-transition-new(aa-content) { animation: aa-vt-in-left 220ms c
 .aa-nfl-dot { border-color: var(--nfl); }
 .aa-tl-game.live .aa-tl-event-kind { color: var(--nfl); font-weight: 600; }
 .aa-nfl-card { margin-top: 28px; padding: 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+/* O cartão do treino usa o mesmo desenho, mas é um botão */
+.aa-training-card { display: block; width: 100%; text-align: left; color: inherit; }
+.aa-training-card:hover { border-color: var(--line-strong); }
+.aa-training-card .aa-nfl-head { min-height: 28px; }
+.aa-training-card .aa-nfl-head .aa-mono { font-size: 10.5px; }
+.aa-training-card .aa-nfl-head .aa-icon { width: 20px; height: 20px; margin: 0 4px; color: var(--accent); }
+.aa-training-card + .aa-nfl-card { margin-top: 12px; }
 .aa-nfl-head { display: flex; align-items: center; gap: 10px; }
 .aa-nfl-head h2 { margin: 0; font-size: 10.5px; }
 .aa-nfl-logo { width: 28px; height: 28px; object-fit: contain; flex: none; }
@@ -1453,6 +1460,8 @@ html.aa-cal-dragging, html.aa-cal-dragging * { cursor: grabbing !important; user
 .aa-rw-columns span { flex: 1; background: var(--rw-text); opacity: 0.45; }
 .aa-rw-columns span.max { background: var(--rw-strong); opacity: 1; }
 .aa-rw-axis { display: flex; justify-content: space-between; margin-top: 5px; font-family: var(--f-mono); font-size: 14px; font-weight: 600; }
+.aa-rw-route { display: block; width: 100%; max-height: 250px; margin-top: 28px; }
+.aa-rw-route polyline { fill: none; stroke: var(--rw-strong); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .aa-rw-columns.year, .aa-rw-axis.year { gap: 6px; }
 .aa-rw-axis.year span { flex: 1; text-align: center; }
 .aa-rw-games { margin-top: 24px; border-top: 1px solid var(--rw-soft); }

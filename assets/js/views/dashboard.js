@@ -234,6 +234,7 @@ function dashboardHTML(){
             '<button type="button" data-action="quick-add">Adicionar</button>' +
           '</div>' +
           todayHabitsHTML() +
+          dashboardTrainingHTML() +
           nflCardHTML() +
         '</div>' +
       '</section>' +

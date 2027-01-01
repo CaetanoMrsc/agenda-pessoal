@@ -28,8 +28,8 @@ function trvPaceOf(w){ return w.pace || (w.distance && w.duration ? w.duration /
 function trvEfficiency(w){ return w.distance && w.duration && w.hr ? w.distance * 1000 / (w.hr * w.duration / 60) : null; }
 
 /* ---------------- Recorte dos dados ---------------- */
-function trvWorkouts(){
-  var type = state.trainingType || "all";
+function trvWorkouts(type){
+  type = type || state.trainingType || "all";
   return state.workouts.filter(function(w){ return type === "all" || trvType(w) === type; }).sort(function(a, b){
     var x = a.date + (a.time || ""), y = b.date + (b.time || "");
     return x < y ? 1 : x > y ? -1 : 0;
@@ -302,6 +302,24 @@ function trvCoachHTML(list, next){
     (raceHTML || monthHTML ? '<div class="aa-tr-coach-col"><h3 class="aa-mono">Previsões</h3>'+raceHTML+monthHTML+'</div>' : '') +
     (tips.length ? '<div class="aa-tr-coach-col"><h3 class="aa-mono">Dicas</h3><ul class="aa-tr-tips">' + tips.map(function(t){ return '<li><strong>'+escapeHtml(t[0])+'</strong>'+escapeHtml(t[1])+'</li>'; }).join("") + '</ul></div>' : '') +
   '</div><p class="aa-tr-coach-foot">Sugestões gerais, calculadas dos seus números. Não substituem um treinador nem orientação médica; com dor ou mal-estar, pare.</p></section>';
+}
+
+/* Cartão do Painel, no formato do cartão dos Broncos: 7 dias, próximo e último treino.
+   Some depois de um mês sem treinar. */
+function dashboardTrainingHTML(){
+  var list = trvWorkouts("all").filter(function(w){ return w.date <= today; }), last = list[0];
+  if (!last || coachDaysAgo(last) > 30) return "";
+  var week = trvTotals(coachSince(list, 7)), next = coachNext(list), pace = trvPaceOf(last);
+  var line = function(label, main, sub){
+    return '<span class="aa-nfl-line"><span class="aa-mono aa-muted">'+label+'</span><span class="aa-nfl-line-main">'+escapeHtml(main)+'</span><span class="aa-nfl-line-sub">'+escapeHtml(sub)+'</span></span>';
+  };
+  return '<button type="button" class="aa-nfl-card aa-training-card" data-action="goto-view" data-view="training" title="Abrir a tela Treino">' +
+    '<span class="aa-nfl-head">'+ICONS.training+'<span class="aa-mono">Treino</span></span>' +
+    '<span class="aa-nfl-record"><span class="aa-nfl-record-value">'+(week.km ? trvNum(week.km, 1) + " km" : plural(week.count, "treino", "treinos"))+'</span><span class="aa-nfl-record-sub">'+(week.km ? plural(week.count, "treino", "treinos") + " em 7 dias" : "em 7 dias")+'</span></span>' +
+    (next ? line("Próximo", next.title + (next.distance ? ", " + next.distance : ""), next.when) : "") +
+    line("Último", last.distance ? trvNum(last.distance, 2) + " km em " + trvClock(last.duration) : trvType(last) + ", " + trvClock(last.duration),
+      WEEKDAYS[fromISO(last.date).getDay()] + " " + formatDayMonth(last.date) + (last.distance && pace ? " · " + trvPace(pace) + "/km" : "")) +
+  '</button>';
 }
 
 /* ---------------- Evolução ---------------- */
