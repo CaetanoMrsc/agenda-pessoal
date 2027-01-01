@@ -433,14 +433,16 @@ sincronizado; fica no `localStorage` do aparelho
 
 ``` json
 [
-  { "id": "uuid", "name": "Academia", "color": "#46A758", "freq": "daily", "days": ["2026-11-13", "2026-11-14"] }
+  { "id": "uuid", "name": "Academia", "color": "#46A758", "freq": "weekly", "goal": 3, "days": ["2026-11-13", "2026-11-14"] }
 ]
 ```
 
 `days` lista as datas (`AAAA-MM-DD`) em que o hábito foi feito. `freq` é
 `"daily"`, `"weekly"` ou `"monthly"`; ausente ou desconhecido vale
-`"daily"`. Um hábito semanal ou mensal está feito se houver qualquer data
-na semana (segunda a domingo) ou no mês. A sequência é calculada na tela,
+`"daily"`. `goal` é quantos dias a semana (1 a 7) ou o mês (1 a 31)
+precisa ter; ausente vale 1, e no diário é sempre 1. Um hábito semanal ou
+mensal está feito quando a semana (segunda a domingo) ou o mês tem pelo
+menos `goal` datas. A sequência é calculada na tela,
 não é gravada. O rewind do mês e do ano também não grava nada: é
 calculado a partir dos dados existentes (`assets/js/features/rewind.js`).
 
@@ -1156,7 +1158,8 @@ no Supabase antes de atualizar esta documentação.
   ----------------------------------- -----------------------------------
   2027-01-01                          Campo opcional `freq` em
                                       `agenda-habits` (diário, semanal ou
-                                      mensal) e campo opcional `doneAt` em
+                                      mensal) e `goal` (vezes por semana ou
+                                      mês), e campo opcional `doneAt` em
                                       `agenda-tasks` (dia da conclusão).
                                       Sem mudança no esquema SQL.
   2026-12-04                          Campo opcional `archived: true` em

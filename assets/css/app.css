@@ -1294,14 +1294,38 @@ html.aa-cal-dragging, html.aa-cal-dragging * { cursor: grabbing !important; user
 .aa-habit-day-letter { font-family: var(--f-mono); font-size: 11px; line-height: 1; }
 .aa-habit-day:hover { border-color: var(--cat); }
 .aa-habit-day.done { background: var(--cat); border-color: var(--cat); color: #FFFFFF; }
+/* Meta pela metade: enche de baixo para cima */
+.aa-habit-day.part { border-color: var(--cat); color: var(--text); background: linear-gradient(to top, color-mix(in srgb, var(--cat) 45%, transparent) var(--part), transparent var(--part)); }
+.aa-habit-day.open { border-color: var(--text); }
 .aa-habit-day.today { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--text); }
 .aa-habit-streak { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .aa-habit-streak-label { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .aa-habit-streak.hot .aa-course-figure { color: var(--accent); }
 .aa-habit-new { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 6px; }
 .aa-habit-add { flex: 1 1 300px; max-width: 520px; }
+.aa-habit-freq { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.aa-stepper { display: inline-flex; align-items: center; }
+.aa-stepper button { width: 34px; height: 34px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); font-size: 18px; line-height: 1; }
+.aa-stepper button:hover:not(:disabled) { border-color: var(--line-strong); background: var(--hover); }
+.aa-stepper button:disabled { opacity: 0.4; }
+.aa-stepper-value { min-width: 44px; text-align: center; font-family: var(--f-mono); font-size: 19px; font-weight: 600; }
+.aa-stepper-unit { margin-left: 10px; font-size: 13.5px; color: var(--muted); }
+.aa-habit-goal { flex: none; margin-left: -2px; font-family: var(--f-mono); font-size: 14px; font-weight: 500; color: var(--muted); }
+/* Dias de uma semana ou de um mês, abertos embaixo da linha */
+.aa-habit-pick { grid-column: 1 / -1; max-width: 420px; padding: 4px 0 8px; }
+.aa-habit-pick-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13.5px; color: var(--muted); }
+.aa-habit-pick-head strong { color: var(--text); font-weight: 600; }
+.aa-habit-pick-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin-top: 6px; }
+.aa-habit-pick-day { height: 44px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--surface); font-family: var(--f-mono); }
+.aa-habit-pick-day span { font-size: 11px; line-height: 1.1; color: var(--muted); }
+.aa-habit-pick-day strong { font-size: 16px; font-weight: 600; line-height: 1.1; }
+.aa-habit-pick-day:hover:not(:disabled) { border-color: var(--cat); }
+.aa-habit-pick-day:disabled { opacity: 0.4; }
+.aa-habit-pick-day.done { background: var(--cat); border-color: var(--cat); color: #FFFFFF; }
+.aa-habit-pick-day.done span { color: inherit; }
+.aa-habit-pick-day.today { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--text); }
 .aa-habit-group { margin: 0; padding: 18px 0 6px; color: var(--muted); border-bottom: 1px solid var(--line); }
-.aa-dialog-choice-label { display: block; margin: 14px 0 6px; font-family: var(--f-mono); font-size: 12.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.aa-dialog-extra-label { display: block; margin: 14px 0 6px; font-family: var(--f-mono); font-size: 12.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 
 /* Hábitos de hoje no Painel */
 .aa-today-habits { margin-top: 18px; }
@@ -1314,7 +1338,7 @@ html.aa-cal-dragging, html.aa-cal-dragging * { cursor: grabbing !important; user
 .aa-habit-chip:hover { border-color: var(--line-strong); }
 .aa-habit-box { width: 14px; height: 14px; flex: none; border: 1.5px solid var(--muted); border-radius: 3px; display: grid; place-items: center; color: #FFFFFF; }
 .aa-habit-box svg { width: 10px !important; height: 10px !important; }
-.aa-habit-chip.done { color: var(--muted); }
+.aa-habit-chip.met { color: var(--muted); }
 .aa-habit-chip.done .aa-habit-box { background: var(--cat); border-color: var(--cat); }
 .aa-habit-chip-freq { flex: none; font-size: 12px; color: var(--muted); }
 .aa-habit-chip-streak { font-family: var(--f-mono); font-size: 12.5px; color: var(--muted); }

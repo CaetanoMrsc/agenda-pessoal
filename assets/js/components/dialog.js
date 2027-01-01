@@ -7,8 +7,8 @@
    - input: { label, value, placeholder, inputmode } — com campo de texto, os
      botões resolvem com o texto digitado (string); os de kind "danger"
      continuam resolvendo com o próprio `value`.
-   - choice: { label, value, options: [{ value, label }] } — junto com `input`,
-     uma escolha entre opções; aí os botões resolvem com { text, choice }. */
+   - extra: { html, read } — junto com `input`, um controle a mais; aí os botões
+     resolvem com { text, extra }, em que extra é o que read(overlay) devolver. */
 var dialogState = null;
 
 function showDialog(opts){
@@ -23,11 +23,7 @@ function showDialog(opts){
         (opts.message ? '<p class="aa-dialog-message">'+escapeHtml(opts.message)+'</p>' : '') +
         (opts.input ? '<div class="aa-field"><label for="aa-dialog-input">'+escapeHtml(opts.input.label || "")+'</label>' +
           '<input type="text" id="aa-dialog-input" autocomplete="off" inputmode="'+(opts.input.inputmode || "text")+'" value="'+escapeHtml(opts.input.value || "")+'" placeholder="'+escapeHtml(opts.input.placeholder || "")+'"></div>' : '') +
-        (opts.choice ? '<div class="aa-field"><span class="aa-dialog-choice-label" id="aa-dialog-choice">'+escapeHtml(opts.choice.label)+'</span>' +
-          '<div class="aa-segmented" role="group" aria-labelledby="aa-dialog-choice">' + opts.choice.options.map(function(o){
-            var active = o.value === opts.choice.value;
-            return '<button type="button" class="aa-seg-btn'+(active ? " active" : "")+'" data-dialog-choice="'+escapeHtml(o.value)+'" aria-pressed="'+active+'">'+escapeHtml(o.label)+'</button>';
-          }).join("") + '</div></div>' : '') +
+        (opts.extra ? opts.extra.html : '') +
         '<div class="aa-dialog-actions">' +
           actions.map(function(a, i){
             return '<button type="button" class="aa-dialog-btn'+(a.kind ? " "+a.kind : "")+'" data-dialog-index="'+i+'">'+escapeHtml(a.label)+'</button>';
@@ -35,7 +31,7 @@ function showDialog(opts){
         '</div>' +
       '</div>';
     document.body.appendChild(overlay);
-    dialogState = { overlay: overlay, resolve: resolve, actions: actions, hasInput: !!opts.input, choice: opts.choice ? opts.choice.value : undefined, previousFocus: document.activeElement };
+    dialogState = { overlay: overlay, resolve: resolve, actions: actions, hasInput: !!opts.input, extra: opts.extra, previousFocus: document.activeElement };
 
     var input = overlay.querySelector("#aa-dialog-input");
     var main = overlay.querySelector(".aa-dialog-btn.primary") || overlay.querySelector(".aa-dialog-btn:last-child");
@@ -57,7 +53,7 @@ function chooseDialogAction(action){
   if (!dialogState || !action) return;
   if (dialogState.hasInput && action.value !== null && action.kind !== "danger") {
     var text = dialogState.overlay.querySelector("#aa-dialog-input").value;
-    closeDialog(dialogState.choice === undefined ? text : { text: text, choice: dialogState.choice });
+    closeDialog(dialogState.extra ? { text: text, extra: dialogState.extra.read(dialogState.overlay) } : text);
   } else {
     closeDialog(action.value);
   }
@@ -65,15 +61,6 @@ function chooseDialogAction(action){
 
 document.addEventListener("click", function(e){
   if (!dialogState) return;
-  var option = e.target.closest("[data-dialog-choice]");
-  if (option) {
-    dialogState.choice = option.getAttribute("data-dialog-choice");
-    option.parentNode.querySelectorAll("[data-dialog-choice]").forEach(function(b){
-      b.classList.toggle("active", b === option);
-      b.setAttribute("aria-pressed", b === option);
-    });
-    return;
-  }
   var btn = e.target.closest("[data-dialog-index]");
   if (btn) { chooseDialogAction(dialogState.actions[parseInt(btn.getAttribute("data-dialog-index"), 10)]); return; }
   if (e.target === dialogState.overlay) closeDialog(null);
@@ -91,7 +78,7 @@ document.addEventListener("keydown", function(e){
   }
   if (e.key === "Tab") {
     // Mantém o foco dentro do diálogo.
-    var focusable = Array.prototype.slice.call(dialogState.overlay.querySelectorAll("input, button"));
+    var focusable = Array.prototype.slice.call(dialogState.overlay.querySelectorAll("input, button:not(:disabled)"));
     var index = focusable.indexOf(document.activeElement);
     var next = focusable[(index + (e.shiftKey ? -1 : 1) + focusable.length) % focusable.length];
     e.preventDefault();

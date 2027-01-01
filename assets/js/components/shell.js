@@ -137,6 +137,7 @@ function captureFocus(){
   if (el.id) selector = "#" + el.id;
   else if (el.matches(".aa-task-row[data-task-id]")) selector = '.aa-task-row[data-task-id="'+el.getAttribute("data-task-id")+'"]';
   else if (el.matches(".aa-nav-btn[data-view]")) selector = '.aa-nav-btn[data-view="'+el.getAttribute("data-view")+'"]';
+  else if (el.matches("[data-action][data-id][data-date]")) selector = '[data-action="'+el.getAttribute("data-action")+'"][data-id="'+el.getAttribute("data-id")+'"][data-date="'+el.getAttribute("data-date")+'"]';
   else if (el.matches("[data-action][data-id]")) selector = '[data-action="'+el.getAttribute("data-action")+'"][data-id="'+el.getAttribute("data-id")+'"]';
   else if (el.matches("[data-action][data-value]")) selector = '[data-action="'+el.getAttribute("data-action")+'"][data-value="'+el.getAttribute("data-value")+'"]';
   else if (el.matches("[data-action]")) selector = '[data-action="'+el.getAttribute("data-action")+'"]';

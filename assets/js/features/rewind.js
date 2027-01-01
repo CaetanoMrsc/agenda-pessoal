@@ -36,29 +36,33 @@ function rewindIn(iso, key){ return !!iso && iso.slice(0, key.length) === key; }
 function rewindDoneDate(task){ return task.done ? task.doneAt || task.date || "" : ""; }
 function rewindDoneTasks(key){ return state.tasks.filter(function(t){ return rewindIn(rewindDoneDate(t), key); }); }
 function rewindSessions(key){ return state.focusSessions.filter(function(s){ return rewindIn(s.date, key); }); }
-/* Quantas vezes o hábito foi feito e quantas caberiam. Conta a partir da primeira
-   marcação de todas (antes disso o hábito não existia) e deixa de fora o período
-   que ainda não acabou. Uma semana é do mês em que cai a quinta-feira dela. */
+/* `times`: dias marcados no período. `done` de `total`: quanto da meta foi cumprido,
+   somando as metas de cada dia, semana ou mês. Conta a partir da primeira marcação
+   de todas (antes disso o hábito não existia) e deixa de fora o que ainda não acabou.
+   Uma semana é do mês em que cai a quinta-feira dela. */
 function rewindHabit(habit, key){
   if (!habit.days.length) return null;
-  var done = habitDonePeriods(habit);
+  var counts = habitCounts(habit), goal = habit.goal;
   var first = habitPeriod(habit.freq, habit.days.slice().sort()[0]);
   var period = habitPeriod(habit.freq, rewindIsYear(key) ? key + "-01-01" : key + "-01");
-  var result = { habit: habit, done: 0, total: 0, best: 0, byMonth: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] };
+  var marked = habit.days.filter(function(d, i){ return rewindIn(d, key) && habit.days.indexOf(d) === i; });
+  var result = { habit: habit, times: marked.length, done: 0, total: 0, best: 0, byMonth: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] };
+  marked.forEach(function(d){ result.byMonth[Number(d.slice(5, 7)) - 1]++; });
   var run = 0;
   while (true) {
     var owner = habit.freq === "weekly" ? addDaysToISO(period, 3) : period;
     if (owner.slice(0, key.length) > key) break;
     var next = shiftHabitPeriod(habit.freq, period, 1);
-    if (rewindIn(owner, key) && period >= first && (done[period] || next <= today)) {
-      result.total++;
-      run = done[period] ? run + 1 : 0;
-      if (done[period]) { result.done++; result.byMonth[Number(owner.slice(5, 7)) - 1]++; }
+    var count = counts[period] || 0;
+    if (rewindIn(owner, key) && period >= first && (count >= goal || next <= today)) {
+      result.total += goal;
+      result.done += Math.min(count, goal);
+      run = count >= goal ? run + 1 : 0;
       if (run > result.best) result.best = run;
     }
     period = next;
   }
-  return result.total ? result : null;
+  return result;
 }
 // Soma por chave e devolve [{ name, value }] do maior para o menor.
 function rewindRank(list, nameOf, valueOf){
@@ -95,11 +99,11 @@ function rewindData(key){
     sessions: sessions.length,
     focusSeries: rewindSeries(sessions, function(s){ return s.date; }, function(s){ return s.minutes; }, key),
     focusCategories: focusByCategory(sessions).filter(function(g){ return g.id !== "__none"; }),
-    habits: state.habits.map(function(h){ return rewindHabit(h, key); }).filter(function(r){ return r && r.done; })
+    habits: state.habits.map(function(h){ return rewindHabit(h, key); }).filter(function(r){ return r && (rewindIsYear(key) ? r.times : r.done); })
       .sort(rewindIsYear(key)
-        ? function(a, b){ return b.done - a.done; }
-        // No mês, um hábito mensal é sempre 1/1: fica depois dos outros.
-        : function(a, b){ return (a.habit.freq === "monthly") - (b.habit.freq === "monthly") || b.done / b.total - a.done / a.total || b.done - a.done; }),
+        ? function(a, b){ return b.times - a.times; }
+        // No mês, um hábito mensal de uma vez é sempre 1/1: fica depois dos outros.
+        : function(a, b){ return rewindOnce(a) - rewindOnce(b) || b.done / b.total - a.done / a.total || b.done - a.done; }),
     spent: sumByType(spent, "expense"),
     earned: sumByType(transactions, "income"),
     spentCategories: rewindRank(spent, function(t){ return finCatById(t.category).name; }, function(t){ return t.amount; }),
@@ -150,8 +154,10 @@ function rewindSlide(big, title, text, extra){
   return '<p class="aa-rw-big'+(big.length > 7 ? " long" : "")+'">'+big+'</p><h2 class="aa-rw-title">'+title+'</h2>' +
     (text ? '<p class="aa-rw-text">'+text+'</p>' : '') + (extra || '');
 }
-function rewindHabitUnit(freq, n){
-  var unit = { daily: ["dia", "dias"], weekly: ["semana", "semanas"], monthly: ["mês", "meses"] }[freq];
+function rewindOnce(r){ return r.habit.freq === "monthly" && r.habit.goal === 1; }
+function rewindHabitUnit(habit, n){
+  if (habit.goal > 1) return plural(n, "vez", "vezes");
+  var unit = { daily: ["dia", "dias"], weekly: ["semana", "semanas"], monthly: ["mês", "meses"] }[habit.freq];
   return plural(n, unit[0], unit[1]);
 }
 // No ano, os hábitos mais feitos ganham uma tela cada; no mês, uma tela para todos.
@@ -160,20 +166,20 @@ function rewindHabitSlides(d, name){
   if (!rewindIsYear(d.key)) {
     var star = d.habits[0];
     return [rewindSlide(star.done + "/" + star.total, escapeHtml(star.habit.name),
-      star.done === star.total ? (star.habit.freq === "monthly" ? "Feito no mês." : "Nenhuma falha no mês.")
-        : "O hábito mais firme do mês: " + star.done + " de " + rewindHabitUnit(star.habit.freq, star.total) + ".",
+      star.done === star.total ? (rewindOnce(star) ? "Feito no mês." : star.habit.goal > 1 ? "Meta cumprida o mês inteiro." : "Nenhuma falha no mês.")
+        : "O hábito mais firme do mês: " + star.done + " de " + rewindHabitUnit(star.habit, star.total) + ".",
       list.length > 1 ? rewindBars(list.map(function(r){ return { name: r.habit.name, value: r.done / r.total, text: r.done + "/" + r.total }; }), 1) : "")];
   }
   var slides = d.habits.slice(0, 3).map(function(r){
     var peak = rewindPeak(r.byMonth);
-    return rewindSlide(r.done + "×", escapeHtml(r.habit.name),
-      [(r.done === 1 ? "Feito uma vez" : "Feito " + r.done + " vezes") + " em " + name + ".",
-       r.best > 1 ? "Maior sequência: " + r.best + " " + HABIT_FREQS[r.habit.freq].many + "." : "",
-       r.habit.freq !== "monthly" && r.byMonth[peak] > 1 ? "Mês mais forte: " + MONTHS[peak].toLowerCase() + ", com " + r.byMonth[peak] + "." : ""].filter(Boolean).join(" "),
-      r.habit.freq === "monthly" ? "" : rewindColumns(r.byMonth));
+    return rewindSlide(r.times + "×", escapeHtml(r.habit.name),
+      [(r.times === 1 ? "Feito uma vez" : "Feito " + r.times + " vezes") + " em " + name + ".",
+       r.best > 1 ? "Maior sequência: " + r.best + " " + HABIT_FREQS[r.habit.freq].many + (r.habit.goal > 1 ? " na meta." : ".") : "",
+       r.byMonth[peak] > 1 ? "Mês mais forte: " + MONTHS[peak].toLowerCase() + ", com " + r.byMonth[peak] + "." : ""].filter(Boolean).join(" "),
+      rewindOnce(r) ? "" : rewindColumns(r.byMonth));
   });
   if (d.habits.length > 3) slides.push('<h2 class="aa-rw-title aa-rw-end-title">Todos os hábitos de '+name+'</h2>' +
-    rewindBars(d.habits.slice(0, 8).map(function(r){ return { name: r.habit.name, value: r.done, text: r.done + "×" }; })));
+    rewindBars(d.habits.slice(0, 8).map(function(r){ return { name: r.habit.name, value: r.times, text: r.times + "×" }; })));
   return slides;
 }
 function rewindSlides(d){
@@ -217,7 +223,7 @@ function rewindSlides(d){
   }
   if (d.habits.length) {
     slides = slides.concat(rewindHabitSlides(d, name));
-    d.habits.slice(0, year ? 3 : 1).forEach(function(r){ tiles.push([year ? r.done + "×" : r.done + "/" + r.total, escapeHtml(r.habit.name)]); });
+    d.habits.slice(0, year ? 3 : 1).forEach(function(r){ tiles.push([year ? r.times + "×" : r.done + "/" + r.total, escapeHtml(r.habit.name)]); });
   }
   if (d.spent) {
     slides.push(rewindSlide("R$ " + formatAmount(d.spent).split(",")[0], "em gastos",
