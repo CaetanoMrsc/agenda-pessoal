@@ -235,7 +235,6 @@ function dashboardHTML(){
           '</div>' +
           todayHabitsHTML() +
           dashboardTrainingHTML() +
-          nflCardHTML() +
         '</div>' +
       '</section>' +
       '<section class="aa-board-col aa-board-upcoming" aria-labelledby="col-prox">' +
@@ -263,6 +262,7 @@ function dashboardHTML(){
             '<input type="text" id="quickadd-nodate-input" aria-label="Nova tarefa sem data" placeholder="Adicionar sem data">' +
             '<button type="button" data-action="quick-add-nodate">Adicionar</button>' +
           '</div>' +
+          nflCardHTML() +
           // dashboardBalanceHTML() +  // cartão de saldo: desligado por enquanto
         '</div>' +
       '</section>' +

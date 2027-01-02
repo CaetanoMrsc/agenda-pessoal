@@ -577,7 +577,6 @@ html.vt-prev::view-transition-new(aa-content) { animation: aa-vt-in-left 220ms c
 .aa-training-card .aa-nfl-head { min-height: 28px; }
 .aa-training-card .aa-nfl-head .aa-mono { font-size: 10.5px; }
 .aa-training-card .aa-nfl-head .aa-icon { width: 20px; height: 20px; margin: 0 4px; color: var(--accent); }
-.aa-training-card + .aa-nfl-card { margin-top: 12px; }
 .aa-nfl-head { display: flex; align-items: center; gap: 10px; }
 .aa-nfl-head h2 { margin: 0; font-size: 10.5px; }
 .aa-nfl-logo { width: 28px; height: 28px; object-fit: contain; flex: none; }
