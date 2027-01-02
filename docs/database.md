@@ -265,9 +265,11 @@ O código atualmente utiliza estas chaves:
   `agenda-focus-sessions`     Sessões de foco         array de objetos
   `agenda-habits`             Hábitos                 array de objetos
   `agenda-workouts`           Treinos                 array de objetos
+  `agenda-nfl-games`          Jogos (só para o widget) array de objetos
   ---------------------------------------------------------------------------
 
-O código carrega esses treze conjuntos de dados na inicialização.
+O código carrega esses conjuntos na inicialização, menos
+`agenda-nfl-games`, que só é gravado.
 
 ------------------------------------------------------------------------
 
@@ -476,7 +478,21 @@ treinos, perto de 260 registros). Nesse caso o app busca a linha completa
 na tabela (`refetchRemote`, em `assets/js/state/app-state.js`) em vez de
 tratar a coleção como vazia. Vale para todas as chaves.
 
-## 7.9 Campo `importBatchId` em transações
+## 7.9 Jogos para o widget --- `agenda-nfl-games`
+
+``` json
+[
+  { "id": "401772000", "title": "Broncos vs Chargers", "date": "2027-01-10", "start": "2027-01-10T21:25:00.000Z" }
+]
+```
+
+Cópia da tabela de jogos da ESPN, gravada por
+`assets/js/features/nfl.js` para o widget do iPhone. `date` é o dia do
+jogo no fuso do aparelho e `start`, o horário em UTC (`null` se ainda não
+foi definido). A agenda nunca lê esta chave de volta: ela não entra na
+carga inicial e os avisos do Realtime sobre ela são ignorados.
+
+## 7.10 Campo `importBatchId` em transações
 
 Transações criadas por "Importar CSV" levam `importBatchId` (um uuid por
 importação), usado para desfazer a importação inteira. Não há chave nova:
@@ -1186,6 +1202,9 @@ no Supabase antes de atualizar esta documentação.
   -----------------------------------------------------------------------
   Data                                Alteração
   ----------------------------------- -----------------------------------
+  2027-01-01                          Nova chave `agenda-nfl-games` (cópia dos
+                                      jogos para o widget do iPhone). Sem
+                                      mudança no esquema SQL.
   2027-01-01                          Nova chave `agenda-workouts` (treinos
                                       importados do Mi Fitness ou
                                       digitados). Sem mudança no esquema
@@ -1280,6 +1299,7 @@ agenda-courses
 agenda-focus-sessions
 agenda-habits
 agenda-workouts
+agenda-nfl-games
 ```
 
 Persistência:

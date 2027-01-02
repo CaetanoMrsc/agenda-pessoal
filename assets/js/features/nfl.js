@@ -4,7 +4,11 @@
    Os dados vêm do calendário do time na API pública (não oficial) da ESPN, que
    aceita ser chamada do navegador e não pede chave. Eles ficam guardados neste
    aparelho por 30 minutos; se a ESPN não responder, o cartão diz isso e o resto
-   da agenda segue normal. Nada disso vai para o Supabase. */
+   da agenda segue normal.
+
+   Uma cópia da tabela de jogos (só data, hora e adversário) vai para o Supabase, na
+   chave `agenda-nfl-games`, para o widget do iPhone, que não tem acesso à ESPN. A
+   agenda só grava essa cópia; quem lê é o widget. */
 
 var NFL_TEAM = { abbr: "DEN", name: "Broncos", fullName: "Denver Broncos" };
 var NFL_URL = "https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/den/schedule";
@@ -74,8 +78,31 @@ function nflHasLiveGame(){
   return !!(nflState.data && nflState.data.games.some(function(g){ return g.state === "in"; }));
 }
 
+/* Cópia dos jogos para o widget: [{ id, title, date, start }], com start em ISO ou null
+   quando o horário não saiu. Compara com o que está na nuvem e grava só se mudou. */
+var NFL_WIDGET_KEY = "agenda-nfl-games";
+var nflPublished = ""; // conta e busca já conferidas nesta sessão
+function nflWidgetGames(){
+  return nflState.data.games.map(function(g){
+    var start = g.time ? new Date(g.date + "T" + g.time + ":00") : null; // hora deste aparelho
+    return { id: g.id, title: NFL_TEAM.name + " " + nflMatchup(g), date: g.date, start: start && !isNaN(start.getTime()) ? start.toISOString() : null };
+  });
+}
+async function publishNflGames(){
+  if (!loaded || !supabaseClient || !currentUser || !nflState.data || !nflState.data.games.length) return;
+  var userId = currentUser.id, mark = userId + ":" + nflState.fetchedAt;
+  if (nflPublished === mark) return;
+  nflPublished = mark;
+  var games = nflWidgetGames(), remote = await fetchKV(NFL_WIDGET_KEY, userId);
+  if (!currentUser || currentUser.id !== userId) return;
+  var ok = remote.ok && (remote.found && stableJson(remote.value) === stableJson(games) || await saveKV(NFL_WIDGET_KEY, games, userId));
+  // Sem rede, tenta de novo na próxima busca de jogos.
+  if (!ok) console.warn("A cópia dos jogos para o widget não foi atualizada.");
+}
+
 // Busca os dados se estiverem velhos (chamado ao desenhar o Painel).
 function ensureNflData(force){
+  publishNflGames();
   if (nflState.status === "loading") return;
   var now = Date.now();
   var ttl = nflHasLiveGame() ? NFL_LIVE_TTL : NFL_TTL;
@@ -91,6 +118,7 @@ function ensureNflData(force){
     nflState.fetchedAt = Date.now();
     nflState.retryAt = 0;
     nflState.status = "ok";
+    publishNflGames();
     try { localStorage.setItem(NFL_CACHE_KEY, JSON.stringify({ at: nflState.fetchedAt, data: nflState.data })); } catch(e){}
   }).catch(function(error){
     console.warn("Não foi possível atualizar os jogos do Broncos:", error);

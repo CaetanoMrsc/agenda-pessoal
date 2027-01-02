@@ -301,6 +301,8 @@ function applyRemoteChange(key, value){
     key === "agenda-focus-sessions" ? state.focusSessions :
     key === "agenda-habits" ? state.habits :
     key === "agenda-workouts" ? state.workouts : undefined;
+  // Chave que esta tela não usa (ex.: agenda-nfl-games, do widget): não redesenha nada.
+  if (localValue === undefined) return;
   if (stableJson(localValue) === stableJson(value)) return;
   if (key === "agenda-theme" && value != null) { state.theme = value === "dark" ? "dark" : "light"; save(key, state.theme); }
   else if (key === "agenda-tasks") { state.tasks = validRecords(value); save(key, state.tasks); }
